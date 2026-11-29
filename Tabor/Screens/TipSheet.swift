@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// The ask itself: a short sheet after a catch worth celebrating (`SupportAsk`), or from ME's
-/// card. What TABOR costs, the three tips, what a tip gives, and a way out.
+/// card. A note from the developer, the three tips, what they pay for and give, and two ways out.
 struct TipSheet: View {
     let reason: SupportAsk.Reason
     @Environment(\.dismiss) private var dismiss
     @State private var checkout = TipCheckout()
     @State private var height: CGFloat = 480
+
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -18,36 +20,57 @@ struct TipSheet: View {
                     .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Mono(kicker, size: 10, weight: 700, spacing: 0.12, color: Palette.yellow)
-                    Text("Keep TABOR going")
+                    Text("Hi! 👋")
                         .font(TaborFont.grotesk(22, 700))
                         .em(-0.02, size: 22)
                         .foregroundStyle(Palette.ink)
                 }
             }
-            Text(SupportCopy.cost)
-                .font(TaborFont.grotesk(14.5))
-                .foregroundStyle(Palette.routeInk)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
+            // A note from the developer, in their own words, signed like one.
+            VStack(alignment: .leading, spacing: 8) {
+                Text("TABOR is a free app that doesn't sell your data, spy on you or use your photos to train military drones :) I make it after hours, as a hobby. If you're having fun, I'd really appreciate a tip! If not, that's ok: a review on the App Store helps the app grow too.")
+                    .font(TaborFont.grotesk(15))
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Mono("— FILIP", size: 10, weight: 600, spacing: 0.12, color: Palette.sub)
+            }
+            .padding(.top, 14)
             VStack(spacing: 8) {
                 TipRows(checkout: checkout, cards: true)
             }
             .padding(.top, 16)
-            Text(SupportCopy.perks)
-                .font(TaborFont.grotesk(12.5))
-                .foregroundStyle(Palette.sub)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-            Button {
-                dismiss()
-            } label: {
-                Mono("NOT NOW", size: 11.5, weight: 600, spacing: 0.12, color: Palette.sub)
+            VStack(alignment: .leading, spacing: 10) {
+                fact("server.rack", "About 55 zł a month keeps it running: the server behind HUNT's live map and Apple's developer fee.")
+                fact("sparkles", "Any tip puts a heart next to ME, unlocks three extra app icons and a gold rim on the cards you share.")
+            }
+            .padding(.top, 14)
+            HStack(spacing: 8) {
+                Button {
+                    dismiss()
+                } label: {
+                    Mono("NOT NOW", size: 11.5, weight: 600, spacing: 0.12, color: Palette.sub)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                }
+                Button {
+                    // Apple's own write-review page: a tap the user chose, so no custom rating prompt.
+                    openURL(URL(string: "https://apps.apple.com/app/id6816408610?action=write-review")!)
+                    dismiss()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "star.fill").font(.system(size: 10, weight: .bold))
+                        Mono("WRITE A REVIEW", size: 11.5, weight: 600, spacing: 0.12, color: Palette.ink)
+                    }
+                    .foregroundStyle(Palette.yellow)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
+                    .background(Palette.card, in: Capsule())
                     .contentShape(Rectangle())
+                }
             }
             .buttonStyle(.plain)
-            .padding(.top, 6)
+            .padding(.top, 12)
         }
         .padding(.horizontal, 22)
         .padding(.top, 26)
@@ -60,6 +83,19 @@ struct TipSheet: View {
         .environment(\.colorScheme, .dark)
         .task { await TipJar.shared.load() }
         .tipAlert(checkout) { dismiss() }
+    }
+
+    private func fact(_ icon: String, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.yellow)
+                .frame(width: 16)
+            Text(text)
+                .font(TaborFont.grotesk(12.5))
+                .foregroundStyle(Palette.sub)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var kicker: String {

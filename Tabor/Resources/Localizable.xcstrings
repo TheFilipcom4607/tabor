@@ -11517,6 +11517,56 @@
           }
         }
       }
+    },
+    "Hi! 👋": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cześć! 👋"
+          }
+        }
+      }
+    },
+    "TABOR is a free app that doesn't sell your data, spy on you or use your photos to train military drones :) I make it after hours, as a hobby. If you're having fun, I'd really appreciate a tip! If not, that's ok: a review on the App Store helps the app grow too.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TABOR to darmowa aplikacja, która nie sprzedaje Twoich danych, nie śledzi Cię ani nie sprzedaje Twoich zdjęć na potrzeby trenowania wojskowych dronów :) Robię TABOR po godzinach, jako hobby. Jeśli dobrze się przy nim bawisz, bardzo ucieszy mnie napiwek! A jeśli nie, nic się nie stało: opinia w App Store też bardzo pomaga aplikacji rosnąć."
+          }
+        }
+      }
+    },
+    "About 55 zł a month keeps it running: the server behind HUNT's live map and Apple's developer fee.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Około 55 zł miesięcznie: serwer, z którego HUNT bierze mapę na żywo, i opłata deweloperska dla Apple."
+          }
+        }
+      }
+    },
+    "WRITE A REVIEW": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NAPISZ OPINIĘ"
+          }
+        }
+      }
+    },
+    "— FILIP": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "— FILIP"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
