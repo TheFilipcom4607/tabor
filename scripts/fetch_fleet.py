@@ -984,6 +984,11 @@ WRAPS = [
     # user's call). Red measured on the reel; the lower band reads grey, its lettering is cut off.
     ("tram-3227-xmas-2026", "TRAM", 3227, "2026-12-01", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
      "christmas", ["red"], [], []),
+    # MZA's Instagram reel of 2026-11-30 shows #5913 at the depot, red below the windows with
+    # white dots and a Christmas tree on the front, the yellow roof kept; out from 1 Dec (the user).
+    # Same 6 Jan end as #3227. "Autobus Św…" in script on the windows is cut off, so no words.
+    ("bus-5913-xmas-2026", "BUS", 5913, "2026-12-01", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
+     "christmas", ["red"], [], []),
 ]
 
 
