@@ -34,6 +34,8 @@ name: Refresh fleet data
 # runners with an AWS WAF bot challenge (seen 2026-09-25), so it's run from a home connection.
 on:
   schedule:
+    # The tabor-live Worker starts this on time (proxy/src/bots.js): GitHub's schedule runs hours
+    # late or not at all, so it's only the backup.
     # 03:07 in Warsaw in summer, 02:07 in winter (cron is UTC). Off the hour: GitHub delays
     # runs scheduled for :00.
     - cron: "7 1 * * *"

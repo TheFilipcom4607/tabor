@@ -5,6 +5,7 @@
 #   npx wrangler secret put ROUTES_UPLOAD_TOKEN  # what the routes Action sends to PUT /v1/routes
 #   npx wrangler secret put APNS_KEY   # the .p8 APNs auth key, for Live Activity pushes (track.js)
 #   npx wrangler secret put STATS_SECRET  # any long random string, kept nowhere else (stats.js)
+#   npx wrangler secret put GH_DISPATCH_TOKEN  # fine-grained, tabor only, Actions read/write (bots.js)
 #   npx wrangler deploy
 name = "tabor-live"
 main = "src/index.js"
@@ -63,6 +64,10 @@ dataset = "tabor_stats"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Tracker"]
+
+# Starts the repo's GitHub Actions on time (src/bots.js): one trigger, the hour picks what runs.
+[triggers]
+crons = ["23 * * * *"]
 
 # Not secret: the APNs key's ID and the team it belongs to.
 [vars]

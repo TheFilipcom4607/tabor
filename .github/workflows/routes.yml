@@ -7,6 +7,8 @@ name: Refresh routes
 # the zip comes through the Worker, which it does answer.
 on:
   schedule:
+    # The tabor-live Worker starts this on time (proxy/src/bots.js): GitHub's schedule runs hours
+    # late or not at all, so it's only the backup.
     - cron: "30 6 * * *"
   workflow_dispatch:
 

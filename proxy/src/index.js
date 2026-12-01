@@ -14,6 +14,7 @@
 //   GET /v1/remarks/bus/5869  czynaczas.pl's remark on one vehicle (czynaczas.js)
 //   PUT /v1/czynaczas         the nightly upload of those remarks, from the fleet Action
 //   GET/PUT /v1/czynaczas/vehicles  his brand, model and year per vehicle, for the Actions only
+//   cron at :23 every hour      starts the repo's GitHub Actions on time (bots.js)
 //
 // The vehicles body is the old service's shape, {"result": [...]}, whichever service
 // answered, so the app parses it exactly as before.
@@ -23,6 +24,7 @@ import { lookup } from './lookup.js';
 import { getMaster } from './master.js';
 import { getGtfs, getPojazdy, getRoutes, putRoutes } from './routes.js';
 import { czynaczasVehicles, getCzynaczasMeta, getRemark, putCzynaczas } from './czynaczas.js';
+import { startBots } from './bots.js';
 import { count } from './stats.js';
 import { handleTrack } from './track.js';
 
@@ -61,6 +63,11 @@ export default {
     // Before the app's limit, under its own: lookups mustn't use up a phone's polls.
     if (fleet) return withCors(await lookup(request, env, url));
     return withCors(await handle(request, env, ctx, url));
+  },
+
+  // The repo's GitHub Actions, started on time (bots.js).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(startBots(event, env));
   },
 };
 

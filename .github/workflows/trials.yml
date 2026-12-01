@@ -20,6 +20,8 @@ name: Look for buses on trial and new numbers
 # night, never hourly.
 on:
   schedule:
+    # The tabor-live Worker starts this on time (proxy/src/bots.js): GitHub's schedule runs hours
+    # late or not at all, so it's only the backup.
     # 05:23-23:23 in Warsaw in winter, 06:23-00:23 in summer (cron is UTC). Off the hour: GitHub
     # delays runs scheduled for :00.
     - cron: "23 4-22 * * *"
