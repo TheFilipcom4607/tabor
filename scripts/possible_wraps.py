@@ -66,6 +66,10 @@ ROUTINE = re.compile(r"\d+|(?:[LNZEC]|ZS)-?\d+")
 # The feed keeps each vehicle's last row after it stops; an event line runs a weekend or so.
 FEED_WINDOW = timedelta(days=3)
 POST_WINDOW = timedelta(days=21)
+# A post that names no bus this close to a known bus wrap's first day is about it. Not the whole
+# wrap: a second one mid-window (the "Prezentobus" of 15 Dec 2025, inside 1 Dec-6 Jan) must still
+# show.
+COVERED = timedelta(days=7)
 HEADERS = {"User-Agent": "Mozilla/5.0 (tabor-fleet-action)"}
 
 
@@ -212,6 +216,23 @@ def special_vehicles(path, fleet, today, skip):
     return out
 
 
+def covered(post, fleet):
+    """A post about a wrap already in WRAPS, so nothing to do. It names fleet numbers and all are
+    buses wrapped around its date, or (MZA's wrap posts show the number only in the photo) it
+    names none and came out within COVERED of a bus wrap starting: "Najpiękniejszy autobus
+    Warszawy" on the day #5913's Christmas wrap came out (2026-12-01) was all about it."""
+    posted, _, url = post
+    wraps = [w for w in fleet.get("wraps", []) if w["kind"] == "BUS"]
+    try:
+        numbers = mentions(post_text(url)[1])
+    except Exception:
+        return False
+    if numbers:
+        return all(any(str(w["number"]) == n and date.fromisoformat(w["from"]) - COVERED <= posted
+                       <= date.fromisoformat(w["to"]) for w in wraps) for n in numbers)
+    return any(abs(posted - date.fromisoformat(w["from"])) <= COVERED for w in wraps)
+
+
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("body", nargs="?")
@@ -248,6 +269,7 @@ def main():
         posts = [p for p in mza_posts(today) if p[2] not in skip]
     except Exception as e:
         failed.append(f"MZA's news ({e})")
+    posts = [p for p in posts if not covered(p, fleet)]
     odds = wrap_odds([u for _, _, u in posts])
     posts = [p for p in posts if odds.get(p[2], 1) >= WRAP_ODDS]
     for f in failed:
