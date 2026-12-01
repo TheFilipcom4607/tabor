@@ -55,6 +55,7 @@ jobs:
             scripts/czynaczas.py
             scripts/phototrans.py
             Tabor/Resources/fleet.json
+            data/ztm-pojazdy.json
           sparse-checkout-cone-mode: false
 
       # Without it the issue just goes without his names and dates.
@@ -67,6 +68,9 @@ jobs:
       # A feed that can't be read leaves no marker, so the issue is left as it is.
       - name: Look for buses on trial in the live feed
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           number=$(gh issue list --state open --search "in:title \"$TRIALS_TITLE\"" --json number,title \
             --jq "map(select(.title == \"$TRIALS_TITLE\")) | .[0].number // empty" || true)

@@ -44,6 +44,7 @@ jobs:
             scripts/czynaczas.py
             scripts/phototrans.py
             Tabor/Resources/fleet.json
+            data/ztm-pojazdy.json
           sparse-checkout-cone-mode: false
 
       # Without it the comment just goes without czynaczas's names.
