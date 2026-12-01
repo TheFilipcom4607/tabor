@@ -7,8 +7,9 @@ name: Refresh fleet data
 #
 # What happens to a changed fleet, after the Core tests pass on it:
 # - Routine (new vehicles, a few leaving): committed straight to main.
-# - More than REVIEW_ABOVE vehicles leaving in one go: held back as a pull request on
-#   fleet-refresh for a human to merge, since a half-wrong city list looks just like that.
+# - More than REVIEW_ABOVE vehicles leaving in one go, not counting batches LEAVING announces:
+#   held back as a pull request on fleet-refresh for a human to merge, since a half-wrong city
+#   list looks just like that.
 #   Only one such PR ever exists: each run rebuilds the branch from main and force-pushes it.
 #   A run that brings nothing new leaves it alone; one where the fleet is back to main's
 #   closes it.
@@ -70,6 +71,7 @@ jobs:
     outputs:
       action: ${{ steps.check.outputs.action }}
       base: ${{ steps.base.outputs.sha }}
+      types: ${{ steps.types.outputs.types }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -121,10 +123,15 @@ jobs:
           old = json.loads(subprocess.run(["git", "show", f"HEAD:{path}"], check=True,
                                           capture_output=True, text=True).stdout)
           numbers = lambda d: {(m["kind"], n) for m in d["models"] for b in m["batches"] for n in b["numbers"]}
-          print(len(numbers(old) - numbers(new)))
+          # Batches with a stated last day (LEAVING in fetch_fleet.py) are expected to go: they
+          # don't count, however many leave at once (ReloBus's 34 on 2026-12-01).
+          announced = {(m["kind"], n) for m in old["models"] for l in m.get("leaving", []) for n in l["numbers"]}
+          gone = numbers(old) - numbers(new)
+          print(len(gone - announced), len(gone & announced))
           PY
             )
-            echo "$leaving vehicles leaving"
+            read -r leaving announced <<< "$leaving"
+            echo "$leaving vehicles leaving unannounced, $announced announced"
             if [ "$leaving" -le "$REVIEW_ABOVE" ]; then
               action=apply
             elif [ "$has_branch" = true ] && git fetch --depth=1 origin "$BRANCH" \
@@ -179,6 +186,11 @@ jobs:
             echo "<sub>[Nie wiesz, co to?](https://thefilip.com/tabor/boty#bez-modelu)</sub>"
           } > waiting.md
           grep -q '^?' "$RUNNER_TEMP/build.txt" || rm waiting.md
+
+      # Bus types the city lists that no model has yet, for the place job's PRs.
+      - name: List the bus types waiting for a model
+        id: types
+        run: echo "types=$(python3 scripts/place_types.py waiting "$RUNNER_TEMP/build.txt" | paste -sd ' ' -)" | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -383,6 +395,65 @@ jobs:
           else
             git push "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO" --delete "$BRANCH" || true
           fi
+
+  # A bus type with no model gets a PR (new-type-<idMarki>) that places it under the city's own
+  # make and model (scripts/place_types.py): a human renames it and merges. Built on main once
+  # main has tonight's list, so never while a fleet PR holds it back. Rebuilt nightly while only
+  # the bot has committed to it; a human's commit makes it theirs. Closed unmerged, it stays
+  # closed (the type stays in the waiting issue); closed by the bot once the type has a model.
+  place:
+    needs: [build, apply]
+    if: always() && needs.build.result == 'success' && needs.build.outputs.action != 'review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Open, rebuild or close the new-type PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TYPES: ${{ needs.build.outputs.types }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Only the bot's commits on it: still the bot's to rebuild or close.
+          bots_only() { [ -z "$(git log "origin/main..origin/$1" --format=%ae | grep -v '41898282+github-actions' || true)" ]; }
+          for id in $TYPES; do
+            branch="new-type-$id"
+            state=$(gh pr list --head "$branch" --state all --json state --jq '.[0].state // empty')
+            [ "$state" = CLOSED ] || [ "$state" = MERGED ] && { echo "type $id: PR $state, skipped"; continue; }
+            if [ "$state" = OPEN ] && ! bots_only "$branch"; then echo "type $id: someone's on it"; continue; fi
+            git checkout -q -B "$branch" origin/main
+            set +e; python3 scripts/place_types.py add "$id" body.md; status=$?; set -e
+            [ "$status" = 3 ] && continue
+            [ "$status" = 0 ] || exit "$status"
+            python3 scripts/fetch_fleet.py --offline > build.log
+            python3 scripts/export_models_csv.py
+            name=$(grep -oE '"[^"]+", [0-9]+ so far' scripts/fetch_fleet.py | tail -1 | cut -d'"' -f2)
+            git add scripts/fetch_fleet.py $FILES
+            git commit -q -m "Place the city's bus type $id ($name)"
+            git push -q --force origin "$branch"
+            if [ "$state" = OPEN ]; then
+              gh pr edit "$branch" --body-file body.md
+            else
+              gh pr create --base main --head "$branch" --title "Fleet: new bus type $id ($name)" \
+                --body-file body.md --label BOT
+            fi
+          done
+          git checkout -q main
+          for branch in $(gh pr list --state open --json headRefName --jq '.[].headRefName | select(startswith("new-type-"))'); do
+            id=${branch#new-type-}
+            case " $TYPES " in *" $id "*) continue ;; esac
+            git fetch -q origin "$branch"
+            bots_only "$branch" || continue
+            gh pr close "$branch" --delete-branch --comment "This type has a model on \`main\` now."
+          done
 
   # Editing an issue's text sends no notification, so the list stays current without pinging
   # anyone every night: only opening it does. Wraps live in the hints job, which runs

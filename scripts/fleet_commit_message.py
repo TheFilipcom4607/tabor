@@ -42,6 +42,12 @@ KEYS = {"namePl": "Polish name", "coupled": "coupling", "sets": "fixed sets", "p
         "leaving": "leaving date"}
 
 
+def shrank(old, new):
+    """Every leaving entry in new is one of old's (same operator and day) with fewer numbers."""
+    was = {(l["operator"], l["until"]): set(l["numbers"]) for l in old}
+    return all(set(l["numbers"]) <= was.get((l["operator"], l["until"]), set()) for l in new)
+
+
 def load(ref, path):
     try:
         if ref is None:
@@ -248,6 +254,10 @@ def message(old, new, old_city=None, new_city=None):
             notes.append(f"{b['name']} moves from {tier(a)} to {tier(b)}{sizes}.")
         keys = {k for k in (a.keys() | b.keys()) - PER_VEHICLE - {"vintage", "onTest", "works"}
                 if a.get(k) != b.get(k)}
+        # A leaving batch that only shrank lost vehicles that left, listed above already: its date
+        # didn't change.
+        if "leaving" in keys and shrank(a.get("leaving", []), b.get("leaving", [])):
+            keys.discard("leaving")
         if keys:
             notes.append(f"{b['name']}: {', '.join(sorted({KEYS.get(k, k) for k in keys}))} changed.")
             details[b["name"]] |= {KEYS.get(k, k) for k in keys}
