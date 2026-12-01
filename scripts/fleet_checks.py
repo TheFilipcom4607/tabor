@@ -77,8 +77,20 @@ def same(a, b):
     return bool(a and b) and (a <= b or b <= a)
 
 
+def hand_placed():
+    """(kind, number) of vehicles fetch_fleet.py's hand-kept lists put in a model, from sources
+    (tramwar.pl, Warszawikia) that outrank a hint."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import fetch_fleet as f
+    out = {("TRAM", n) for n in f.NI_105} | {(k, int(n)) for k, n in f.RETYPE}
+    for (kind, *_), parts in f.SPLIT.items():
+        out |= {(kind, n) for part in parts for n in part[0]}
+    return out
+
+
 def czynaczas_rows(fleet, cars):
     model, year, sets = [], [], []
+    placed = hand_placed()
     ours = {}
     for m in fleet["models"]:
         for b in m["batches"]:
@@ -91,13 +103,19 @@ def czynaczas_rows(fleet, cars):
         # Only where he's clear about the model: a stray row stands out against the rest.
         if len(named) >= 5 and top and top[0][1] >= 0.8 * len(named):
             usual = next(x for x in named.values() if x.casefold() == top[0][0])
+            # A finer name than ours is no mistake (our City Smile holds his CS12 and CS12E): only
+            # his naming another model we have is, and never for a vehicle a source placed by hand.
             model += [(m["kind"], n, m["name"], name, usual) for n, name in sorted(named.items())
-                      if not same(name, usual) and not same(name, m.get("code", ""))]
+                      if not same(name, usual) and not same(name, m.get("code", ""))
+                      and (m["kind"], n) not in placed
+                      and any(o is not m and o["kind"] == m["kind"] and (same(name, o["name"]) or same(name, o.get("code", "")))
+                              for o in fleet["models"])]
         if not (m.get("vintage") or m.get("works")):
             for b in m["batches"]:
                 for n in b["numbers"]:
                     c = his.get(n)
-                    if c and c.get("year") and b.get("year") and int(c["year"]) != b["year"]:
+                    # A year apart is built vs into service, not a mistake.
+                    if c and c.get("year") and b.get("year") and abs(int(c["year"]) - b["year"]) > 1:
                         year.append((m["kind"], n, m["name"], b["year"], int(c["year"])))
         if m.get("coupled"):
             known = {frozenset(p) for p in (m.get("pairs") or []) + (m.get("sets") or [])}
