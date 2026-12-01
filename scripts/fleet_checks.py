@@ -63,6 +63,20 @@ def quiet(fleet, bots, today):
     return out
 
 
+def words(name):
+    """A model name's words, without what only says how fine the name is: the "Alstom" of
+    Alstom Konstal, and sub-variants like the /1 and /3 of 116Na."""
+    return {w for w in name.casefold().replace("/", " /").split() if w != "alstom" and not w.startswith("/")}
+
+
+def same(a, b):
+    """One name is the other, or a shorter form of it: "Urbino 12" and "Urbino 12 III W9",
+    "Konstal 105N2k" and "Alstom Konstal 105N2k". Not "CitySmile CS12" and "CS12E" (diesel and
+    electric), nor "105Ni" and "105N2k"."""
+    a, b = words(a), words(b)
+    return bool(a and b) and (a <= b or b <= a)
+
+
 def czynaczas_rows(fleet, cars):
     model, year, sets = [], [], []
     ours = {}
@@ -78,7 +92,7 @@ def czynaczas_rows(fleet, cars):
         if len(named) >= 5 and top and top[0][1] >= 0.8 * len(named):
             usual = next(x for x in named.values() if x.casefold() == top[0][0])
             model += [(m["kind"], n, m["name"], name, usual) for n, name in sorted(named.items())
-                      if name.casefold() != top[0][0]]
+                      if not same(name, usual) and not same(name, m.get("code", ""))]
         if not (m.get("vintage") or m.get("works")):
             for b in m["batches"]:
                 for n in b["numbers"]:
