@@ -65,6 +65,7 @@ env:
   WRAPS_TITLE: "Możliwe oklejone pojazdy"
   # The wraps issue's name until 2026-10-30: hints dismissed under it stay dismissed.
   OLD_WRAPS_TITLE: "Fleet: possible event wraps"
+  CHECKS_TITLE: "Do sprawdzenia"
 
 jobs:
   build:
@@ -150,6 +151,7 @@ jobs:
       # Last night's copy on the Worker (the hints job below refreshes it); without it the issue
       # just goes without the names.
       - name: Get czynaczas.pl's names for types with no model
+        id: czynaczas-names
         continue-on-error: true
         env:
           ROUTES_UPLOAD_TOKEN: ${{ secrets.ROUTES_UPLOAD_TOKEN }}
@@ -188,6 +190,17 @@ jobs:
             echo "<sub>[Nie wiesz, co to?](https://thefilip.com/tabor/boty#bez-modelu)</sub>"
           } > waiting.md
           grep -q '^?' "$RUNNER_TEMP/build.txt" || rm waiting.md
+
+      # Steps that may fail without failing the run say so, for health.yml to read back.
+      - name: Report quiet failures
+        if: always()
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          python3 -c "import json, os
+          for k, v in json.loads(os.environ['STEPS']).items():
+              if v['outcome'] == 'failure' and v['conclusion'] == 'success':
+                  print(f'::warning::quiet failure: {k}')"
 
       # Bus types the city lists that no model has yet, for the place job's PRs.
       - name: List the bus types waiting for a model
@@ -233,6 +246,7 @@ jobs:
       # file stays in RUNNER_TEMP and the script prints counts only; the issues may show single
       # entries, credited. Without it, the wraps issue just goes without his list.
       - name: Bring czynaczas.pl's data to the Worker
+        id: czynaczas-sync
         continue-on-error: true
         env:
           CZYNACZAS_API_KEY: ${{ secrets.CZYNACZAS_API_KEY }}
@@ -244,6 +258,7 @@ jobs:
       # posts. It goes by who closed it, not the reason: closing with a comment makes it
       # "completed" (#112 came back as #113). The bot's own close dismisses nothing.
       - name: Look for signs of event wraps
+        id: wraps
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -295,6 +310,67 @@ jobs:
           elif [ -n "$number" ]; then
             gh issue close "$number" --reason completed --comment "Nic nie zostało."
           fi
+
+      # Things worth a second look (scripts/fleet_checks.py): batches the feed hasn't shown for
+      # three weeks (the Worker's last-seen days), vehicles czynaczas.pl files differently, and
+      # Solaris buses with no generation. Rows in an issue a human closed stay dismissed.
+      - name: Look for things to check
+        id: checks
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ROUTES_UPLOAD_TOKEN: ${{ secrets.ROUTES_UPLOAD_TOKEN }}
+        run: |
+          python3 scripts/czynaczas.py hints "$RUNNER_TEMP/czynaczas.json"
+          curl -sf -H "Authorization: Bearer $ROUTES_UPLOAD_TOKEN" https://taborapi.thefilip.com/v1/bots \
+            -o "$RUNNER_TEMP/bots.json"
+          gh api graphql -f q="repo:$GH_REPO is:issue is:closed author:app/github-actions \"$CHECKS_TITLE\"" -f query='
+            query($q: String!) { search(query: $q, type: ISSUE, first: 100) { nodes { ... on Issue {
+              title body
+              timelineItems(itemTypes: CLOSED_EVENT, last: 1) { nodes { ... on ClosedEvent { actor { __typename } } } }
+            } } } }' \
+            --jq ".data.search.nodes[] | select(.title == \"$CHECKS_TITLE\" and .timelineItems.nodes[0].actor.__typename != \"Bot\") | .body" \
+            | { grep -oE '^\| (BUS|TRAM) #[0-9]+ \| [^|]+\|' || true; } \
+            | sed -E 's/^\| (.*[^ ]) *\|$/\1/; s/ +\| +/ | /' | sort -u > checks-skip.txt
+          python3 scripts/fleet_checks.py checks.md --czynaczas "$RUNNER_TEMP/czynaczas.json" \
+            --bots "$RUNNER_TEMP/bots.json" --skip checks-skip.txt
+          touch checks-checked
+
+      # A whole batch going quiet is news (a last chance to catch it), so it gets a comment;
+      # the rest are silent edits.
+      - name: Open, update or close the checks issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -f checks-checked ] || { echo "The checks didn't run; leaving the issue as it is."; exit 0; }
+          number=$(gh issue list --state open --search "in:title \"$CHECKS_TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$CHECKS_TITLE\")) | .[0].number // empty")
+          if [ -f checks.md ]; then
+            if [ -n "$number" ]; then
+              whole() { grep 'cała partia' | cut -d'|' -f2,3 | sort || true; }
+              added=$(comm -13 <(gh issue view "$number" --json body --jq .body | whole) <(whole < checks.md))
+              gh issue edit "$number" --body-file checks.md
+              [ -z "$added" ] || gh issue comment "$number" --body "Cała partia nie jeździ od 3 tygodni:
+          $added"
+            else
+              gh issue create --title "$CHECKS_TITLE" --body-file checks.md --label BOT
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --reason completed --comment "Nic nie zostało."
+          fi
+
+      # Steps that may fail without failing the run say so, for health.yml to read back.
+      - name: Report quiet failures
+        if: always()
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          python3 -c "import json, os
+          for k, v in json.loads(os.environ['STEPS']).items():
+              if v['outcome'] == 'failure' and v['conclusion'] == 'success':
+                  print(f'::warning::quiet failure: {k}')"
 
   test:
     needs: build

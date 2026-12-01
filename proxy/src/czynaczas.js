@@ -124,7 +124,7 @@ async function load(env) {
 
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
-async function authorized(request, env) {
+export async function authorized(request, env) {
   return !!env.ROUTES_UPLOAD_TOKEN
     && sameText(request.headers.get('Authorization') ?? '', `Bearer ${env.ROUTES_UPLOAD_TOKEN}`);
 }

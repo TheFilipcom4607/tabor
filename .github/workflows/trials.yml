@@ -62,6 +62,7 @@ jobs:
 
       # Without it the issue just goes without his names and dates.
       - name: Get czynaczas.pl's names for them
+        id: czynaczas-names
         continue-on-error: true
         env:
           ROUTES_UPLOAD_TOKEN: ${{ secrets.ROUTES_UPLOAD_TOKEN }}
@@ -69,6 +70,7 @@ jobs:
 
       # A feed that can't be read leaves no marker, so the issue is left as it is.
       - name: Look for buses on trial in the live feed
+        id: trials
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,6 +119,7 @@ jobs:
           fi
 
       - name: Look for new numbers on the live feed
+        id: new-numbers
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -162,3 +165,14 @@ jobs:
           elif [ -n "$number" ]; then
             gh issue close "$number" --reason completed --comment "Nic nie zostało."
           fi
+
+      # Steps that may fail without failing the run say so, for health.yml to read back.
+      - name: Report quiet failures
+        if: always()
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          python3 -c "import json, os
+          for k, v in json.loads(os.environ['STEPS']).items():
+              if v['outcome'] == 'failure' and v['conclusion'] == 'success':
+                  print(f'::warning::quiet failure: {k}')"

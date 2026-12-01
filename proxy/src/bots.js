@@ -8,7 +8,11 @@
 // Actions read and write, nothing else. It expires: a 401 in the logs means it's time for a
 // new one (npx wrangler secret put GH_DISPATCH_TOKEN).
 
+import { fetchFeed } from './city.js';
+import { authorized } from './czynaczas.js';
+
 const REPO = 'TheFilipcom4607/tabor';
+const KEY = 'bots';
 
 // The cron fires at :23 every hour (wrangler.toml). Hours are UTC, as in the workflows' cron.
 export function due(date) {
@@ -17,14 +21,50 @@ export function due(date) {
   if (h === 1) runs.push('fleet.yml'); // 02:23 in Warsaw in winter
   if (h === 6) runs.push('routes.yml'); // after ZTM's morning GTFS
   if (h >= 4 && h <= 22) runs.push('trials.yml'); // trial buses run in service hours
+  if (h === 9) runs.push('health.yml'); // after the night's and the morning's runs
   return runs;
 }
 
 export async function startBots(event, env) {
+  const state = (await env.ROUTES.get(KEY, { type: 'json' })) ?? { dispatch: {}, seen: {}, since: null };
+  await Promise.all([dispatchAll(event, env, state), noteSeen(env, state)]);
+  await env.ROUTES.put(KEY, JSON.stringify(state));
+}
+
+// The day each vehicle last ran, for the "not seen for weeks" check (scripts/fleet_checks.py):
+// the feed itself forgets a vehicle within hours. One KV write an hour, about 60 KB.
+async function noteSeen(env, state) {
+  for (const [kind, type] of [['BUS', 1], ['TRAM', 2]]) {
+    const feed = await fetchFeed(type, env).catch(() => null);
+    let rows;
+    try { rows = JSON.parse(feed?.body ?? 'null')?.result; } catch { rows = null; }
+    if (!Array.isArray(rows) || !rows.length) continue;
+    // Time is Warsaw wall-clock: fresh means within 10 minutes of the newest row.
+    const newest = rows.reduce((a, r) => (r.Time > a ? r.Time : a), '');
+    const cut = new Date(Date.parse(`${newest.replace(' ', 'T')}Z`) - 10 * 60e3).toISOString().slice(0, 19).replace('T', ' ');
+    for (const r of rows) {
+      if (!(r.Time >= cut)) continue;
+      const k = `${kind}/${r.VehicleNumber}`, day = r.Time.slice(0, 10);
+      if (!(state.seen[k] >= day)) state.seen[k] = day;
+    }
+    state.since ??= newest.slice(0, 10);
+    state.seenAt = newest;
+  }
+}
+
+// GET /v1/bots (token-gated): the dispatches' last results and the last-seen days.
+export async function getBots(request, env) {
+  if (!(await authorized(request, env))) return new Response('{"result":"Unauthorized"}', { status: 401 });
+  const state = await env.ROUTES.get(KEY);
+  return new Response(state ?? '{}', { headers: { 'Content-Type': 'application/json' } });
+}
+
+async function dispatchAll(event, env, state) {
   if (!env.GH_DISPATCH_TOKEN) {
     console.error('bots: no GH_DISPATCH_TOKEN');
     return;
   }
+  const at = new Date(event.scheduledTime).toISOString();
   await Promise.all(due(new Date(event.scheduledTime)).map(async (workflow) => {
     const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`, {
       method: 'POST',
@@ -36,6 +76,7 @@ export async function startBots(event, env) {
       },
       body: JSON.stringify({ ref: 'main' }),
     });
+    state.dispatch[workflow] = { at, status: res.status };
     if (res.ok) console.log(`bots: started ${workflow}`);
     else console.error(`bots: ${workflow} → ${res.status} ${(await res.text()).slice(0, 200)}`);
   }));

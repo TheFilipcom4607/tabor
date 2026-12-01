@@ -61,8 +61,13 @@ MODEL = "typesafe/jev-1.14"
 # sticker nobody can get again. Only posts the model is fairly sure about are dropped.
 WRAP_ODDS = 0.1
 # Lines that run every day: suburban L-1/L11, night N01, replacement Z-4/Z12 and ZS2
-# ("zastępcza", #133), express E-1, cemetery C01 (around 1 November).
+# ("zastępcza", #133), express E-1, cemetery C01 (around 1 November). Only when the timetable
+# can't be read: with it, a line is routine if ZTM's GTFS has it (routes.json, rebuilt daily),
+# which also catches a numbered special line, or it's a replacement or cemetery line, which the
+# GTFS never carries.
 ROUTINE = re.compile(r"\d+|(?:[LNZEC]|ZS)-?\d+")
+NOT_IN_TIMETABLE = re.compile(r"(?:[ZC]|ZS)-?\d+")
+ROUTES = "https://taborapi.thefilip.com/v1/routes"
 # The feed keeps each vehicle's last row after it stops; an event line runs a weekend or so.
 FEED_WINDOW = timedelta(days=3)
 POST_WINDOW = timedelta(days=21)
@@ -77,9 +82,21 @@ def get(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=30).read()
 
 
+def timetable():
+    """The lines in ZTM's GTFS, or None when routes.json can't be read."""
+    try:
+        return set(json.loads(get(ROUTES))["lines"])
+    except Exception as e:
+        print(f"couldn't read the timetable, going by line names: {e}", file=sys.stderr)
+        return None
+
+
 def event_lines():
     """(kind, number, line, last seen) for vehicles on a non-routine line lately."""
     out = {}
+    lines = timetable()
+    routine = ((lambda l: l in lines or NOT_IN_TIMETABLE.fullmatch(l)) if lines
+               else ROUTINE.fullmatch)
     for kind, t in (("BUS", 1), ("TRAM", 2)):
         rows = json.loads(get(FEED.format(t)))["result"]
         # Errors come back as HTTP 200 with a string in "result".
@@ -89,7 +106,7 @@ def event_lines():
         newest = max(when(r) for r in rows)
         for r in rows:
             line = r["Lines"].strip()
-            if not line or ROUTINE.fullmatch(line) or newest - when(r) > FEED_WINDOW:
+            if not line or routine(line) or newest - when(r) > FEED_WINDOW:
                 continue
             key = (kind, r["VehicleNumber"])
             if key not in out or when(r) > when(out[key]):

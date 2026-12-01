@@ -136,8 +136,10 @@ def trimmed(reply):
 
 
 def models(reply):
-    """{"3/960": {"brand", "model", "year"}}: what the issues need, without the long operator names."""
-    return {k: {"brand": v.get("brand"), "model": v.get("brandModel"), "year": v.get("productionYear")}
+    """{"3/960": {"brand", "model", "year"}, "0/1252": {..., "set": ...}}: what the issues need, without
+    the long operator names. A tram's set, for fleet_checks.py's look at our coupled pairs."""
+    return {k: {"brand": v.get("brand"), "model": v.get("brandModel"), "year": v.get("productionYear"),
+                **({"set": v["tramSet"]} if v.get("tramSet") else {})}
             for k, v in reply["vehicles"].items() if isinstance(v, dict) and (v.get("brand") or v.get("brandModel"))}
 
 
