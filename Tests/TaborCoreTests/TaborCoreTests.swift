@@ -450,7 +450,7 @@ private func badge(_ id: String, _ sightings: [SightingRecord]) -> Achievement {
     let left = badge("legendary-all", all.dropLast()).missing
     #expect(left == [Achievement.Missing(legendary.last!.name, modelId: legendary.last!.id)])
     #expect(badge("legendary-all", all).missing.isEmpty)
-    let gold = catalog.models.filter { $0.tier == .gold }
+    let gold = catalog.models.filter { $0.tier == .gold && !$0.retiredOut }
     #expect(Set(badge("gold-set", []).missing.compactMap(\.modelId)) == Set(gold.map(\.id)))
 }
 

@@ -93,10 +93,11 @@ private func catch_(_ n: Int, _ id: String = "bus-going") -> SightingRecord {
 }
 
 @Test func theBundledFleetKeepsItsRetiredVehicles() {
-    // ReloBus's 2018 Vectio Cs: ten have left, and the model still has all 34.
+    // ReloBus's 2018 Vectio Cs: all have left, and the model still has all 34. Its leaving
+    // date goes with the last of them: it only ever covers vehicles still in service.
     let vectio = bundled.model(id: "bus-otokar-la16sr2bx")!
-    #expect(vectio.fleet == 34 && vectio.isRetired(9061) && vectio.tier == .gold)
-    #expect(vectio.leaving(of: 9073) == "2026-10-25")
+    #expect(vectio.fleet == 34 && vectio.isRetired(9061) && vectio.tier == .gold && vectio.retiredOut)
+    #expect(vectio.leaving(of: 9073) == nil)
     #expect(bundled.model(id: "bus-solaris-urbino-18cng")?.leaving(of: 9914) == "2026-11-30")
     // Decoded back into their batches, so a retired bus's page knows its year and depot.
     #expect(bundled.models.allSatisfy { m in m.retired.allSatisfy(m.has) })

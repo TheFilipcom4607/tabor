@@ -1035,6 +1035,7 @@ DISPLAY_NAMES = {
     ("MAN", "A21"): "MAN Lion\u2019s City CNG",
     ("MAN", "A23"): "MAN Lion\u2019s City G",
     ("MAN", "A37"): "MAN Lion\u2019s City Hybrid",
+    ("MAN", "Lion's City 18 Hybrid"): "MAN Lion\u2019s City 18 Hybrid",
     ("Mercedes-Benz", "628"): "Mercedes-Benz Conecto G",
     ("Mercedes-Benz", "628B01"): "Mercedes-Benz Conecto",
     ("Mercedes-Benz", "628B02"): "Mercedes-Benz Conecto G",
@@ -1343,6 +1344,10 @@ SPLIT = {
 # (#9061-9094), and the city gives them a type of their own (idMarki 5909, fewer seats). It listed
 # 15 on 2026-10-25, all at Estrady; phototrans has all 54 (checked #9001, #9012, #9026, #9050;
 # issue #108). The depot of the other 39 is assumed from those 15.
+# ReloBus's MAN Lion's City 18 mild hybrids (#9701-9754, 2026) replace its Urbino 18 CNGs from
+# 1 Dec 2026, a type of its own in the city's list (idMarki 5958, "MAN 18C, Hybryda"). It listed
+# 14 on 2026-12-01, all at Estrady, and 9 ran on line 105 that day; phototrans has all 54
+# (ReloBus's operator page, "9701-9754 ... 54/54"). The depot of the other 40 is assumed.
 # MZA's new diesel Solaris Urbino 18s (#63xx, 2026; 170 ordered): the city files them under a type
 # of their own (idMarki 5957, "Spalinowy", 39 seats) and listed 26 on 2026-11-28, 25 at R-3
 # Ostrobramska and 1 at R-4 Stalowa, where the first was delivered (issue #132). One number places
@@ -1359,6 +1364,7 @@ EXTRA_BUSES = [
       for n in (1700, 1701, 1702, 1703, 1704, 1705, 1706, 1708, 1709, 1710, 1711, 1712, 1713, 1714,
                 1715, 1716, 1717, 1718, 1719, 1720, 1721, 1722, 1723, 1724, 1725, 1726, 1727, 1728)],
     *[("Otokar", "Vectio C Mild Hybrid", n, "ReloBus", 2026, "Estrady RLB") for n in range(9001, 9055)],
+    *[("MAN", "Lion's City 18 Hybrid", n, "ReloBus", 2026, "Estrady RLB") for n in range(9701, 9755)],
 ]
 # Buses on loan for a trial, not (yet) in the ZTM database. The app tags them ON TEST:
 # catchable and in the book, but, like vintage stock, outside the fleet % and the set
