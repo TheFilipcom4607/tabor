@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-01",
+"fetched": "2026-12-02",
 "source": "https://dane.um.warszawa.pl/api/action/get_ztm_pojazdy",
 "vehicles": [
 {
@@ -73,6 +73,33 @@
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
 "depot": "R-3 \"Ostrobramska\" (R-10)",
 "colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "10072",
+"idMarki": 5029,
+"year": 2022,
+"carrier": "ABUS Sp. z o.o.",
+"depot": "Zielonka",
+"colour": "RAL 5010 (L)"
+},
+{
+"kind": "BUS",
+"number": "10075",
+"idMarki": 5029,
+"year": 2022,
+"carrier": "ABUS Sp. z o.o.",
+"depot": "Zielonka",
+"colour": "RAL 5010 (L)"
+},
+{
+"kind": "BUS",
+"number": "10076",
+"idMarki": 5030,
+"year": 2021,
+"carrier": "ABUS Sp. z o.o.",
+"depot": "Radzymin",
+"colour": "RAL 5010 (L)"
 },
 {
 "kind": "BUS",
@@ -10745,7 +10772,7 @@
 "idMarki": 4858,
 "year": 2021,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -10754,7 +10781,7 @@
 "idMarki": 4858,
 "year": 2021,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -10763,7 +10790,7 @@
 "idMarki": 4858,
 "year": 2021,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -10772,7 +10799,7 @@
 "idMarki": 4858,
 "year": 2021,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13823,7 +13850,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13850,7 +13877,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13859,7 +13886,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14003,7 +14030,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14012,7 +14039,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14021,7 +14048,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14030,7 +14057,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14039,7 +14066,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14048,7 +14075,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14057,7 +14084,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14066,7 +14093,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14075,7 +14102,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14084,7 +14111,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {

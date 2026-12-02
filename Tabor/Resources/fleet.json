@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-01), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-01), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-01 15:29 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-02), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-02), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-02 22:39 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -109,12 +109,22 @@
     },
     {
      "year": 2013,
+     "depotCode": "R-6",
+     "depotName": "Płochocińska",
+     "operator": "MZA",
+     "numbers": [
+      8581, 8582, 8583, 8584, 8585, 8586, 8587, 8588, 8589,
+      8590
+     ]
+    },
+    {
+     "year": 2013,
      "depotCode": "R-3",
      "depotName": "Ostrobramska",
      "operator": "MZA",
      "numbers": [
-      8580, 8581, 8582, 8583, 8584, 8585, 8586, 8587, 8588, 8589,
-      8590, 8591, 8592, 8593, 8594, 8595
+      8580,
+      8591, 8592, 8593, 8594, 8595
      ]
     },
     {
@@ -130,7 +140,7 @@
       8530, 8531, 8532, 8533, 8534, 8535, 8536, 8537, 8538, 8539,
       8540, 8541, 8542, 8543, 8544, 8545, 8546, 8547, 8548, 8549,
       8550, 8551, 8552, 8553, 8554, 8555, 8556, 8557, 8558, 8559,
-      8560
+      8560, 8561, 8564, 8565
      ]
     },
     {
@@ -149,7 +159,7 @@
      "depotName": "Ostrobramska",
      "operator": "MZA",
      "numbers": [
-      8561, 8562, 8563, 8564, 8565, 8566, 8567, 8568, 8569,
+      8562, 8563, 8566, 8567, 8568, 8569,
       8570, 8571, 8572, 8573, 8574, 8575, 8576, 8577, 8578, 8579
      ]
     },
@@ -1171,8 +1181,8 @@
      "depotName": "Ostrobramska",
      "operator": "MZA",
      "numbers": [
-      7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708, 7709,
-      7710, 7711, 7712, 7713,
+      7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708,
+      7713,
       7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
       7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
       7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759
@@ -1184,7 +1194,8 @@
      "depotName": "Płochocińska",
      "operator": "MZA",
      "numbers": [
-      7714, 7715, 7716, 7717, 7718, 7719,
+      7709,
+      7710, 7711, 7712, 7714, 7715, 7716, 7717, 7718, 7719,
       7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729
      ]
     },
@@ -2394,64 +2405,13 @@
    }
   },
   {
-   "id": "bus-solaris-urbino-12cng",
-   "name": "Solaris Urbino 12 CNG",
-   "make": "Solaris",
-   "code": "Solaris Urbino 12CNG",
-   "kind": "BUS",
-   "operators": ["MZA"],
-   "fleet": 40,
-   "firstYear": 2021,
-   "lastYear": 2021,
-   "batches": [
-    {
-     "year": 2021,
-     "depotCode": "R-6",
-     "depotName": "Płochocińska",
-     "operator": "MZA",
-     "numbers": [
-      4300, 4301, 4302, 4303, 4304, 4305, 4306, 4307, 4308, 4309,
-      4310, 4311, 4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319,
-      4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329,
-      4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339
-     ]
-    }
-   ],
-   "vintage": false,
-   "onTest": false,
-   "specs": {
-    "length": 12000,
-    "drive": "cng",
-    "seats": 24,
-    "places": 90,
-    "airCon": true,
-    "floor": "LF"
-   },
-   "generations": {
-    "4": [
-     4300, 4301, 4302, 4303, 4304, 4305, 4306, 4307, 4308, 4309,
-     4310, 4311, 4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319,
-     4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329,
-     4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339
-    ]
-   },
-   "notes": {
-    "4323": {
-     "pl": "Świąteczny autobus zimy 2021/22: od grudnia jeździł oklejony jak zielono-czerwony prezent, z napisem „Jestem świąteczny”.",
-     "en": "The Christmas bus of winter 2021/22: from December it ran wrapped as a green-and-red present, with “Jestem świąteczny” (“I'm Christmassy”) on it.",
-     "source": "mza.waw.pl",
-     "url": "https://www.mza.waw.pl"
-    }
-   }
-  },
-  {
    "id": "bus-mercus-syn2z",
    "name": "Mercus MAN TGE City",
    "make": "Mercus",
    "code": "Mercus SYN2Z",
    "kind": "BUS",
    "operators": ["ABUS", "Grygiel", "Średnicki", "PKS Grodzisk"],
-   "fleet": 37,
+   "fleet": 40,
    "firstYear": 2020,
    "lastYear": 2025,
    "batches": [
@@ -2499,6 +2459,7 @@
      "depotName": "Zielonka",
      "operator": "ABUS",
      "numbers": [
+      10072, 10075,
       70041, 70042, 70043, 70045, 70048,
       80119,
       80120, 80121, 80122, 80123
@@ -2527,6 +2488,13 @@
      "depotName": "Radzymin",
      "operator": "Grygiel",
      "numbers": [80105, 80106, 80107, 80108]
+    },
+    {
+     "year": 2021,
+     "depotCode": "",
+     "depotName": "Radzymin",
+     "operator": "ABUS",
+     "numbers": [10076]
     },
     {
      "year": 2021,
@@ -2634,14 +2602,7 @@
      "depotCode": "",
      "depotName": "Zielonka",
      "operator": "ABUS",
-     "numbers": [10071, 10072, 10075]
-    },
-    {
-     "year": 2021,
-     "depotCode": "",
-     "depotName": "Radzymin",
-     "operator": "ABUS",
-     "numbers": [10076]
+     "numbers": [10071]
     },
     {
      "year": 2021,
@@ -2651,6 +2612,57 @@
      "numbers": [70022]
     }
    ]
+  },
+  {
+   "id": "bus-solaris-urbino-12cng",
+   "name": "Solaris Urbino 12 CNG",
+   "make": "Solaris",
+   "code": "Solaris Urbino 12CNG",
+   "kind": "BUS",
+   "operators": ["MZA"],
+   "fleet": 40,
+   "firstYear": 2021,
+   "lastYear": 2021,
+   "batches": [
+    {
+     "year": 2021,
+     "depotCode": "R-6",
+     "depotName": "Płochocińska",
+     "operator": "MZA",
+     "numbers": [
+      4300, 4301, 4302, 4303, 4304, 4305, 4306, 4307, 4308, 4309,
+      4310, 4311, 4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319,
+      4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329,
+      4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339
+     ]
+    }
+   ],
+   "vintage": false,
+   "onTest": false,
+   "specs": {
+    "length": 12000,
+    "drive": "cng",
+    "seats": 24,
+    "places": 90,
+    "airCon": true,
+    "floor": "LF"
+   },
+   "generations": {
+    "4": [
+     4300, 4301, 4302, 4303, 4304, 4305, 4306, 4307, 4308, 4309,
+     4310, 4311, 4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319,
+     4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329,
+     4330, 4331, 4332, 4333, 4334, 4335, 4336, 4337, 4338, 4339
+    ]
+   },
+   "notes": {
+    "4323": {
+     "pl": "Świąteczny autobus zimy 2021/22: od grudnia jeździł oklejony jak zielono-czerwony prezent, z napisem „Jestem świąteczny”.",
+     "en": "The Christmas bus of winter 2021/22: from December it ran wrapped as a green-and-red present, with “Jestem świąteczny” (“I'm Christmassy”) on it.",
+     "source": "mza.waw.pl",
+     "url": "https://www.mza.waw.pl"
+    }
+   }
   },
   {
    "id": "bus-mercedes-benz-628b01",

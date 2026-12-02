@@ -143,9 +143,6 @@
 {"kind": "BUS", "number": "9936", "make": "Solaris", "model": "Urbino 18CNG", "carrier": "ReloBus Transport Polska Sp. z o.o.", "depot": "Estrady RLB", "year": 2019, "idMarki": 251, "colour": "RAL 1003+3020", "retired": "2026-12-01"},
 {"kind": "BUS", "number": "9954", "make": "Solaris", "model": "Urbino 18CNG", "carrier": "ReloBus Transport Polska Sp. z o.o.", "depot": "Estrady RLB", "year": 2019, "idMarki": 251, "colour": "RAL 1003+3020", "retired": "2026-12-01"},
 {"kind": "BUS", "number": "10071", "make": "Mercus", "model": "SYN2Z", "carrier": "ABUS Sp. z o.o.", "depot": "Zielonka", "year": 2022, "idMarki": 5029, "colour": "RAL 5010 (L)", "retired": "2026-12-01"},
-{"kind": "BUS", "number": "10072", "make": "Mercus", "model": "SYN2Z", "carrier": "ABUS Sp. z o.o.", "depot": "Zielonka", "year": 2022, "idMarki": 5029, "colour": "RAL 5010 (L)", "retired": "2026-12-01"},
-{"kind": "BUS", "number": "10075", "make": "Mercus", "model": "SYN2Z", "carrier": "ABUS Sp. z o.o.", "depot": "Zielonka", "year": 2022, "idMarki": 5029, "colour": "RAL 5010 (L)", "retired": "2026-12-01"},
-{"kind": "BUS", "number": "10076", "make": "Mercus", "model": "SYN2Z", "carrier": "ABUS Sp. z o.o.", "depot": "Radzymin", "year": 2021, "idMarki": 5030, "colour": "RAL 5010 (L)", "retired": "2026-12-01"},
 {"kind": "BUS", "number": "70001", "make": "ZAZ", "model": "A10", "carrier": "PKS Polonus Sp. z o.o.", "depot": "Piaseczno", "year": 2019, "retired": "2026-09-28"},
 {"kind": "BUS", "number": "70022", "make": "Mercus", "model": "SYN2Z", "carrier": "PKS Grodzisk Mazowiecki Sp. z o.o.", "depot": "Klementowicka PKS", "year": 2021, "retired": "2026-09-28"},
 {"kind": "BUS", "number": "70024", "make": "ZAZ", "model": "A08", "carrier": "PKS Grodzisk Mazowiecki Sp. z o.o.", "depot": "Klementowicka PKS", "year": 2021, "retired": "2026-09-28"}
