@@ -650,7 +650,7 @@ YEAR_NOTES = {
     ("bus-solaris-urbino-18", 2026): _note(
         "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej "
         "czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na "
-        "leżąco. Dlatego jeździ na olej napędowy: pojedzie, nawet gdy zabraknie prądu.",
+        "leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
         "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or "
         "a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. "
         "That's why it runs on diesel: it keeps going even if the power goes out.",
