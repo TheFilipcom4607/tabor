@@ -8,11 +8,13 @@
 // Actions read and write, nothing else. It expires: a 401 in the logs means it's time for a
 // new one (npx wrangler secret put GH_DISPATCH_TOKEN).
 
-import { fetchFeed } from './city.js';
 import { authorized } from './czynaczas.js';
 
 const REPO = 'TheFilipcom4607/tabor';
 const KEY = 'bots';
+// Through our own URL, like the Tracker: placement keeps the fetch handler in Warsaw, but a cron
+// run can land abroad, where ZTM drops the connection (it timed out all but once a day).
+const FEED = 'https://taborapi.thefilip.com/v1/vehicles';
 
 // The cron fires at :23 every hour (wrangler.toml). Hours are UTC, as in the workflows' cron.
 export function due(date) {
@@ -27,17 +29,19 @@ export function due(date) {
 
 export async function startBots(event, env) {
   const state = (await env.ROUTES.get(KEY, { type: 'json' })) ?? { dispatch: {}, seen: {}, since: null };
-  await Promise.all([dispatchAll(event, env, state), noteSeen(env, state)]);
+  await Promise.all([dispatchAll(event, env, state), noteSeen(state)]);
   await env.ROUTES.put(KEY, JSON.stringify(state));
 }
 
 // The day each vehicle last ran, for the "not seen for weeks" check (scripts/fleet_checks.py):
 // the feed itself forgets a vehicle within hours. One KV write an hour, about 60 KB.
-async function noteSeen(env, state) {
+async function noteSeen(state) {
   for (const [kind, type] of [['BUS', 1], ['TRAM', 2]]) {
-    const feed = await fetchFeed(type, env).catch(() => null);
     let rows;
-    try { rows = JSON.parse(feed?.body ?? 'null')?.result; } catch { rows = null; }
+    try {
+      const res = await fetch(`${FEED}?type=${type}`, { headers: { 'User-Agent': 'tabor-bots/1' } });
+      rows = res.ok ? (await res.json())?.result : null;
+    } catch { rows = null; }
     if (!Array.isArray(rows) || !rows.length) continue;
     // Time is Warsaw wall-clock: fresh means within 10 minutes of the newest row.
     const newest = rows.reduce((a, r) => (r.Time > a ? r.Time : a), '');
