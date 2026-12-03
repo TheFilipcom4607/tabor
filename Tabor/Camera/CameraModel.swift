@@ -281,7 +281,14 @@ final class CameraModel: NSObject, @unchecked Sendable {
             Task { @MainActor in self.status = .interrupted }
         }
         center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: nil) { [weak self] _ in
-            guard let self, wantsRunning else { return self?.trace("interruption ended while let go") ?? () }
+            guard let self else { return }
+            guard wantsRunning else {
+                // Left on CATCH when the app went away, iOS paused the camera rather than CATCH
+                // stopping it, and it carries on by itself once back: behind BOOK, say, if a
+                // widget opened the app there.
+                trace("interruption ended while let go")
+                return sessionQueue.async { if !self.wantsRunning { self.session.stopRunning() } }
+            }
             record("interruption ended")
             sessionQueue.async {
                 guard self.wantsRunning else { return }
