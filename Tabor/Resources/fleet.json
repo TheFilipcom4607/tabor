@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-02), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-02), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-03 18:28 UTC",
+ "fetched": "2026-12-03 18:35 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -2116,6 +2116,14 @@
     "places": 152,
     "airCon": true,
     "floor": "LF"
+   },
+   "notes": {
+    "9704": {
+     "pl": "Pierwszy z nowych MAN-ów ReloBusu, który wyjechał na miasto: 1 grudnia 2026 opuścił zajezdnię w Klaudynie o 3:34, a o 4:26 ruszył w pierwszy kurs, na linii 719 z pętli w Lesznie.",
+     "en": "The first of ReloBus's new MANs to head out: on 1 December 2026 it left the Klaudyn depot at 3:34 and set off on its first run at 4:26, on line 719 from Leszno.",
+     "source": "phototrans.eu",
+     "url": "https://phototrans.eu/14,1411740,0.html"
+    }
    }
   },
   {

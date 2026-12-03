@@ -727,6 +727,13 @@ NOTES |= {
         "Rzeszów, and in 2026 Wałbrzych, Świdnica, Jarosław, Dębica and Wieliczka, before it came back to "
         "Warsaw.",
         "phototrans.eu", "https://phototrans.eu/15,930290,13299.html"),
+    # Domas's caption on his photo of it at the depot, 1 Dec 2026 (the user's screenshot).
+    ("BUS", 9704): _note(
+        "Pierwszy z nowych MAN-ów ReloBusu, który wyjechał na miasto: 1 grudnia 2026 opuścił zajezdnię w "
+        "Klaudynie o 3:34, a o 4:26 ruszył w pierwszy kurs, na linii 719 z pętli w Lesznie.",
+        "The first of ReloBus's new MANs to head out: on 1 December 2026 it left the Klaudyn depot at 3:34 "
+        "and set off on its first run at 4:26, on line 719 from Leszno.",
+        "phototrans.eu", "https://phototrans.eu/14,1411740,0.html"),
     ("BUS", 5999): _note(
         "Dwudziestotysięczny pojazd w historii Solarisa i zarazem ostatni ze 130 elektrycznych przegubowców "
         "dla Warszawy. Wyjechał na ulice 15 grudnia 2020, na linię 503.",
