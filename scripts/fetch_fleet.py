@@ -648,10 +648,10 @@ YEAR_NOTES = {
     # The 170 diesels ZTM leases to MZA (#63xx). The rails in the floor (Instagram, 2026-12-03) are
     # left out: the source only says mounts.
     ("bus-solaris-urbino-18", 2026): _note(
-        "Jeden z przegubowców, które ZTM kupił z myślą o ochronie ludności. W razie klęski żywiołowej "
+        "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej "
         "czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na "
         "leżąco. Dlatego jeździ na olej napędowy: pojedzie, nawet gdy zabraknie prądu.",
-        "One of the articulated buses ZTM bought with civil protection in mind. In a natural disaster or "
+        "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or "
         "a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. "
         "That's why it runs on diesel: it keeps going even if the power goes out.",
         "infosecurity24.pl",
