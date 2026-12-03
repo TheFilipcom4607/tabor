@@ -642,6 +642,21 @@ for _kind, _numbers, _batch_note in (
         if (_kind, _n) not in NOTES:
             NOTES[(_kind, _n)] = _batch_note
             BATCH_NOTED.add((_kind, _n))
+# A delivery still arriving, by model id and year, so each vehicle gets the note once the city lists it
+# (its numbers aren't known ahead).
+YEAR_NOTES = {
+    # The 170 diesels ZTM leases to MZA (#63xx). The rails in the floor (Instagram, 2026-12-03) are
+    # left out: the source only says mounts.
+    ("bus-solaris-urbino-18", 2026): _note(
+        "Jeden z przegubowców, które ZTM kupił z myślą o ochronie ludności. W razie klęski żywiołowej "
+        "czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na "
+        "leżąco. Dlatego jeździ na olej napędowy: pojedzie, nawet gdy zabraknie prądu.",
+        "One of the articulated buses ZTM bought with civil protection in mind. In a natural disaster or "
+        "a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. "
+        "That's why it runs on diesel: it keeps going even if the power goes out.",
+        "infosecurity24.pl",
+        "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"),
+}
 # The three heritage type K cars share their type's story; they are vintage, so not in the loop above.
 _BERLINKA = _note(
         "„Berlinka”: te wagony zamówiono dla Warszawy przed wojną, ale po jej wybuchu trafiły do Berlina. "
@@ -1637,6 +1652,8 @@ def build(vehicles, city=None):
         notes = {v["number"]: NOTES[(kind, int(v["number"]))] for v in vs
                  if str(v["number"]).isdigit() and (kind, int(v["number"])) in NOTES
                  and not (vintage and (kind, int(v["number"])) in BATCH_NOTED)}
+        notes |= {v["number"]: YEAR_NOTES[(model_id, v["year"])] for v in vs
+                  if (model_id, v["year"]) in YEAR_NOTES and v["number"] not in notes}
         generations = defaultdict(list)
         if kind == "BUS" and make == "Solaris":
             for v in vs:
