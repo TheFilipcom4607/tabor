@@ -35,7 +35,7 @@ struct CaptureView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if camera.status == .running {
-                CameraPreview(session: camera.session) { _, devicePoint in camera.focus(at: devicePoint) }
+                CameraPreview(layer: camera.previewLayer) { _, devicePoint in camera.focus(at: devicePoint) }
                     .simultaneousGesture(MagnifyGesture()
                         .onChanged { v in
                             let start = pinchStart ?? camera.zoom

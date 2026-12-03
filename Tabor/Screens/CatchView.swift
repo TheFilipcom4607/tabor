@@ -443,9 +443,12 @@ struct CatchView: View {
     }
 
     /// The viewfinder should be showing the camera now. Idle counts, for a start stuck before
-    /// it could say how it went; not while the camera permission prompt waits on someone.
+    /// it could say how it went; not while the camera permission prompt waits on someone, nor
+    /// once a shot has stopped it for the reveal (the read takes a second before `draft` is set,
+    /// and the camera was rebuilt behind the reveal for nothing).
     private var wantsPicture: Bool {
         visible && scenePhase == .active && draft == nil && cards == nil && rest.level != .asleep
+            && camera.wantsRunning
             && (camera.status == .running || camera.status == .idle)
             && AVCaptureDevice.authorizationStatus(for: .video) == .authorized
     }
@@ -485,7 +488,7 @@ struct CatchView: View {
         case .running where asleep:
             resting
         case .running:
-            CameraPreview(session: camera.session, onTap: { point, devicePoint in
+            CameraPreview(layer: camera.previewLayer, onTap: { point, devicePoint in
                 // Only inside the brackets: a hurried tap that just misses the shutter or a
                 // zoom button used to refocus on whatever was behind it and spoil the shot.
                 let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
