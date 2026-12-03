@@ -492,17 +492,21 @@ NOTES = {
         _WIKIA, "https://warszawa.fandom.com/wiki/PESA_120Na"),
     ("TRAM", 4201): _note(
         "Pierwszy Hyundai w Warszawie. Dotarł 30 czerwca 2021 razem z #4202, a 16 lipca odbył pierwszą "
-        "jazdę próbną.",
+        "jazdę próbną. Oba przypłynęły z Korei statkiem AAL Bangkok (z Masan do Gdyni, 19 kwietnia – "
+        "20 czerwca 2021) i oba mają w kabinie dodatkowe miejsce dla instruktora.",
         "Warsaw's first Hyundai. It arrived on 30 June 2021 together with #4202 and made its first test "
-        "run on 16 July.",
-        _WIKIA, "https://warszawa.fandom.com/wiki/Hyundai_Rotem_140N"),
+        "run on 16 July. Both came from Korea on the AAL Bangkok (Masan to Gdynia, 19 April – 20 June "
+        "2021), and both have an extra instructor's seat in the cab.",
+        # The ship and the seat are tramwar's, who asked for a link to the page each fact comes from.
+        "Warszawikia, tramwar.pl", "https://www.tramwar.pl/tw140n.html"),
     ("TRAM", 4238): _note(
         "We wrześniu 2022 stał na targach InnoTrans w Berlinie.",
         "In September 2022 it was on show at the InnoTrans fair in Berlin.",
         _WIKIA, "https://warszawa.fandom.com/wiki/Hyundai_Rotem_140N"),
     ("TRAM", 4101): _note(
-        "Pierwszy dwukierunkowy Hyundai 141N: dotarł 5 listopada 2021.",
-        "The first two-way Hyundai 141N: it arrived on 5 November 2021.",
+        # The 141N is one-way (tramwar tw141n), so not "dwukierunkowy" as this first said.
+        "Pierwszy Hyundai 141N: dotarł 5 listopada 2021.",
+        "The first Hyundai 141N: it arrived on 5 November 2021.",
         _WIKIA, "https://warszawa.fandom.com/wiki/Hyundai_Rotem_141N"),
     ("TRAM", 3014): _note(
         "Pierwszy 116Na w dzisiejszym malowaniu: dostał je w styczniu 2010.",
@@ -525,11 +529,14 @@ NOTES = {
     ("TRAM", 1006): _note(
         "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. To nie jest "
         "pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął "
-        "numer.",
+        "numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny "
+        "zamontowano w 1995, po prawej stronie podstawy pantografu.",
         "A tourist tram with a piano-shaped cabinet that can be played during the ride. It isn't the "
         "original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the "
-        "number.",
-        _WIKIA, "https://warszawa.fandom.com/wiki/Warszawski_Tramwaj_Promocyjny"),
+        "number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one "
+        "went on in 1995, just right of the pantograph's base.",
+        # The breaker is tramwar's (his 1006", the second car of the number), linked as he asked.
+        "Warszawikia, tramwar.pl", "https://www.tramwar.pl/twws.html"),
     ("BUS", 8731): _note(
         "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał "
         "rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM.",
@@ -604,8 +611,8 @@ NOTES = {
         "wgkm.waw.pl", "https://wgkm.waw.pl"),
 }
 # The same note on every vehicle of a batch, worded for one of them (the user, 2026-11-12).
-# Never on a vintage vehicle that shares a number with the batch: #1983 is a Yutong and KMKM's
-# Jelcz 272 MEX.
+# Never on a vintage vehicle or works car that shares a number with the batch: #1983 is a Yutong and
+# KMKM's Jelcz 272 MEX, #2112 a 105N2k/2000 and a welding car.
 BATCH_NOTED = set()
 for _kind, _numbers, _batch_note in (
     ("BUS", range(4500, 4529), _note(
@@ -616,20 +623,41 @@ for _kind, _numbers, _batch_note in (
         _WIKIA, "https://warszawa.fandom.com/wiki/Scania_CityWide_12_LF_CNG")),
     ("BUS", range(1901, 1911), _note(
         "Jeden z dziesięciu pierwszych elektrycznych autobusów MZA. Od czerwca 2015 woziły pasażerów "
-        "linią 222 po Trakcie Królewskim.",
+        "linią 222 po Trakcie Królewskim. Baterie zajęły dwa miejsca przy środkowych drzwiach, a silnik "
+        "trzyosobową „galerię” za trzecimi. Pantografy dostały dopiero na początku 2017, wcześniej ładowały "
+        "się tylko z kabla.",
         "One of MZA's first ten electric buses. From June 2015 they carried passengers on line 222 along "
-        "the Royal Route.",
-        _WIKIA, "https://warszawa.fandom.com/wiki/Solaris_Urbino_12_electric")),
-    ("BUS", range(1940, 1988), _note(
-        "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni.",
-        "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot.",
+        "the Royal Route. The batteries took two seats by the middle door, and the motor the three-seat "
+        "bench behind the third. Pantographs only came in early 2017; until then they charged by cable only.",
+        _HTP, "https://www.htp.org.pl/10-lat-pierwszych-autobusow-elektrycznych-w-mza-warszawa/")),
+    # The 2026 Yutongs have cameras for mirrors (MZA's 2023-25 tender specs require them; photos of
+    # #1956 and #1967), the 2024 ones classic mirrors (#1972, #1974, #1986).
+    ("BUS", range(1940, 1970), _note(
+        "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku "
+        "mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca "
+        "patrzy na ekrany przy przednich słupkach.",
+        "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. "
+        "Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are "
+        "cameras: the driver watches screens on the windscreen pillars.",
+        "Warszawikia, mza.waw.pl", "https://warszawa.fandom.com/wiki/Yutong_U12")),
+    ("BUS", range(1970, 1988), _note(
+        "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku "
+        "mają kolorowe oświetlenie LED, którego barwę ustawia kierowca.",
+        "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. "
+        "Inside, the LED lighting changes colour, set by the driver.",
         _WIKIA, "https://warszawa.fandom.com/wiki/Yutong_U12")),
     ("TRAM", range(3501, 3507), _note(
         "Jeden z sześciu dwukierunkowych Swingów, zamówionych na „kryzysową” trasę na Tarchomin przez most "
-        "Północny. Pierwszy wyjechał 15 października 2012.",
+        "Północny. Pierwszy wyjechał 15 października 2012. Falowniki ustawiono tak, żeby ruszanie i "
+        "hamowanie brzmiały przyjemniej niż w zwykłym Swingu. Kabinę przełącza się osobistą kartą "
+        "motorniczego, a przełącznikiem na pulpicie wybiera się, które drzwi otworzyć: lewe, prawe czy z obu "
+        "stron.",
         "One of six two-way Swings, ordered for the stopgap route to Tarchomin over the Północny bridge. "
-        "The first entered service on 15 October 2012.",
-        _WIKIA, "https://warszawa.fandom.com/wiki/PESA_120Na")),
+        "The first entered service on 15 October 2012. Its inverters were tuned so starting and braking "
+        "sound nicer than on a plain Swing. The driver switches cabs with a personal card, and a switch on "
+        "the desk picks which doors open: left, right or both sides.",
+        # The sound, card and switch are tramwar's, linked as he asked.
+        "Warszawikia, tramwar.pl", "https://www.tramwar.pl/tw120naduo.html")),
     ("TRAM", range(3101, 3116), _note(
         "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. "
         "Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
@@ -811,8 +839,7 @@ NOTES |= {
 # tramwar.pl's facts, in our own words, by its author's leave (mkm101, 2026-11-15: credited notes,
 # each linking the page its fact comes from; no copied text, tables or photos). He saw these texts
 # first and answered the three questions they raised (build/drafts/tramwar-notes.md). They replace
-# the Warszawikia batch notes on #3103 and #3501. #1006's roof breaker waits until notes can stack:
-# it has the piano note.
+# the Warszawikia batch notes on #3103 and #3501. #1006's roof breaker joined its piano note (2026-12-03).
 _TRAMWAR = "tramwar.pl"
 _TW = "https://www.tramwar.pl/"
 _FIRST_123N = _note(
@@ -916,6 +943,170 @@ NOTES |= {
         _TRAMWAR, _TW + "twpiost.html"),
 }
 BATCH_NOTED -= {("TRAM", 3103), ("TRAM", 3501)}
+# Tech notes, the user's picks from build/drafts/tech-note-picks.md (2026-12-03). A vehicle has one note,
+# but facts combine into it; one link per note, the page with most of it.
+_FACE = ("Wygląd przodu wybrali warszawiacy: w ankiecie Tramwajów Warszawskich z 25–30 października 2019 "
+         "wygrała trzecia z trzech propozycji, ta z „uśmiechem”.",
+         "Warsaw chose its face: in Tramwaje Warszawskie's survey of 25–30 October 2019, the third of three "
+         "designs won, the one with a “smile”.")
+_140N = ("140N to też pierwszy tramwaj w Warszawie z siedzeniami po dwa z każdej strony przejścia (w członach "
+         "skrajnych). Drzwi w środkowym członie są przesunięte względem siebie, żeby naprzeciw każdych było "
+         "miejsce do stania, a motorniczy ma dodatkowe lusterka, w których widzi to, co tuż przed czołem.",
+         "The 140N was also the first Warsaw tram with seats two by two across the aisle (in the end "
+         "sections). The middle section's doors are staggered, so there's standing room facing each pair, "
+         "and the driver has extra mirrors to see right in front of the cab.")
+_BULWY = ("Na te wagony mówi się „bulwy”, od wypukłej osłony klimatyzatora kabiny motorniczego. Czerwona fala "
+          "na burtach jest naklejona, nie namalowana, więc niektóre składy straciły ją przy zdejmowaniu reklam.",
+          "These cars are nicknamed “bulwy” (bulbs), after the bulging housing of the cab's air-con. The red "
+          "wave on the sides is a sticker, not paint, so some sets lost it when adverts were peeled off.")
+_HALF_PANTO = ("Od #1435 wagony 105Nf przychodziły z fabryki z połówkowymi pantografami, opuszczanymi "
+               "elektrycznie.",
+               "From #1435 on, the 105Nf cars came from the factory with half-pantographs that lower "
+               "electrically.")
+# The 2026 Solarises have cameras for mirrors: MZA's 2023-25 tender specs require them, and photos of
+# #1725, #5803, #5812 and #5838 show them. No web page names them.
+_NEW_URBINO = ("Nowa generacja elektrycznego Urbino: napęd rozłożono po całym autobusie, więc z tyłu nie ma "
+               "„wieży” silnikowej, a wszystkie baterie, ponad {} kWh, leżą na dachu. Nie ma pantografu: "
+               "ładuje się tylko z kabla. Zamiast lusterek ma kamery: kierowca patrzy na ekrany przy przednich "
+               "słupkach.",
+               "The new-generation electric Urbino: the drive is spread through the bus, so there's no engine "
+               "tower at the back, and all the batteries, over {} kWh, sit on the roof. There's no pantograph: "
+               "it charges by plug only. Instead of mirrors it has cameras: the driver watches screens on the "
+               "windscreen pillars.")
+_BOCIANY = ("Spotterzy mówią na nie „bociany”. Jeździ na skroplony gaz, a ten da się zatankować tylko w zajezdni "
+            "Ostrobramska, więc wszystkie stacjonują właśnie tam.",
+            "Spotters call them “bociany” (storks). It runs on liquefied gas, which only Ostrobramska depot can "
+            "supply, so they're all based there.")
+_AUTOSAN = "https://warszawa.fandom.com/wiki/Autosan_Sancity_18LF_LNG"
+_SAME_SET_2082 = _note(
+    "Pierwszy tramwaj z rozruchem tyrystorowym, który woził pasażerów z zajezdni Żoliborz: od 26 maja 2001. "
+    + _BULWY[0],
+    "The first thyristor-controlled tram to carry passengers out of Żoliborz depot, from 26 May 2001. "
+    + _BULWY[1],
+    _TRAMWAR, _TW + "tw105n2k2000.html")
+_SAME_SET_1388 = _note(
+    # The red and yellow: phototrans photos of 12 Oct and 19 Dec 2025 (see LIVERIES).
+    "Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i "
+    "drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
+    "It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others "
+    "had white handrails and doors. Today it's the last set in regular service still in the old red and "
+    "yellow.",
+    _TRAMWAR, _TW + "twstopiatki.html")
+_SAME_SET_2008 = _note(
+    "Pierwszy tramwaj z napędem na prąd przemienny w zajezdni Wola: przebudowany w latach 2000–03 w "
+    "zakładach T-3, jeździ stamtąd od marca 2003.",
+    "Wola depot's first AC-drive tram: rebuilt at the T-3 works in 2000–03, it has run from there since "
+    "March 2003.",
+    _TRAMWAR, _TW + "twpiost.html")
+NOTES |= {
+    ("TRAM", 4202): _note(
+        "Razem z #4201 przypłynął z Korei: statek AAL Bangkok wypłynął z Masan 19 kwietnia 2021 i 20 czerwca "
+        "dotarł do Gdyni. Tak jak #4201 ma w kabinie dodatkowe miejsce dla instruktora. " + _FACE[0] + " "
+        + _140N[0],
+        "It came from Korea with #4201: the AAL Bangkok sailed from Masan on 19 April 2021 and reached Gdynia "
+        "on 20 June. Like #4201, it has an extra instructor's seat in the cab. " + _FACE[1] + " " + _140N[1],
+        _TRAMWAR, _TW + "tw140n.html"),
+    ("TRAM", 2082): _SAME_SET_2082,
+    ("TRAM", 2083): _SAME_SET_2082,
+    ("TRAM", 1388): _SAME_SET_1388,
+    ("TRAM", 1389): _SAME_SET_1388,
+    ("TRAM", 2008): _SAME_SET_2008,
+    ("TRAM", 2009): _SAME_SET_2008,
+    ("TRAM", 3013): _note(
+        "Pierwszy tramwaj z napędem na prąd przemienny w zajezdni Mokotów: od 11 maja 1999.",
+        "Mokotów depot's first AC-drive tram, from 11 May 1999.",
+        _TRAMWAR, _TW + "twpiost.html"),
+    ("TRAM", 3015): _note(
+        "Przez lata można go było poznać po dwóch dużych skrzyniach na dachu: na przełomie 2004 i 2005 dostał "
+        "próbny napęd z dwoma falownikami zamiast jednego i mógł kawałek przejechać bez sieci, na "
+        "akumulatorach. Brakowało do niego części, więc w 2018 go wymieniono.",
+        "For years you could tell it by the two big boxes on its roof: in 2004–05 it got a trial drive with "
+        "two inverters instead of one, and could go a short way on batteries with no wire. Spare parts ran "
+        "out, so it was replaced in 2018.",
+        _TRAMWAR, _TW + "tw116na3.html"),
+    ("TRAM", 1451): _note(
+        "Jeden z dwóch 105Nf (z #1452), w których fabrycznie zamontowano inny rodzaj siedzeń "
+        "wandaloodpornych. " + _HALF_PANTO[0],
+        "One of two 105Nf cars (with #1452) fitted at the factory with a different vandal-proof seat. "
+        + _HALF_PANTO[1],
+        _TRAMWAR, _TW + "twsiedz105.html"),
+    ("TRAM", 1452): _note(
+        "Jeden z dwóch 105Nf (z #1451), w których fabrycznie zamontowano inny rodzaj siedzeń "
+        "wandaloodpornych. " + _HALF_PANTO[0],
+        "One of two 105Nf cars (with #1451) fitted at the factory with a different vandal-proof seat. "
+        + _HALF_PANTO[1],
+        _TRAMWAR, _TW + "twsiedz105.html"),
+    ("BUS", 1913): _note(
+        "Na Dzień Kobiet 2024 jeździł w różowym oklejeniu na linii 222, a prowadziły go wyłącznie kobiety.",
+        "For Women's Day 2024 it ran in a pink wrap on line 222, driven only by women.",
+        _MZA, "https://www.mza.waw.pl/dzien-kobiet-w-odcieniach-rozu/"),
+}
+# Batch notes go on every vehicle without a note of its own, so they come after all of those.
+for _kind, _numbers, _batch_note in (
+    ("TRAM", range(4202, 4286), _note(_FACE[0] + " " + _140N[0], _FACE[1] + " " + _140N[1],
+                                      _TRAMWAR, _TW + "tw140n.html")),
+    ("TRAM", range(4102, 4119), _note(
+        _FACE[0] + " Nad tylnym wózkiem podłoga łagodnie się wznosi, bez stopnia. Ma 42 miejsca siedzące, o 11 "
+        "więcej niż dwukierunkowy 140N.",
+        _FACE[1] + " Over the rear bogie the floor rises gently, with no step. It seats 42, eleven more than "
+        "the two-way 140N.",
+        _TRAMWAR, _TW + "tw141n.html")),
+    ("TRAM", range(4002, 4021), _note(*_FACE, _TRAMWAR, _TW + "tw142n.html")),
+    ("TRAM", range(3602, 3651), _note(
+        "Nietypowe czoło, z szybą lekko pochyloną „w złą stronę”, wybrało we wrześniu 2013 po cichu wąskie "
+        "grono we władzach miasta. Przez ponad miesiąc trzymano to w tajemnicy, a krytykował je nawet "
+        "wiceprezydent od komunikacji. Tłumaczono, że nawiązuje do 102N, choć te w Warszawie nigdy nie "
+        "jeździły.",
+        "Its odd front, with the windscreen leaning slightly the “wrong” way, was picked quietly in September "
+        "2013 by a small circle at city hall. It was kept secret for over a month, and even the deputy mayor "
+        "for transport criticised it. It was said to nod to the 102N, though those never ran in Warsaw.",
+        _TRAMWAR, _TW + "tw128n.html")),
+    ("TRAM", range(3802, 3831), _note(
+        "Każde koło wózka napędowego ma własny silnik, a zamiast zwykłych osi są osie portalowe, więc podłoga "
+        "jest płaska na całej długości. Superkondensator zbiera energię z hamowania i gdy zabraknie prądu w "
+        "sieci, pozwala przejechać jeszcze kilkaset metrów.",
+        "Every wheel of a driven bogie has its own motor, and portal axles replace through axles, so the floor "
+        "is flat all the way along. A supercapacitor stores braking energy and, if the power goes, can carry "
+        "it a few hundred metres.",
+        _TRAMWAR, _TW + "tw134n.html")),
+    ("TRAM", [*range(3234, 3238), *range(3240, 3296)], _note(
+        "Ma dwie pary piasecznic: pierwsze Swingi ślizgały się jesienią, zwłaszcza na początku deszczu, więc "
+        "od sierpnia 2012 przychodziły już z drugą parą.",
+        "It has two pairs of sanders: the first Swings slipped in autumn, especially as rain began, so from "
+        "August 2012 they came with a second pair.",
+        _TRAMWAR, _TW + "tw120na.html")),
+    ("TRAM", range(2074, 2136), _note(*_BULWY, _TRAMWAR, _TW + "tw105n2k2000.html")),
+    ("TRAM", range(1411, 1415), _note(
+        "Jeden z czterech 105Nf z oknami przesuwnymi: w następnych wagonach okna już się uchylają.",
+        "One of four 105Nf cars with sliding windows: the later ones have tilting windows.",
+        _TRAMWAR, _TW + "twstopiatki.html")),
+    ("TRAM", range(1435, 1457), _note(*_HALF_PANTO, _TRAMWAR, _TW + "twstopiatki.html")),
+    ("BUS", range(1700, 1729), _note(
+        _NEW_URBINO[0].format(500), _NEW_URBINO[1].format(500), "solarisbus.com, mza.waw.pl",
+        "https://www.solarisbus.com/en/press/more-electric-solaris-buses-for-warsaw-mza-orders-as-many-as-79-vehicles-2351")),
+    ("BUS", range(5800, 5850), _note(
+        _NEW_URBINO[0].format(700), _NEW_URBINO[1].format(700), "solarisbus.com, mza.waw.pl",
+        "https://www.solarisbus.com/en/press/mza-warsaw-expands-electric-fleet-with-50-more-articulated-solaris-buses-2371")),
+    ("BUS", range(1411, 1431), _note(
+        "Ma na dachu panele słoneczne, które pomagają zasilać oświetlenie, biletomat i wyświetlacze.",
+        "Solar panels on its roof help power the lights, the ticket machine and the displays.",
+        _HTP, "https://www.htp.org.pl/10-rocznica-dostaw-solarisow-urbino-12-1411-1430-do-mza-warszawa/")),
+    # The SiMS post names the Urbino 12 electrics that debuted on 22 Jan 2025, i.e. #1921-1932.
+    ("BUS", range(1921, 1933), _note(
+        "Liczy pasażerów: czujniki na każdym przystanku zapisują, ile osób wsiadło i wysiadło.",
+        "It counts its passengers: sensors log how many got on and off at every stop.",
+        "Zakład Elektroniczny SiMS",
+        "https://pl.linkedin.com/posts/zak%C5%82ad-elektroniczny-sims_jeste%C5%9Bmy-w-warszawie-nowoczesne-autobusy-activity-7292538606739427328-msdi")),
+    ("BUS", range(7885, 7890), _note(
+        _BOCIANY[0] + " Ostatnie pięć, z grudnia 2023, dostało dodatkowo kamery czołowe.",
+        _BOCIANY[1] + " The last five, from December 2023, also got front-facing cameras.",
+        _WIKIA, _AUTOSAN)),
+    ("BUS", range(7800, 7885), _note(*_BOCIANY, _WIKIA, _AUTOSAN)),
+):
+    for _n in _numbers:
+        if (_kind, _n) not in NOTES:
+            NOTES[(_kind, _n)] = _batch_note
+            BATCH_NOTED.add((_kind, _n))
 # The colour codes the city's list gets right, by bus. Suburban (L) buses are blue, whole
 # models of them (confirmed on the street, 2026-09-28). RAL 1004+3003 is the old yellow and red
 # with a red band over the windows (the 2008-09 Urbinos #8890 and #1859 on phototrans,
@@ -1658,7 +1849,7 @@ def build(vehicles, city=None):
         liveries = {n: l for n, l in liveries.items() if l}
         notes = {v["number"]: NOTES[(kind, int(v["number"]))] for v in vs
                  if str(v["number"]).isdigit() and (kind, int(v["number"])) in NOTES
-                 and not (vintage and (kind, int(v["number"])) in BATCH_NOTED)}
+                 and not ((vintage or works) and (kind, int(v["number"])) in BATCH_NOTED)}
         notes |= {v["number"]: YEAR_NOTES[(model_id, v["year"])] for v in vs
                   if (model_id, v["year"]) in YEAR_NOTES and v["number"] not in notes}
         generations = defaultdict(list)
