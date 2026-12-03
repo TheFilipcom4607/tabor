@@ -2,7 +2,7 @@
 """Export Tabor/Resources/fleet.json to data/fleet-models.csv, one row per unbroken run of
 fleet numbers of one model, built in one year, at one depot, with one operator: number
 range, model, year, count, rarity tier, ZTM code, bus or tram, depot, operator and whether
-the cars run coupled in sets.
+the cars run coupled in sets. Also writes data/vehicle-notes.md, every vehicle note in one list.
 
 The depot and operator are read straight from fleet.json's batches (every batch carries
 them): re-reading the source rows here would go wrong for split models, whose ZTM rows
@@ -21,6 +21,7 @@ import fetch_fleet
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Tabor" / "Resources" / "fleet.json"
 OUT = ROOT / "data" / "fleet-models.csv"
+NOTES_OUT = ROOT / "data" / "vehicle-notes.md"
 
 
 def spans(numbers):
@@ -80,6 +81,43 @@ def main():
         w.writeheader()
         w.writerows(rows)
     print(f"{len(rows)} ranges -> {OUT.relative_to(ROOT)}")
+    export_notes(models)
+
+
+def export_notes(models):
+    """Every vehicle note in one list, for reading: a note shared by a batch appears once, with its
+    numbers."""
+    groups = defaultdict(lambda: defaultdict(list))  # note -> model name -> numbers
+    kinds = {}
+    for m in models:
+        for n, note in m.get("notes", {}).items():
+            key = (note["pl"], note["en"], note.get("source"), note.get("url"))
+            groups[key][m["name"]].append(int(n))
+            kinds[key] = m["kind"]
+
+    def label(n):
+        return fetch_fleet.code_of(n) if fetch_fleet.is_coded(n) else f"#{n}"
+
+    def numbers(ns):
+        return ", ".join(label(lo) if lo == hi else f"{label(lo)}–{hi}" for lo, hi in spans(ns))
+
+    entries = sorted(groups.items(), key=lambda g: (kinds[g[0]] != "TRAM", min(min(ns) for ns in g[1].values())))
+    vehicles = sum(len(ns) for by_model in groups.values() for ns in by_model.values())
+    lines = ["# TABOR's vehicle notes", "",
+             "Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. "
+             "The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.", "",
+             f"{len(groups)} notes on {vehicles} vehicles."]
+    kind = None
+    for (pl, en, source, url), by_model in entries:
+        if kinds[(pl, en, source, url)] != kind:
+            kind = kinds[(pl, en, source, url)]
+            lines += ["", "## Trams" if kind == "TRAM" else "## Buses"]
+        heading = "; ".join(f"{numbers(ns)} {name}" for name, ns in by_model.items())
+        lines += ["", f"### {heading}", "", pl, "", f"*{en}*"]
+        if source:
+            lines += ["", f"Source: [{source}]({url})" if url else f"Source: {source}"]
+    NOTES_OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{len(groups)} notes -> {NOTES_OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
