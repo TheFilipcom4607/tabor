@@ -198,6 +198,9 @@ struct RootView: View {
     @State private var tall = false
     /// Back from the background, rather than launching: the camera's timing counts from here.
     @State private var wasAway = false
+    /// A widget, Live Activity or control sent the app somewhere while it was away. iOS hands
+    /// the link over before the app comes to the front, so coming back mustn't undo it.
+    @State private var sent = false
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
 
@@ -248,7 +251,11 @@ struct RootView: View {
         .environment(\.tall, tall)
         // Keep the live feed ticking on every tab, so HUNT opens with trails already drawn.
         .onAppear { LiveFleetService.shared.start(LiveFleetService.appClient) }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { old, phase in
+            // Back in the app, it's for a shot: CATCH, wherever it was left (a catch leaves it on
+            // BOOK), unless a link sent it elsewhere. On the way in, before it's active, so the
+            // camera starts in the meantime.
+            if old == .background, phase != .background, !sent { router.tab = .catchTab }
             if phase == .active {
                 if wasAway { LaunchTiming.warm() }
                 wasAway = false
@@ -259,6 +266,7 @@ struct RootView: View {
             }
             if phase == .background {
                 wasAway = true
+                sent = false
                 LiveFleetService.shared.stop(LiveFleetService.appClient)
                 undo.finish()
             }
@@ -286,11 +294,13 @@ struct RootView: View {
         // REVEAL in the Lock Screen camera, once Face ID lets it through.
         .onContinueUserActivity(NSUserActivityTypeLockedCameraCapture) { _ in router.catchLocked() }
         .onReceive(NotificationCenter.default.publisher(for: .taborOpenHunt)) { _ in
+            sent = true
             router.tab = .hunt
             UserDefaults.standard.set(true, forKey: CatchControlTip.seenKey)
         }
         // Widget taps.
         .onOpenURL { url in
+            sent = true
             if url == ShareInbox.url { return router.catchShared() }
             switch WidgetLink.target(url) {
             case .book:

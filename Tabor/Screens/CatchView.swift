@@ -305,10 +305,12 @@ struct CatchView: View {
             default: shutterDown = false
             }
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { old, phase in
             CameraLog.note("scene \(phase)")
             if phase == .active, visible { live.start("camera") }
-            if phase == .active, draft == nil, visible {
+            // On the way back in rather than once active: the app is in front for a third to
+            // half a second before it's active, and the camera takes about a quarter to start.
+            if old == .background, phase != .background, draft == nil, visible {
                 Task {
                     await startCamera("back to the app")
                     LaunchTiming.mark("running")
