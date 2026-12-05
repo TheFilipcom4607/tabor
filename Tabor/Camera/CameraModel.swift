@@ -79,6 +79,9 @@ final class CameraModel: NSObject, @unchecked Sendable {
 
     /// Horizon-level rotation for captured frames, in degrees. Guarded by `lock`.
     var captureAngle: CGFloat { lock.withLock { _captureAngle } }
+    /// The same angle, for the screen to turn its pieces with the phone (main thread):
+    /// 90 upright, 0 with the top to the left, 180 to the right.
+    private(set) var held: CGFloat = 90
     /// Why the last `capture()` came back empty, if it did.
     var lastCaptureError: String? { lock.withLock { _lastCaptureError } }
     /// The camera's heat level (for debug mode).
@@ -443,6 +446,7 @@ final class CameraModel: NSObject, @unchecked Sendable {
             guard let self else { return }
             let angle = c.videoRotationAngleForHorizonLevelCapture
             lock.withLock { self._captureAngle = angle }
+            Task { @MainActor in if self.held != angle { self.held = angle } }
         }
         rotation = coordinator
         #endif
