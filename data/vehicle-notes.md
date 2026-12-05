@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-94 notes on 754 vehicles.
+94 notes on 761 vehicles.
 
 ## Trams
 
@@ -670,7 +670,7 @@ Dwudziestotysięczny pojazd w historii Solarisa i zarazem ostatni ze 130 elektry
 
 Source: [solarisbus.com](https://solarisbus.com/en/press/20-000th-bus-rolls-off-solaris-production-line-1431)
 
-### #6301–6303, #6306–6317, #6319, #6321–6329, #6362 Solaris Urbino 18
+### #6301–6303, #6306–6330, #6333, #6362, #6364, #6366–6367 Solaris Urbino 18
 
 Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.
 

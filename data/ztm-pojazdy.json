@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-02",
+"fetched": "2026-12-05",
 "source": "https://dane.um.warszawa.pl/api/action/get_ztm_pojazdy",
 "vehicles": [
 {
@@ -81,6 +81,15 @@
 "year": 2022,
 "carrier": "ABUS Sp. z o.o.",
 "depot": "Zielonka",
+"colour": "RAL 5010 (L)"
+},
+{
+"kind": "BUS",
+"number": "10073",
+"idMarki": 5764,
+"year": 2026,
+"carrier": "ABUS Sp. z o.o.",
+"depot": "Radzymin",
 "colour": "RAL 5010 (L)"
 },
 {
@@ -1603,24 +1612,6 @@
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
 "depot": "R-4 \"Stalowa\" (R-13)",
 "colour": "RAL 1004+3020"
-},
-{
-"kind": "BUS",
-"number": "1862",
-"idMarki": 26,
-"year": 2008,
-"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
-"colour": "RAL 1004+3003"
-},
-{
-"kind": "BUS",
-"number": "1863",
-"idMarki": 26,
-"year": 2008,
-"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
-"colour": "RAL 1004+3003"
 },
 {
 "kind": "BUS",
@@ -9013,7 +9004,25 @@
 },
 {
 "kind": "BUS",
+"number": "6318",
+"idMarki": 5957,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-3 \"Ostrobramska\" (R-10)",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "6319",
+"idMarki": 5957,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-3 \"Ostrobramska\" (R-10)",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "6320",
 "idMarki": 5957,
 "year": 2026,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
@@ -9103,7 +9112,52 @@
 },
 {
 "kind": "BUS",
+"number": "6330",
+"idMarki": 5957,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-3 \"Ostrobramska\" (R-10)",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "6333",
+"idMarki": 5957,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-3 \"Ostrobramska\" (R-10)",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "6362",
+"idMarki": 5957,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "6364",
+"idMarki": 5957,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "6366",
+"idMarki": 5957,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "6367",
 "idMarki": 5957,
 "year": 2026,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",

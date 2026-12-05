@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-02), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-02), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-03 20:21 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-05), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-05), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-05 01:23 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -10,7 +10,7 @@
    "code": "Solaris Urbino 18",
    "kind": "BUS",
    "operators": ["MZA", "KM Łomianki"],
-   "fleet": 381,
+   "fleet": 388,
    "firstYear": 2008,
    "lastYear": 2026,
    "batches": [
@@ -21,8 +21,9 @@
      "operator": "MZA",
      "numbers": [
       6301, 6302, 6303, 6306, 6307, 6308, 6309,
-      6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6319,
-      6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329
+      6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6318, 6319,
+      6320, 6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
+      6330, 6333
      ]
     },
     {
@@ -30,7 +31,7 @@
      "depotCode": "R-4",
      "depotName": "Stalowa",
      "operator": "MZA",
-     "numbers": [6362]
+     "numbers": [6362, 6364, 6366, 6367]
     },
     {
      "year": 2016,
@@ -297,9 +298,10 @@
      },
      "numbers": [
       6301, 6302, 6303, 6306, 6307, 6308, 6309,
-      6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6319,
-      6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
-      6362
+      6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6318, 6319,
+      6320, 6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
+      6330, 6333,
+      6362, 6364, 6366, 6367
      ]
     },
     {
@@ -440,8 +442,8 @@
     ],
     "4": [
      6301, 6302, 6303, 6306, 6307, 6308, 6309,
-     6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6319,
-     6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
+     6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6318, 6319,
+     6320, 6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
      6362
     ]
    },
@@ -542,7 +544,19 @@
      "source": "infosecurity24.pl",
      "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
     },
+    "6318": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
     "6319": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "6320": {
      "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
      "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
      "source": "infosecurity24.pl",
@@ -602,7 +616,37 @@
      "source": "infosecurity24.pl",
      "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
     },
+    "6330": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "6333": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
     "6362": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "6364": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "6366": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "6367": {
      "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
      "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
      "source": "infosecurity24.pl",
@@ -1165,14 +1209,92 @@
    }
   },
   {
+   "id": "bus-man-a23",
+   "name": "MAN Lion’s City G",
+   "make": "MAN",
+   "code": "MAN A23",
+   "kind": "BUS",
+   "operators": ["MZA"],
+   "fleet": 130,
+   "firstYear": 2010,
+   "lastYear": 2020,
+   "batches": [
+    {
+     "year": 2020,
+     "depotCode": "R-2",
+     "depotName": "Kleszczowa",
+     "operator": "MZA",
+     "numbers": [7250, 7251, 7252, 7253, 7254, 7255, 7256, 7257, 7258, 7259]
+    },
+    {
+     "year": 2019,
+     "depotCode": "R-2",
+     "depotName": "Kleszczowa",
+     "operator": "MZA",
+     "numbers": [
+      7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209,
+      7210, 7211, 7212, 7213, 7214, 7215, 7216, 7217, 7218, 7219,
+      7220, 7221, 7222, 7223, 7224, 7225, 7226, 7227, 7228, 7229,
+      7230, 7231, 7232, 7233, 7234, 7235, 7236, 7237, 7238, 7239,
+      7240, 7241, 7242, 7243, 7244, 7245, 7246, 7247, 7248, 7249
+     ]
+    },
+    {
+     "year": 2010,
+     "depotCode": "R-4",
+     "depotName": "Stalowa",
+     "operator": "MZA",
+     "numbers": [
+      3400, 3401, 3402, 3403, 3404, 3405, 3406, 3407, 3408, 3409,
+      3410, 3411, 3412, 3413, 3414, 3415, 3416, 3417, 3418, 3419,
+      3420, 3421, 3422, 3423, 3424, 3425, 3426, 3427, 3428, 3429,
+      3430, 3431, 3432, 3433, 3434, 3435, 3436, 3437, 3438, 3439,
+      3440, 3441, 3442, 3443, 3444, 3445, 3446, 3447, 3448, 3449,
+      3450, 3451, 3452, 3453, 3454, 3455, 3456, 3457, 3458, 3459,
+      3460, 3461, 3462, 3463, 3464, 3465, 3466, 3467, 3468, 3469
+     ]
+    }
+   ],
+   "vintage": false,
+   "onTest": false,
+   "specs": {
+    "length": 17980,
+    "drive": "diesel",
+    "seats": 42,
+    "places": 156,
+    "airCon": true,
+    "floor": "LF"
+   },
+   "variants": [
+    {
+     "specs": {
+      "airCon": true,
+      "drive": "cng",
+      "floor": "LF",
+      "length": 17980,
+      "places": 139,
+      "seats": 38
+     },
+     "numbers": [
+      7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209,
+      7210, 7211, 7212, 7213, 7214, 7215, 7216, 7217, 7218, 7219,
+      7220, 7221, 7222, 7223, 7224, 7225, 7226, 7227, 7228, 7229,
+      7230, 7231, 7232, 7233, 7234, 7235, 7236, 7237, 7238, 7239,
+      7240, 7241, 7242, 7243, 7244, 7245, 7246, 7247, 7248, 7249,
+      7250, 7251, 7252, 7253, 7254, 7255, 7256, 7257, 7258, 7259
+     ]
+    }
+   ]
+  },
+  {
    "id": "bus-solaris-urbino-12",
    "name": "Solaris Urbino 12",
    "make": "Solaris",
    "code": "Solaris Urbino 12",
    "kind": "BUS",
    "operators": ["MZA", "PKS Grodzisk", "KM Łomianki"],
-   "fleet": 131,
-   "firstYear": 2008,
+   "fleet": 129,
+   "firstYear": 2010,
    "lastYear": 2025,
    "batches": [
     {
@@ -1289,13 +1411,6 @@
       739,
       740, 741, 743, 744, 746
      ]
-    },
-    {
-     "year": 2008,
-     "depotCode": "R-3",
-     "depotName": "Ostrobramska",
-     "operator": "MZA",
-     "numbers": [1862, 1863]
     }
    ],
    "vintage": false,
@@ -1649,7 +1764,8 @@
      "numbers": [
       1830, 1835, 1838,
       1840, 1842, 1843, 1845, 1848, 1849,
-      1851, 1855, 1857, 1858, 1859
+      1851, 1855, 1857, 1858, 1859,
+      1862, 1863
      ]
     },
     {
@@ -1660,84 +1776,6 @@
      "numbers": [
       1401,
       1500, 1502
-     ]
-    }
-   ]
-  },
-  {
-   "id": "bus-man-a23",
-   "name": "MAN Lion’s City G",
-   "make": "MAN",
-   "code": "MAN A23",
-   "kind": "BUS",
-   "operators": ["MZA"],
-   "fleet": 130,
-   "firstYear": 2010,
-   "lastYear": 2020,
-   "batches": [
-    {
-     "year": 2020,
-     "depotCode": "R-2",
-     "depotName": "Kleszczowa",
-     "operator": "MZA",
-     "numbers": [7250, 7251, 7252, 7253, 7254, 7255, 7256, 7257, 7258, 7259]
-    },
-    {
-     "year": 2019,
-     "depotCode": "R-2",
-     "depotName": "Kleszczowa",
-     "operator": "MZA",
-     "numbers": [
-      7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209,
-      7210, 7211, 7212, 7213, 7214, 7215, 7216, 7217, 7218, 7219,
-      7220, 7221, 7222, 7223, 7224, 7225, 7226, 7227, 7228, 7229,
-      7230, 7231, 7232, 7233, 7234, 7235, 7236, 7237, 7238, 7239,
-      7240, 7241, 7242, 7243, 7244, 7245, 7246, 7247, 7248, 7249
-     ]
-    },
-    {
-     "year": 2010,
-     "depotCode": "R-4",
-     "depotName": "Stalowa",
-     "operator": "MZA",
-     "numbers": [
-      3400, 3401, 3402, 3403, 3404, 3405, 3406, 3407, 3408, 3409,
-      3410, 3411, 3412, 3413, 3414, 3415, 3416, 3417, 3418, 3419,
-      3420, 3421, 3422, 3423, 3424, 3425, 3426, 3427, 3428, 3429,
-      3430, 3431, 3432, 3433, 3434, 3435, 3436, 3437, 3438, 3439,
-      3440, 3441, 3442, 3443, 3444, 3445, 3446, 3447, 3448, 3449,
-      3450, 3451, 3452, 3453, 3454, 3455, 3456, 3457, 3458, 3459,
-      3460, 3461, 3462, 3463, 3464, 3465, 3466, 3467, 3468, 3469
-     ]
-    }
-   ],
-   "vintage": false,
-   "onTest": false,
-   "specs": {
-    "length": 17980,
-    "drive": "diesel",
-    "seats": 42,
-    "places": 156,
-    "airCon": true,
-    "floor": "LF"
-   },
-   "variants": [
-    {
-     "specs": {
-      "airCon": true,
-      "drive": "cng",
-      "floor": "LF",
-      "length": 17980,
-      "places": 139,
-      "seats": 38
-     },
-     "numbers": [
-      7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209,
-      7210, 7211, 7212, 7213, 7214, 7215, 7216, 7217, 7218, 7219,
-      7220, 7221, 7222, 7223, 7224, 7225, 7226, 7227, 7228, 7229,
-      7230, 7231, 7232, 7233, 7234, 7235, 7236, 7237, 7238, 7239,
-      7240, 7241, 7242, 7243, 7244, 7245, 7246, 7247, 7248, 7249,
-      7250, 7251, 7252, 7253, 7254, 7255, 7256, 7257, 7258, 7259
      ]
     }
    ]
@@ -4839,10 +4877,17 @@
    "code": "Mercus 906BB62",
    "kind": "BUS",
    "operators": ["ABUS", "Grygiel"],
-   "fleet": 6,
+   "fleet": 7,
    "firstYear": 2022,
-   "lastYear": 2025,
+   "lastYear": 2026,
    "batches": [
+    {
+     "year": 2026,
+     "depotCode": "",
+     "depotName": "Radzymin",
+     "operator": "ABUS",
+     "numbers": [10073]
+    },
     {
      "year": 2025,
      "depotCode": "",
@@ -4880,6 +4925,7 @@
     }
    ],
    "liveries": {
+    "10073": "suburbanBlue",
     "70050": "suburbanBlue",
     "70051": "suburbanBlue",
     "70052": "suburbanBlue",
