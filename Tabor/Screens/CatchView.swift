@@ -733,13 +733,14 @@ struct CatchView: View {
     /// The header rows' height: SPOTTING, the modes, and the hint pill's slot.
     private static let barHeight: CGFloat = 36
 
-    /// The hint's slot: just under SPOTTING's row (and, upright, the modes beside it).
-    private static func hintTop(side: Bool) -> CGFloat { side ? 6 + barHeight - 2 : 6 + barHeight + 8 }
+    /// The hint's slot. Upright, under SPOTTING and the modes; on its side, up in SPOTTING's
+    /// row by the screen's edge, centred, so the brackets below get that height too.
+    private static func hintTop(side: Bool) -> CGFloat { side ? 6 : 6 + barHeight + 8 }
 
     /// Where the 3:2 brackets go in `upper`'s area, as laid out before it's turned. Upright:
     /// as wide as the screen allows, centred below the header. On its side: from just under
     /// the hint down to just above the modes in the corner, as big as that leaves room for.
-    /// (A 402 × 874 pt iPhone held sideways: about 393 × 262 pt, the hint centred over it.)
+    /// (A 402 × 874 pt iPhone held sideways: about 444 × 296 pt, the hint centred over it.)
     private static func bracketBox(in size: CGSize, side: Bool) -> CGRect {
         let top = hintTop(side: side) + barHeight + (side ? 8 : 12)
         let bottom: CGFloat = side ? size.height - 10 - barHeight - 10 : size.height - 12
