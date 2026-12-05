@@ -579,6 +579,15 @@ struct CatchView: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
+            spottingLabel
+            Spacer()
+            modeControls
+        }
+    }
+
+    /// SPOTTING or RAPID, and DEBUG beside it when that's on.
+    private var spottingLabel: some View {
+        HStack(spacing: 8) {
             // Short, beside the toggle and the modes on a 390 pt phone in Polish.
             Mono(rapid ? "RAPID" : "SPOTTING", size: 12, spacing: 0.16, color: rapid ? Palette.yellow : .white.opacity(0.8))
                 .lineLimit(1)
@@ -590,7 +599,12 @@ struct CatchView: View {
                     .padding(.horizontal, 6)
                     .background(Palette.red, in: RoundedRectangle(cornerRadius: 4))
             }
-            Spacer()
+        }
+    }
+
+    /// The rapid fire toggle and the modes.
+    private var modeControls: some View {
+        HStack(spacing: 8) {
             rapidToggle
             // One segmented control with a highlight that slides between modes.
             HStack(spacing: 0) {
@@ -672,28 +686,48 @@ struct CatchView: View {
     private var upper: some View {
         GeometryReader { g in
             let size = turn == 0 ? g.size : CGSize(width: g.size.height, height: g.size.width)
-            VStack(spacing: 0) {
-                topBar
-                    .padding(.top, 6)
-                    .padding(.horizontal, 20)
+            Group {
+                if turn == 0 {
+                    VStack(spacing: 0) {
+                        topBar
+                            .padding(.top, 6)
+                            .padding(.horizontal, 20)
 
-                hintPill
-                    .padding(.top, 14)
+                        hintPill
+                            .padding(.top, 14)
 
-                Spacer(minLength: 12)
+                        Spacer(minLength: 12)
 
-                bracketFrame
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.upright)) } action: {
-                        bracketUpright = $0
-                        placeBrackets()
+                        measuredBrackets
+                            .padding(.horizontal, 20)
+
+                        Spacer(minLength: 12)
                     }
-                    .padding(.horizontal, 20)
-                    .allowsHitTesting(false)
-
-                Spacer(minLength: 12)
+                } else {
+                    // On its side: SPOTTING and the hint along the top, the rapid toggle and
+                    // the modes in the bottom-left corner, and smaller brackets in the middle,
+                    // clear of both.
+                    ZStack {
+                        measuredBrackets
+                            .frame(maxWidth: size.width * 0.62, maxHeight: max(size.height - 2 * Self.sideBand, 80))
+                        VStack(spacing: 0) {
+                            spottingLabel
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 10)
+                                .padding(.horizontal, 20)
+                            hintPill
+                                .padding(.top, 8)
+                            Spacer(minLength: 0)
+                            modeControls
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 20)
+                                .padding(.bottom, 10)
+                        }
+                    }
+                }
             }
-            .coordinateSpace(.named(Self.upright))
             .frame(width: size.width, height: size.height)
+            .coordinateSpace(.named(Self.upright))
             .rotationEffect(.degrees(turn))
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -702,6 +736,20 @@ struct CatchView: View {
             placeBrackets()
         }
         .onChange(of: turn) { placeBrackets() }
+    }
+
+    /// How much of a sideways phone's height the header (and, below, the modes) keeps clear
+    /// of the brackets: the brackets stay centred between the two.
+    private static let sideBand: CGFloat = 92
+
+    /// The brackets, measured where they're laid out, before `upper` turns them.
+    private var measuredBrackets: some View {
+        bracketFrame
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.upright)) } action: {
+                bracketUpright = $0
+                placeBrackets()
+            }
+            .allowsHitTesting(false)
     }
 
     /// Where the brackets are on screen once `upper` is turned: the shot's crop and the
