@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-94 notes on 761 vehicles.
+97 notes on 764 vehicles.
 
 ## Trams
 
@@ -22,6 +22,14 @@ Najstarszy wagon w kolekcji: z pierwszej serii 130 tramwajów elektrycznych dla 
 
 Source: [kmkm.waw.pl](https://kmkm.waw.pl/a-43/)
 
+### #266 Gdańsk Bergmann
+
+Najstarszy zachowany gdański tramwaj elektryczny, zbudowany w 1927. Woził pasażerów w Gdańsku do 1973, a w 2025 odzyskał pierwotny wygląd. Do Warszawy przyjechał na lawecie 12 sierpnia 2026: to jego pierwsza tak daleka podróż.
+
+*Gdańsk's oldest surviving electric tram, built in 1927. It carried passengers there until 1973 and got its original look back in 2025. It reached Warsaw on a low-loader on 12 August 2026: its first trip this far from home.*
+
+Source: [pulsgdanska.pl](https://pulsgdanska.pl/wiadomosci-gdansk/ten-tramwaj-ma-99-lat-wlasnie-ruszyl-z-gdanska-w-niezwykla-podroz/Mtuetq8JyATqKwn6ddal)
+
 ### #403, #445–446 Gdańsk type K
 
 „Berlinka”: te wagony zamówiono dla Warszawy przed wojną, ale po jej wybuchu trafiły do Berlina. Warszawa odzyskała je jesienią 1945 i od stycznia 1946 woziły pasażerów, aż do listopada 1975.
@@ -37,6 +45,14 @@ Pierwszy zbudowany wagon 13N (1959). Testowano go w Warszawie do kwietnia 1962. 
 *The first 13N ever built (1959). It was tested in Warsaw until April 1962. In 1984 it was due for scrap, but it swapped bodies with #753 and ran under that number until the 13Ns bowed out in December 2012. Back in its factory look since 2018.*
 
 Source: [kmkm.waw.pl](https://kmkm.waw.pl/13n-503/2/)
+
+### #506 Wismar S2D
+
+Replika doczepy S2D, „dużego szczeciniaka”, jakie fabryka w Wismarze budowała w 1930 dla Szczecina. Kraków odtworzył ją w wersji powojennej szczecińskiej i pokazał w maju 2024 w zajezdni Podgórze. Nie ma silnika: w Warszawie ciągnie ją wagon 4Nj.
+
+*A replica of an S2D, the “big Szczecin” trailer the Wismar works built for Szczecin in 1930. Kraków rebuilt it as it looked in post-war Szczecin and showed it at Podgórze depot in May 2024. It has no motor: in Warsaw a 4Nj pulls it.*
+
+Source: [psmkms.krakow.pl](https://psmkms.krakow.pl/tramwaje/tramwaje-historyczne-w-krakowie/4397-wismar-506)
 
 ### #1000 Konstal 105Na
 
@@ -197,6 +213,14 @@ Pierwsza para 123N: przyjechała 13–14 stycznia 2007, a pasażerów woziła od
 *The first 123N pair: they arrived on 13–14 January 2007 and carried passengers from 24 January, on line 24. No sanders and rigid bogies (both changed in April), and on top of that one car was lit cold and bluish, the other warm and yellowish.*
 
 Source: [tramwar.pl](https://www.tramwar.pl/tw123n.html)
+
+### #2513 Düwag GT6
+
+Zbudowany dla Düsseldorfu. W 2000 trafił do Poznania i jeździł tam liniowo przez 13 lat, a dziś jest tramwajem historycznym. Latem 2026 woził pasażerów na warszawskiej linii 36. Takie tramwaje nigdy wcześniej nie jeździły po Warszawie, więc tutejsi motorniczy przeszli najpierw szkolenie.
+
+*Built for Düsseldorf. It went to Poznań in 2000 and ran in regular service there for 13 years, and is a heritage tram now. In summer 2026 it carried passengers on Warsaw's line 36. Warsaw had never run a tram like it, so its drivers were trained on it first.*
+
+Source: [transinfo.pl](https://transinfo.pl/infotram/poznanski-helmut-przyjechal-do-warszawy-historyczny-duwag-gt6-wyjedzie-na-linie-turystyczna-36/)
 
 ### #3001 Konstal 112N
 

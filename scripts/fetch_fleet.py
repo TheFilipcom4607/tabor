@@ -390,6 +390,13 @@ LEAVING = [
      "Umowa ReloBusu na te midibusy skończyła się 25 października 2026, po prawie ośmiu latach. "
      "Zastąpiły je nowe hybrydowe Otokary Vectio C #9001–9054, a te idą na sprzedaż.",
      "phototrans.eu"),
+    # Gdańsk's Bergmann #266 is lent until the end of 2026 (GUEST_TRAMS).
+    ("tram-gdanska-fabryka-wagonow-bergmann", "GAiT", "2026-12-31",
+     "Gdańsk's transport company GAiT lent it to Tramwaje Warszawskie for the 160th year of "
+     "Warsaw's trams, until the end of 2026. Then it goes back to Gdańsk.",
+     "Gdańskie Autobusy i Tramwaje wypożyczyły go Tramwajom Warszawskim na 160-lecie warszawskich "
+     "tramwajów, do końca 2026 roku. Potem wraca do Gdańska.",
+     "pulsgdanska.pl"),
 ]
 
 
@@ -1297,6 +1304,8 @@ DISPLAY_NAMES = {
     ("Pesa", "134N"): "Pesa 134N Jazz",
     ("Linke-Hoffmann", "Lw"): "Linke-Hofmann Lw",
     ("Gdańska Fabryka Wagonów / WIwK", "K"): "Gdańsk type K",
+    ("Gdańska Fabryka Wagonów", "Bergmann"): "Gdańsk Bergmann",
+    ("Waggonfabrik Wismar", "S2D"): "Wismar S2D",
     ("Credé/Düwag", "4EGTw"): "Credé/Düwag 4EGTw",
 }
 
@@ -1350,7 +1359,7 @@ FIXED_SETS = [(1000, 1001), (1252, 1251), (821, 818)]
 # Warszawikia has K #403 + 4ND, 4Nj + 4ND and 4Nj + ND on line W, so there are no fixed pairs.
 # TOWING are the models whose cars pull them (issue #33). Emitted as "trailers" on the model that
 # holds them and "tows" on the towing models; older app versions ignore both keys.
-TRAILERS = {1620, 1811}
+TRAILERS = {1620, 1811, 506}  # 506: Kraków's S2D, a guest (GUEST_TRAMS)
 TOWING = {"tram-konstal-n", "tram-konstal-4n", "tram-gdanska-fabryka-wagonow-wiwk-k"}
 
 # Preserved buses that aren't in the ZTM database at all: the KMKM club's collection
@@ -1401,6 +1410,73 @@ EXTRA_VINTAGE_BUSES = [
     ("Jelcz", "M181M", 6971, "MZA", 1999),
     ("Neoplan", "N4020td", 6960, "MZA", 1999),
 ]
+
+
+# Heritage trams other cities lent Tramwaje Warszawskie for 2026, the 160th year of Warsaw's
+# trams: on tourist lines T and 36 in summer, on line M on 5–6 December, and in the parade from
+# R-3 Mokotów on 12 December (terazwarszawa.pl, 3 and 5 Dec 2026; kmkm.waw.pl, 24 Jun 2026;
+# pulsgdanska.pl, 13 Aug 2026). Neither of ZTM's lists has them. The app tags them VINTAGE, like
+# Warsaw's own, and says where each is from (fleet.json's "guests", by number; older apps ignore
+# it). The batch's operator is the owner, and the depot is left empty, so the book shows the
+# owner where a depot would be. A guest of a type Warsaw already has joins that model.
+# Never remove a row once the car has gone home: people who caught it keep it in their book, and
+# the book only shows what fleet.json still has. Add the day it left to GUESTS_GONE instead.
+# (make, model, number, owner, build year, home city in English, and in Polish as "z …" needs it.)
+GUEST_TRAMS = [
+    # Built in 1927 in Gdańsk, GAiT's oldest electric tram, restored in 2025; at R-3 Mokotów since
+    # 12 August 2026, to stay until the end of the year.
+    ("Gdańska Fabryka Wagonów", "Bergmann", 266, "GAiT", 1927, "Gdańsk", "Gdańska"),
+    # "Helmut": built for Düsseldorf in 1957, in Poznań from 2000, here since May 2026.
+    ("Düwag", "GT6", 2513, "MPK Poznań", 1957, "Poznań", "Poznania"),
+    # The "Duży Szczeciniak": Kraków's replica of a 1930 Wismar trailer, finished in 2024
+    # (psmkms.krakow.pl). No motor: a Warsaw 4Nj pulls it (#838 on line M, 5–6 Dec 2026).
+    ("Waggonfabrik Wismar", "S2D", 506, "MPK Kraków", 2024, "Kraków", "Krakowa"),
+    # Wrocław's blue 105Na, in the parade. Filed as ZTM files Warsaw's own 105Nas, so it joins
+    # the vintage 105Na. No source gives its build year.
+    ("Konstal", "105N", 2558, "MPK Wrocław", None, "Wrocław", "Wrocławia"),
+]
+GUESTS = {number: (home, home_pl) for _, _, number, _, _, home, home_pl in GUEST_TRAMS}
+
+
+def guest(number):
+    """fleet.json's entry for a guest: where it's from, and the day it went back, once it has."""
+    home, home_pl = GUESTS[number]
+    return {"home": home, "homePl": home_pl, **({"gone": GUESTS_GONE[number]} if number in GUESTS_GONE else {})}
+
+
+NOTES |= {
+    ("TRAM", 266): _note(
+        "Najstarszy zachowany gdański tramwaj elektryczny, zbudowany w 1927. Woził pasażerów w Gdańsku do "
+        "1973, a w 2025 odzyskał pierwotny wygląd. Do Warszawy przyjechał na lawecie 12 sierpnia 2026: to "
+        "jego pierwsza tak daleka podróż.",
+        "Gdańsk's oldest surviving electric tram, built in 1927. It carried passengers there until 1973 and "
+        "got its original look back in 2025. It reached Warsaw on a low-loader on 12 August 2026: its first "
+        "trip this far from home.",
+        "pulsgdanska.pl",
+        "https://pulsgdanska.pl/wiadomosci-gdansk/ten-tramwaj-ma-99-lat-wlasnie-ruszyl-z-gdanska-w-niezwykla-podroz/Mtuetq8JyATqKwn6ddal"),
+    ("TRAM", 2513): _note(
+        "Zbudowany dla Düsseldorfu. W 2000 trafił do Poznania i jeździł tam liniowo przez 13 lat, a dziś jest "
+        "tramwajem historycznym. Latem 2026 woził pasażerów na warszawskiej linii 36. Takie tramwaje nigdy "
+        "wcześniej nie jeździły po Warszawie, więc tutejsi motorniczy przeszli najpierw szkolenie.",
+        "Built for Düsseldorf. It went to Poznań in 2000 and ran in regular service there for 13 years, and is "
+        "a heritage tram now. In summer 2026 it carried passengers on Warsaw's line 36. Warsaw had never run "
+        "a tram like it, so its drivers were trained on it first.",
+        "transinfo.pl",
+        "https://transinfo.pl/infotram/poznanski-helmut-przyjechal-do-warszawy-historyczny-duwag-gt6-wyjedzie-na-linie-turystyczna-36/"),
+    ("TRAM", 506): _note(
+        "Replika doczepy S2D, „dużego szczeciniaka”, jakie fabryka w Wismarze budowała w 1930 dla Szczecina. "
+        "Kraków odtworzył ją w wersji powojennej szczecińskiej i pokazał w maju 2024 w zajezdni Podgórze. "
+        "Nie ma silnika: w Warszawie ciągnie ją wagon 4Nj.",
+        "A replica of an S2D, the “big Szczecin” trailer the Wismar works built for Szczecin in 1930. Kraków "
+        "rebuilt it as it looked in post-war Szczecin and showed it at Podgórze depot in May 2024. It has no "
+        "motor: in Warsaw a 4Nj pulls it.",
+        "psmkms.krakow.pl", "https://psmkms.krakow.pl/tramwaje/tramwaje-historyczne-w-krakowie/4397-wismar-506"),
+}
+
+# Ids for guests whose make doesn't slug well ("Düwag" would be "d-wag").
+GUEST_IDS = {("Düwag", "GT6"): "tram-duwag-gt6"}
+# Guests back home, by number: the day each left Warsaw. The app then says it's gone back.
+GUESTS_GONE = {}
 
 
 # Tramwaje Warszawskie's works cars: measurement, transport, welding and universal cars,
@@ -1727,6 +1803,11 @@ def with_vintage_extras(vehicles):
         out.append({"ztmId": "", "number": str(number), "make": make, "model": model,
                     "carrier": owner, "depot": "", "kind": "BUS", "year": year, "vintage": True,
                     "unlisted": True})
+    # The same for the guest trams: a city row with one of their numbers would be another tram.
+    for make, model, number, owner, year, *_ in GUEST_TRAMS:
+        out.append({"ztmId": "", "number": str(number), "make": make, "model": model,
+                    "carrier": owner, "depot": "", "kind": "TRAM", "year": year, "vintage": True,
+                    "unlisted": True, **({"id": GUEST_IDS[(make, model)]} if (make, model) in GUEST_IDS else {})})
     # Filed as make "" and the type's display name as the model, so the model's code is the type;
     # the builder rides along for the model's make.
     for make, model, number, year, depot, job in WORKS_TRAMS:
@@ -1852,6 +1933,8 @@ def build(vehicles, city=None):
                  and not ((vintage or works) and (kind, int(v["number"])) in BATCH_NOTED)}
         notes |= {v["number"]: YEAR_NOTES[(model_id, v["year"])] for v in vs
                   if (model_id, v["year"]) in YEAR_NOTES and v["number"] not in notes}
+        guests = {v["number"]: guest(int(v["number"])) for v in vs
+                  if kind == "TRAM" and int(v["number"]) in GUESTS}
         generations = defaultdict(list)
         if kind == "BUS" and make == "Solaris":
             for v in vs:
@@ -1882,6 +1965,8 @@ def build(vehicles, city=None):
             **({"liveries": dict(sorted(liveries.items(), key=lambda kv: int(kv[0])))} if liveries else {}),
             **({"generations": {g: sorted(ns) for g, ns in sorted(generations.items())}} if generations else {}),
             **({"notes": dict(sorted(notes.items(), key=lambda kv: int(kv[0])))} if notes else {}),
+            # Heritage cars lent by other cities (GUEST_TRAMS). Older apps ignore it.
+            **({"guests": dict(sorted(guests.items(), key=lambda kv: int(kv[0])))} if guests else {}),
             # Ids this model's numbers were filed under before a SPLIT. Older apps ignore it.
             **({"formerly": formerly} if formerly else {}),
             # Split off into "retiredBatches" at the end (`split_retired`).
@@ -1891,6 +1976,8 @@ def build(vehicles, city=None):
     noted = {(m["kind"], int(n)) for m in models for n in m.get("notes", {})}
     if lost := sorted(NOTES.keys() - noted):
         print(f"  notes for vehicles not in the book: {lost} (NOTES)")
+    lost = {str(n) for n in GUESTS} - {n for m in models for n in m.get("guests", {})}
+    assert not lost, f"GUEST_TRAMS not in the book: {sorted(lost)}"
     assert all(c == 1 for c in ids.values()), f"duplicate model ids: {[i for i, c in ids.items() if c > 1]}"
     for m in models:
         if m["kind"] != "BUS":

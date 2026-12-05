@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-05), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-05), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-05 01:23 UTC",
+ "fetched": "2026-12-05 18:10 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -9838,6 +9838,118 @@
    "formerly": ["tram-pesa-120n"]
   },
   {
+   "id": "tram-konstal-105n-vintage",
+   "name": "Konstal 105Na",
+   "make": "Konstal",
+   "code": "Konstal 105N",
+   "kind": "TRAM",
+   "operators": ["Tramwaje Warszawskie", "MPK Wrocław"],
+   "fleet": 6,
+   "firstYear": 1975,
+   "lastYear": 1990,
+   "batches": [
+    {
+     "year": 1990,
+     "depotCode": "R-1",
+     "depotName": "Wola",
+     "operator": "Tramwaje Warszawskie",
+     "numbers": [1006]
+    },
+    {
+     "year": 1988,
+     "depotCode": "R-4",
+     "depotName": "Żoliborz",
+     "operator": "Tramwaje Warszawskie",
+     "numbers": [1251, 1252]
+    },
+    {
+     "year": 1975,
+     "depotCode": "R-1",
+     "depotName": "Wola",
+     "operator": "Tramwaje Warszawskie",
+     "numbers": [1000, 1001]
+    },
+    {
+     "year": null,
+     "depotCode": "",
+     "depotName": "",
+     "operator": "MPK Wrocław",
+     "numbers": [2558]
+    }
+   ],
+   "vintage": true,
+   "onTest": false,
+   "specs": {
+    "length": 13390,
+    "seats": 20,
+    "places": 135,
+    "airCon": false,
+    "floor": "HF"
+   },
+   "variants": [
+    {
+     "specs": {
+      "airCon": true,
+      "floor": "HF",
+      "length": 13390,
+      "places": 136,
+      "seats": 21
+     },
+     "numbers": [1006]
+    },
+    {
+     "specs": {
+      "airCon": false,
+      "floor": "HF",
+      "length": 13500,
+      "places": 123,
+      "seats": 18
+     },
+     "numbers": [1251]
+    },
+    {
+     "specs": {
+      "airCon": false,
+      "floor": "HF",
+      "length": 13500,
+      "places": 122,
+      "seats": 17
+     },
+     "numbers": [1252]
+    }
+   ],
+   "notes": {
+    "1000": {
+     "pl": "Razem z 1001 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM.",
+     "en": "With #1001, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/twpiost.html"
+    },
+    "1001": {
+     "pl": "Razem z 1000 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM.",
+     "en": "With #1000, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/twpiost.html"
+    },
+    "1006": {
+     "pl": "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. To nie jest pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny zamontowano w 1995, po prawej stronie podstawy pantografu.",
+     "en": "A tourist tram with a piano-shaped cabinet that can be played during the ride. It isn't the original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one went on in 1995, just right of the pantograph's base.",
+     "source": "Warszawikia, tramwar.pl",
+     "url": "https://www.tramwar.pl/twws.html"
+    }
+   },
+   "guests": {
+    "2558": {
+     "home": "Wrocław",
+     "homePl": "Wrocławia"
+    }
+   },
+   "sets": [
+    [1000, 1001],
+    [1252, 1251]
+   ]
+  },
+  {
    "id": "tram-konstal-13n",
    "name": "Konstal 13N",
    "make": "Konstal",
@@ -9972,105 +10084,6 @@
     }
    },
    "formerly": ["tram-pesa-120n"]
-  },
-  {
-   "id": "tram-konstal-105n-vintage",
-   "name": "Konstal 105Na",
-   "make": "Konstal",
-   "code": "Konstal 105N",
-   "kind": "TRAM",
-   "operators": ["Tramwaje Warszawskie"],
-   "fleet": 5,
-   "firstYear": 1975,
-   "lastYear": 1990,
-   "batches": [
-    {
-     "year": 1990,
-     "depotCode": "R-1",
-     "depotName": "Wola",
-     "operator": "Tramwaje Warszawskie",
-     "numbers": [1006]
-    },
-    {
-     "year": 1988,
-     "depotCode": "R-4",
-     "depotName": "Żoliborz",
-     "operator": "Tramwaje Warszawskie",
-     "numbers": [1251, 1252]
-    },
-    {
-     "year": 1975,
-     "depotCode": "R-1",
-     "depotName": "Wola",
-     "operator": "Tramwaje Warszawskie",
-     "numbers": [1000, 1001]
-    }
-   ],
-   "vintage": true,
-   "onTest": false,
-   "specs": {
-    "length": 13390,
-    "seats": 20,
-    "places": 135,
-    "airCon": false,
-    "floor": "HF"
-   },
-   "variants": [
-    {
-     "specs": {
-      "airCon": true,
-      "floor": "HF",
-      "length": 13390,
-      "places": 136,
-      "seats": 21
-     },
-     "numbers": [1006]
-    },
-    {
-     "specs": {
-      "airCon": false,
-      "floor": "HF",
-      "length": 13500,
-      "places": 123,
-      "seats": 18
-     },
-     "numbers": [1251]
-    },
-    {
-     "specs": {
-      "airCon": false,
-      "floor": "HF",
-      "length": 13500,
-      "places": 122,
-      "seats": 17
-     },
-     "numbers": [1252]
-    }
-   ],
-   "notes": {
-    "1000": {
-     "pl": "Razem z 1001 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM.",
-     "en": "With #1001, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today.",
-     "source": "tramwar.pl",
-     "url": "https://www.tramwar.pl/twpiost.html"
-    },
-    "1001": {
-     "pl": "Razem z 1000 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM.",
-     "en": "With #1000, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today.",
-     "source": "tramwar.pl",
-     "url": "https://www.tramwar.pl/twpiost.html"
-    },
-    "1006": {
-     "pl": "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. To nie jest pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny zamontowano w 1995, po prawej stronie podstawy pantografu.",
-     "en": "A tourist tram with a piano-shaped cabinet that can be played during the ride. It isn't the original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one went on in 1995, just right of the pantograph's base.",
-     "source": "Warszawikia, tramwar.pl",
-     "url": "https://www.tramwar.pl/twws.html"
-    }
-   },
-   "sets": [
-    [1000, 1001],
-    [1252, 1251]
-   ]
   },
   {
    "id": "tram-konstal-n",
@@ -10254,6 +10267,42 @@
    "tows": true
   },
   {
+   "id": "tram-duwag-gt6",
+   "name": "Düwag GT6",
+   "make": "Düwag",
+   "code": "Düwag GT6",
+   "kind": "TRAM",
+   "operators": ["MPK Poznań"],
+   "fleet": 1,
+   "firstYear": 1957,
+   "lastYear": 1957,
+   "batches": [
+    {
+     "year": 1957,
+     "depotCode": "",
+     "depotName": "",
+     "operator": "MPK Poznań",
+     "numbers": [2513]
+    }
+   ],
+   "vintage": true,
+   "onTest": false,
+   "notes": {
+    "2513": {
+     "pl": "Zbudowany dla Düsseldorfu. W 2000 trafił do Poznania i jeździł tam liniowo przez 13 lat, a dziś jest tramwajem historycznym. Latem 2026 woził pasażerów na warszawskiej linii 36. Takie tramwaje nigdy wcześniej nie jeździły po Warszawie, więc tutejsi motorniczy przeszli najpierw szkolenie.",
+     "en": "Built for Düsseldorf. It went to Poznań in 2000 and ran in regular service there for 13 years, and is a heritage tram now. In summer 2026 it carried passengers on Warsaw's line 36. Warsaw had never run a tram like it, so its drivers were trained on it first.",
+     "source": "transinfo.pl",
+     "url": "https://transinfo.pl/infotram/poznanski-helmut-przyjechal-do-warszawy-historyczny-duwag-gt6-wyjedzie-na-linie-turystyczna-36/"
+    }
+   },
+   "guests": {
+    "2513": {
+     "home": "Poznań",
+     "homePl": "Poznania"
+    }
+   }
+  },
+  {
    "id": "tram-falkenried-a",
    "name": "Falkenried A",
    "make": "Falkenried",
@@ -10287,6 +10336,52 @@
      "url": "https://kmkm.waw.pl/a-43/"
     }
    }
+  },
+  {
+   "id": "tram-gdanska-fabryka-wagonow-bergmann",
+   "name": "Gdańsk Bergmann",
+   "make": "Gdańska Fabryka Wagonów",
+   "code": "Gdańska Fabryka Wagonów Bergmann",
+   "kind": "TRAM",
+   "operators": ["GAiT"],
+   "fleet": 1,
+   "firstYear": 1927,
+   "lastYear": 1927,
+   "batches": [
+    {
+     "year": 1927,
+     "depotCode": "",
+     "depotName": "",
+     "operator": "GAiT",
+     "numbers": [266]
+    }
+   ],
+   "vintage": true,
+   "onTest": false,
+   "notes": {
+    "266": {
+     "pl": "Najstarszy zachowany gdański tramwaj elektryczny, zbudowany w 1927. Woził pasażerów w Gdańsku do 1973, a w 2025 odzyskał pierwotny wygląd. Do Warszawy przyjechał na lawecie 12 sierpnia 2026: to jego pierwsza tak daleka podróż.",
+     "en": "Gdańsk's oldest surviving electric tram, built in 1927. It carried passengers there until 1973 and got its original look back in 2025. It reached Warsaw on a low-loader on 12 August 2026: its first trip this far from home.",
+     "source": "pulsgdanska.pl",
+     "url": "https://pulsgdanska.pl/wiadomosci-gdansk/ten-tramwaj-ma-99-lat-wlasnie-ruszyl-z-gdanska-w-niezwykla-podroz/Mtuetq8JyATqKwn6ddal"
+    }
+   },
+   "guests": {
+    "266": {
+     "home": "Gdańsk",
+     "homePl": "Gdańska"
+    }
+   },
+   "leaving": [
+    {
+     "until": "2026-12-31",
+     "numbers": [266],
+     "operator": "GAiT",
+     "about": "Gdańsk's transport company GAiT lent it to Tramwaje Warszawskie for the 160th year of Warsaw's trams, until the end of 2026. Then it goes back to Gdańsk.",
+     "aboutPl": "Gdańskie Autobusy i Tramwaje wypożyczyły go Tramwajom Warszawskim na 160-lecie warszawskich tramwajów, do końca 2026 roku. Potem wraca do Gdańska.",
+     "source": "pulsgdanska.pl"
+    }
+   ]
   },
   {
    "id": "tram-konstal-102n",
@@ -10438,6 +10533,43 @@
    "vintage": true,
    "onTest": false,
    "formerly": ["tram-lilpop-c"]
+  },
+  {
+   "id": "tram-waggonfabrik-wismar-s2d",
+   "name": "Wismar S2D",
+   "make": "Waggonfabrik Wismar",
+   "code": "Waggonfabrik Wismar S2D",
+   "kind": "TRAM",
+   "operators": ["MPK Kraków"],
+   "fleet": 1,
+   "firstYear": 2024,
+   "lastYear": 2024,
+   "batches": [
+    {
+     "year": 2024,
+     "depotCode": "",
+     "depotName": "",
+     "operator": "MPK Kraków",
+     "numbers": [506]
+    }
+   ],
+   "vintage": true,
+   "onTest": false,
+   "notes": {
+    "506": {
+     "pl": "Replika doczepy S2D, „dużego szczeciniaka”, jakie fabryka w Wismarze budowała w 1930 dla Szczecina. Kraków odtworzył ją w wersji powojennej szczecińskiej i pokazał w maju 2024 w zajezdni Podgórze. Nie ma silnika: w Warszawie ciągnie ją wagon 4Nj.",
+     "en": "A replica of an S2D, the “big Szczecin” trailer the Wismar works built for Szczecin in 1930. Kraków rebuilt it as it looked in post-war Szczecin and showed it at Podgórze depot in May 2024. It has no motor: in Warsaw a 4Nj pulls it.",
+     "source": "psmkms.krakow.pl",
+     "url": "https://psmkms.krakow.pl/tramwaje/tramwaje-historyczne-w-krakowie/4397-wismar-506"
+    }
+   },
+   "guests": {
+    "506": {
+     "home": "Kraków",
+     "homePl": "Krakowa"
+    }
+   },
+   "trailers": [506]
   }
  ],
  "worksModels": [

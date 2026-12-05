@@ -1945,7 +1945,8 @@ private let n4 = catalog.model(id: "tram-konstal-4n")!
 private let kModel = catalog.model(id: "tram-gdanska-fabryka-wagonow-wiwk-k")!
 
 @Test func trailerFleetData() {
-    #expect(catalog.trailers == [1620, 1811])
+    // 506 is Kraków's S2D, a guest for 2026.
+    #expect(catalog.trailers == [506, 1620, 1811])
     #expect(nModel.isTrailer(1620) && nModel.isTrailer(1811) && !nModel.pullsTrailers(1620))
     #expect(nModel.pullsTrailers(607) && n4.pullsTrailers(838) && kModel.pullsTrailers(445))
     #expect(nModel.takesSecondCar(1620) && !n13.takesSecondCar(795) && n13.takesSecondCar(821))
@@ -1964,14 +1965,14 @@ private let kModel = catalog.model(id: "tram-gdanska-fabryka-wagonow-wiwk-k")!
     #expect(catalog.secondCarModel(1811, of: 1620, model: nModel) == nil)
     #expect(catalog.secondCarModel(1620, of: 795, model: n13) == nil)
     #expect(Set(catalog.secondCarModels(of: 1620, model: nModel).map(\.id)) == [nModel.id, n4.id, kModel.id])
-    #expect(catalog.secondCarModels(of: 838, model: n4).map(\.id) == [nModel.id])
+    #expect(catalog.secondCarModels(of: 838, model: n4).map(\.id) == [nModel.id, "tram-waggonfabrik-wismar-s2d"])
 }
 
 @Test func trailerSuggestions() {
     // A motor car: a trailer read in the photo first, then the other one.
     let motor = CoupledSet.suggestions(for: 838, model: n4, photoNumbers: [1811], nearby: [], catalog: catalog)
-    #expect(motor.map(\.number) == [1811, 1620])
-    #expect(motor.map(\.source) == [.photo, .trailer])
+    #expect(motor.map(\.number) == [1811, 506, 1620])
+    #expect(motor.map(\.source) == [.photo, .trailer, .trailer])
     // A trailer: the one motor car running right there.
     let trailer = CoupledSet.suggestions(for: 1620, model: nModel, photoNumbers: [], nearby: nearby([live(838, .tram)]),
                                          catalog: catalog)

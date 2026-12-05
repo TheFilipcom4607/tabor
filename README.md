@@ -30,7 +30,7 @@
 
 "Tabor" is Polish for rolling stock. Warsaw runs about 2 600 buses and trams
 in regular service, split across 44 models. Some models have hundreds of
-vehicles, and some have four. On top of that come 36 kinds of museum and club
+vehicles, and some have four. On top of that come 39 kinds of museum and club
 vehicles, Tramwaje Warszawskie's works cars, and the odd bus on trial. Every vehicle carries a fleet number, and
 ZTM's database says which model each number belongs to. So a photo of a bus is
 enough to know exactly what you've seen, and a list of every number is enough to
