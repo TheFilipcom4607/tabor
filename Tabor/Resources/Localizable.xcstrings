@@ -11567,6 +11567,66 @@
           }
         }
       }
+    },
+    "ON LOAN FROM %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOŚCINNIE Z %@"
+          }
+        }
+      }
+    },
+    "BACK TO %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WRÓCIŁ DO %@"
+          }
+        }
+      }
+    },
+    "ON LOAN FROM %@ · TOURIST LINES & EVENTS": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GOŚCINNIE Z %@ · LINIE TURYSTYCZNE I WYDARZENIA"
+          }
+        }
+      }
+    },
+    "BACK TO %@ · NO LONGER IN WARSAW": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WRÓCIŁ DO %@ · JUŻ NIE JEŹDZI W WARSZAWIE"
+          }
+        }
+      }
+    },
+    "A guest from %@ — it's only visiting Warsaw. Nice timing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gość z %@ — w Warszawie jest tylko na chwilę. Ale trafienie!"
+          }
+        }
+      }
+    },
+    "A guest from %@ that has gone back home. A keepsake now.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gość z %@, który już wrócił do siebie. Teraz pamiątka."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

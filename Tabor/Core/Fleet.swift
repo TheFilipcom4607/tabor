@@ -97,6 +97,31 @@ public struct VehicleNote: Codable, Hashable, Sendable {
     public var text: String { AppLanguage.polish ? pl : en }
 }
 
+/// A heritage car another city has lent Warsaw (Gdańsk's Bergmann #266), from a hand-kept, sourced
+/// list in fetch_fleet.py. Its owner is its batch's operator ("GAiT").
+public struct Guest: Codable, Hashable, Sendable {
+    /// Where it's from: "Gdańsk", and in Polish as "z …" and "do …" need it, "Gdańska".
+    public let home: String
+    public let homePl: String
+    /// The day it went back home (ISO date), once it has. It stays in the book for the people
+    /// who caught it.
+    public let gone: String?
+
+    public init(home: String, homePl: String, gone: String? = nil) {
+        self.home = home
+        self.homePl = homePl
+        self.gone = gone
+    }
+
+    /// `home` in the app's language, in caps for tags: "GDAŃSK", or "GDAŃSKA" after "Z".
+    public var homeTag: String { (AppLanguage.polish ? homePl : home).uppercased() }
+
+    /// "ON LOAN FROM GDAŃSK", or "BACK TO GDAŃSK" once it has gone home.
+    public var tag: String {
+        gone == nil ? String(localized: "ON LOAN FROM \(homeTag)") : String(localized: "BACK TO \(homeTag)")
+    }
+}
+
 public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
     public let id: String
     /// In the app's language: works cars are named for their type and job ("Gdańsk type K
@@ -170,6 +195,9 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
     public let retired: Set<Int>
     /// Batches with a known last day in Warsaw. Older fleet files lack it.
     public let leaving: [Leaving]
+    /// Heritage cars lent by other cities, by fleet number (JSON keys are strings). Always
+    /// `vintage` too. Older fleet files lack it.
+    public let guests: [String: Guest]
 
     public init(id: String, name: String, namePl: String? = nil, make: String, code: String? = nil, kind: VehicleKind,
                 operators: [String], fleet: Int, firstYear: Int?, lastYear: Int?, batches: [Batch],
@@ -180,7 +208,7 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
                 liveries: [String: String]? = nil, generations: [String: [Int]] = [:], notes: [String: VehicleNote] = [:],
                 coupled: Bool = false, sets: [[Int]] = [], pairs: [[Int]] = [],
                 trailers: [Int] = [], tows: Bool = false, formerly: [String] = [],
-                retired: Set<Int> = [], leaving: [Leaving] = []) {
+                retired: Set<Int> = [], leaving: [Leaving] = [], guests: [String: Guest] = [:]) {
         self.id = id
         self.name = name
         self.namePl = namePl
@@ -213,12 +241,13 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
         self.formerly = formerly
         self.retired = retired
         self.leaving = leaving
+        self.guests = guests
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, namePl, make, code, kind, operators, fleet, firstYear, lastYear, batches, vintage, onTest, works, runs, trial,
              runsPl, trialPl, trialEnded, specs, variants, liveries, generations, notes, coupled, sets, pairs, trailers, tows, formerly,
-             retired, leaving
+             retired, leaving, guests
     }
 
     private enum RetiredKeys: String, CodingKey { case retiredBatches }
@@ -275,6 +304,7 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
         tows = (try? c.decodeIfPresent(Bool.self, forKey: .tows)) ?? false
         formerly = (try? c.decodeIfPresent([String].self, forKey: .formerly)) ?? []
         leaving = (try? c.decodeIfPresent([Leaving].self, forKey: .leaving)) ?? []
+        guests = (try? c.decodeIfPresent([String: Guest].self, forKey: .guests)) ?? [:]
     }
 
     /// A special paint job, if this vehicle has one.
@@ -282,6 +312,13 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
 
     /// TABOR's own note on this vehicle, if it has one.
     public func note(of number: Int) -> VehicleNote? { notes[String(number)] }
+
+    /// Where this car is from, if another city lent it.
+    public func guest(of number: Int) -> Guest? { guests[String(number)] }
+
+    /// Every car of it is a guest from another city (the Gdańsk Bergmann), so it's where they're
+    /// from that says where to find it, not Warsaw's tourist lines.
+    public var allGuests: Bool { !numbers.isEmpty && numbers.allSatisfy { guest(of: $0) != nil } }
 
     /// Which Solaris Urbino generation this bus is, if the fleet file knows.
     public func generation(of number: Int) -> UrbinoGeneration? {
@@ -317,7 +354,8 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
                      specs: specs, variants: variants,
                      liveries: liveries, generations: generations, notes: notes.merging(more.notes) { a, _ in a },
                      coupled: coupled, sets: sets, pairs: pairs, trailers: trailers, tows: tows, formerly: formerly,
-                     retired: retired.union(more.retired), leaving: leaving + more.leaving)
+                     retired: retired.union(more.retired), leaving: leaving + more.leaving,
+                     guests: guests.merging(more.guests) { a, _ in a })
     }
 
     public var yearsDisplay: String? {
@@ -390,6 +428,14 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
     public var whereToFind: String? {
         if retiredOut { return String(localized: "ALL RETIRED · NO LONGER RUNNING") }
         if works { return String(localized: "TRACK AND WIRE WORK · NO TIMETABLE") }
+        if vintage, allGuests {
+            let all = numbers.compactMap { guest(of: $0) }
+            let homes = all.map(\.homeTag).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+                .joined(separator: ", ")
+            return all.allSatisfy { $0.gone != nil }
+                ? String(localized: "BACK TO \(homes) · NO LONGER IN WARSAW")
+                : String(localized: "ON LOAN FROM \(homes) · TOURIST LINES & EVENTS")
+        }
         if vintage {
             return kind == .tram ? String(localized: "TOURIST LINES T & 36 · SUMMER WEEKENDS")
                 : String(localized: "TOURIST LINE 100 & EVENTS · SUMMER WEEKENDS")

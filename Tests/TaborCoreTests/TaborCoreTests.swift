@@ -304,6 +304,33 @@ private func sampleModel() -> VehicleModel {
     }
 }
 
+@Test func guestTramsAreVintageAndSayWhereTheyreFrom() {
+    // Lent by other cities for 2026, on line M on 5–6 Dec and in the 12 Dec parade.
+    let bergmann = catalog.match(number: 266, kind: .tram).suggested
+    #expect(bergmann?.name == "Gdańsk Bergmann" && bergmann?.tier == .vintage && bergmann?.regular == false)
+    #expect(bergmann?.guest(of: 266)?.home == "Gdańsk" && bergmann?.allGuests == true)
+    #expect(bergmann?.batch(containing: 266)?.placeDisplay == "GAIT")
+    #expect(bergmann?.whereToFind?.contains("ON LOAN FROM GDAŃSK") == true)
+    // Lent until the end of the year.
+    #expect(bergmann?.leaving(of: 266) == "2026-12-31")
+    #expect(catalog.match(number: 2513, kind: .tram).suggested?.id == "tram-duwag-gt6")
+    // Kraków's S2D has no motor: a Warsaw 4Nj pulls it.
+    let s2d = catalog.match(number: 506, kind: .tram).suggested
+    #expect(s2d?.isTrailer(506) == true && s2d?.guest(of: 506)?.homePl == "Krakowa")
+    #expect(catalog.model(id: "tram-konstal-4n")?.pullsTrailers(838) == true)
+    // Wrocław's 105Na joins Warsaw's own vintage 105Nas, which still run on the tourist lines.
+    let na = catalog.match(number: 2558, kind: .tram).suggested
+    #expect(na?.id == "tram-konstal-105n-vintage" && na?.guest(of: 2558)?.home == "Wrocław")
+    #expect(na?.guest(of: 1000) == nil && na?.allGuests == false)
+    #expect(na?.whereToFind?.contains("TOURIST LINES T & 36") == true)
+    // Gone home: still in the book, saying so.
+    let gone = VehicleModel(id: "g", name: "Düwag GT6", make: "Düwag", kind: .tram, operators: ["MPK Poznań"],
+                            fleet: 1, firstYear: 1957, lastYear: 1957,
+                            batches: [Batch(year: 1957, depotCode: "", depotName: "", operator: "MPK Poznań", numbers: [2513])],
+                            vintage: true, guests: ["2513": Guest(home: "Poznań", homePl: "Poznania", gone: "2026-12-13")])
+    #expect(gone.whereToFind?.contains("BACK TO POZNAŃ") == true && gone.guest(of: 2513)?.tag == "BACK TO POZNAŃ")
+}
+
 @Test func worksCarsAreTheirOwnTierOutsideTheFleet() {
     // TW's overhead-line measurement car: a 13N, in neither of ZTM's lists.
     let m = catalog.match(number: 388, kind: .tram).suggested

@@ -168,6 +168,12 @@ public enum RevealHint {
         }
         if model.vintage {
             let left = model.numbers.filter { !owned.contains($0) }.count
+            if let guest = model.guest(of: number) {
+                let home = AppLanguage.polish ? guest.homePl : guest.home
+                return guest.gone == nil
+                    ? String(localized: "A guest from \(home) — it's only visiting Warsaw. Nice timing.")
+                    : String(localized: "A guest from \(home) that has gone back home. A keepsake now.")
+            }
             let intro = model.kind == .tram
                 ? String(localized: "A vintage tram — it only comes out on tourist lines. Nice timing.")
                 : String(localized: "A vintage bus — it only comes out on tourist lines. Nice timing.")
