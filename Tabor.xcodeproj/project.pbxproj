@@ -513,7 +513,7 @@
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-White AppIcon-Blue AppIcon-Urbino AppIcon-Rotem AppIcon-Konstal";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -536,7 +536,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -552,7 +552,7 @@
 				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-White AppIcon-Blue AppIcon-Urbino AppIcon-Rotem AppIcon-Konstal";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -575,7 +575,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -589,7 +589,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				CODE_SIGN_ENTITLEMENTS = TaborControls/TaborControls.entitlements;
@@ -601,7 +601,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor.controls;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor.controls;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -616,7 +616,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				CODE_SIGN_ENTITLEMENTS = TaborControls/TaborControls.entitlements;
@@ -628,7 +628,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor.controls;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor.controls;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -642,7 +642,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				CODE_SIGN_ENTITLEMENTS = TaborShare/TaborShare.entitlements;
@@ -654,7 +654,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -668,7 +668,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				CODE_SIGN_ENTITLEMENTS = TaborShare/TaborShare.entitlements;
@@ -680,7 +680,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -694,7 +694,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TaborCapture/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TABOR;
@@ -706,7 +706,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor.capture;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor.capture;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "CAPTURE_EXTENSION $(inherited)";
@@ -721,7 +721,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 52;
-				DEVELOPMENT_TEAM = 4FGGTM5838;
+				DEVELOPMENT_TEAM = X89652U4S4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TaborCapture/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TABOR;
@@ -733,7 +733,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.8;
-				PRODUCT_BUNDLE_IDENTIFIER = com.filipmanikowski.tabor.capture;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dominikpowirski.tabor.capture;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "CAPTURE_EXTENSION $(inherited)";

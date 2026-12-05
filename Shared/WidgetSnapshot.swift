@@ -3,7 +3,7 @@ import Foundation
 /// What the Home / Lock Screen widget shows, written by the app into the shared App Group
 /// container. Compiled into both the app and the widget extension.
 struct WidgetSnapshot: Codable, Equatable {
-    static let appGroup = "group.com.filipmanikowski.tabor"
+    static let appGroup = "group.com.dominikpowirski.tabor"
     static let widgetKind = "tabor.progress"
     /// Every widget that shows the book, reloaded together when it changes.
     static let bookKinds = [widgetKind, "tabor.recent", "tabor.rarity", "tabor.shuffle", "tabor.stats", "tabor.memories"]

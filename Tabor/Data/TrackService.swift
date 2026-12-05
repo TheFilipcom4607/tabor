@@ -57,9 +57,15 @@ final class TrackService {
         let state = TrackAttributes.ContentState(phase: .coming, distance: Int(plan.distance.rounded()),
                                                  stops: plan.stops, at: plan.at, progress: 0)
         do {
-            let activity = try Activity.request(attributes: attributes,
-                                                content: .init(state: state, staleDate: .now.addingTimeInterval(120)),
-                                                pushType: .token)
+            let content = ActivityContent(state: state, staleDate: .now.addingTimeInterval(120))
+            let activity: Activity<TrackAttributes>
+            do {
+                activity = try Activity.request(attributes: attributes, content: content, pushType: .token)
+            } catch {
+                // Personal (free) teams can't sign the Push Notifications entitlement: run without push updates.
+                log.error("push token unavailable, starting without push: \(error)")
+                activity = try Activity.request(attributes: attributes, content: content, pushType: nil)
+            }
             trackedId = pin.id
             trackedStop = plan.stop
             trackedActivity = activity.id
