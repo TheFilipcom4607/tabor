@@ -114,6 +114,12 @@ struct CatchView: View {
     /// the brackets, so what you framed is what gets saved.
     @State private var finderFrame: CGRect = .zero
     @State private var bracketGlobal: CGRect = .zero
+    /// On a phone: the header and brackets' area (screen coordinates), and the brackets in it
+    /// as laid out before it's turned with the phone (`turn`). `bracketGlobal` comes from these.
+    @State private var upperGlobal: CGRect = .zero
+    @State private var bracketUpright: CGRect = .zero
+    /// The rapid toggle and modes' width, so SPOTTING beside them can shrink to fit.
+    @State private var modesWidth: CGFloat = 0
     /// Brief confirmation in the hint pill ("GEOTAG OFF").
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
@@ -209,30 +215,22 @@ struct CatchView: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    topBar
-                        .padding(.top, 6)
-                        .padding(.horizontal, 20)
+                    upper
 
-                    hintPill
-                        .padding(.top, 14)
-
-                    Spacer(minLength: 12)
-
-                    brackets
-                        .padding(.horizontal, 20)
-                        .allowsHitTesting(false)
-
-                    Spacer(minLength: 12)
-
-                    // Fixed slot, so the brackets don't jump when the tip comes and goes.
+                    // Fixed slot, so the brackets don't jump when the tip comes and goes. A
+                    // card the width of the screen can't turn where it is: it waits out a
+                    // sideways phone.
                     controlTip
                         .frame(maxWidth: .infinity, maxHeight: 78, alignment: .bottomLeading)
                         .padding(.horizontal, 20)
+                        .opacity(turn == 0 ? 1 : 0)
+                        .allowsHitTesting(turn == 0)
 
                     controls
                         .padding(.top, 16)
                         .padding(.bottom, 16)
                 }
+                .animation(.spring(response: 0.45, dampingFraction: 0.86), value: turn)
             }
 
             Color.white.opacity(flash ? 0.85 : 0)
@@ -475,7 +473,8 @@ struct CatchView: View {
             if tall {
                 FoldSplit { sign } bottom: { Color.clear }
             } else {
-                sign.padding(.trailing, wide ? Self.sideColumn : 0)
+                sign.rotationEffect(.degrees(turn))
+                    .padding(.trailing, wide ? Self.sideColumn : 0)
             }
         }
         .contentShape(Rectangle())
@@ -526,6 +525,7 @@ struct CatchView: View {
                     FoldSplit { noCamera } bottom: { Color.clear }
                 } else {
                     noCamera
+                        .rotationEffect(.degrees(turn))
                         .padding(.trailing, wide ? Self.sideColumn : 0)
                 }
             }
@@ -581,6 +581,15 @@ struct CatchView: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
+            spottingLabel
+            Spacer()
+            modeControls
+        }
+    }
+
+    /// SPOTTING or RAPID, and DEBUG beside it when that's on.
+    private var spottingLabel: some View {
+        HStack(spacing: 8) {
             // Short, beside the toggle and the modes on a 390 pt phone in Polish.
             Mono(rapid ? "RAPID" : "SPOTTING", size: 12, spacing: 0.16, color: rapid ? Palette.yellow : .white.opacity(0.8))
                 .lineLimit(1)
@@ -592,7 +601,12 @@ struct CatchView: View {
                     .padding(.horizontal, 6)
                     .background(Palette.red, in: RoundedRectangle(cornerRadius: 4))
             }
-            Spacer()
+        }
+    }
+
+    /// The rapid fire toggle and the modes.
+    private var modeControls: some View {
+        HStack(spacing: 8) {
             rapidToggle
             // One segmented control with a highlight that slides between modes.
             HStack(spacing: 0) {
@@ -643,11 +657,121 @@ struct CatchView: View {
 
     // A 3:2 landscape frame, like a photo: the shot is cropped to it.
     private var brackets: some View {
+        bracketFrame
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bracketGlobal = $0 }
+    }
+
+    private var bracketFrame: some View {
         ViewfinderBrackets()
             .opacity(camera.status == .running && !asleep ? 1 : 0)
             .overlay { frozenShot }
             .aspectRatio(3 / 2, contentMode: .fit)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bracketGlobal = $0 }
+    }
+
+    /// How far CATCH's pieces turn to stay upright for a phone held on its side. The screen
+    /// itself stays portrait, like the Camera app's: the header and the brackets turn as one
+    /// (still a 3:2 landscape frame, the way the phone is held), and every label and icon
+    /// below turns where it is. Foldables keep their own layouts.
+    private var turn: Double {
+        guard !wide, !tall else { return 0 }
+        switch camera.held {
+        case 0: return 90
+        case 180: return -90
+        default: return 0
+        }
+    }
+
+    private static let upright = "catchUpright"
+
+    /// A phone's header, hint and brackets, laid out the way the phone is held: across the
+    /// screen upright, along its length on its side, then turned to match.
+    private var upper: some View {
+        GeometryReader { g in
+            let side = turn != 0
+            let size = side ? CGSize(width: g.size.height, height: g.size.width) : g.size
+            let box = Self.bracketBox(in: size, side: side)
+            // One of each piece, whichever way the phone is held, each placed for it: turning
+            // the phone slides them from one place to the other instead of swapping layouts.
+            ZStack(alignment: .topLeading) {
+                measuredBrackets
+                    .frame(width: box.width, height: box.height)
+                    .position(x: box.midX, y: box.midY)
+
+                spottingLabel
+                    .frame(height: Self.barHeight)
+                    .frame(maxWidth: side ? 160 : max(size.width - 48 - modesWidth, 60), alignment: .leading)
+                    .padding(.top, 6)
+                    .padding(.leading, 20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                // Upright, beside SPOTTING; on its side, down in the bottom-left corner.
+                modeControls
+                    .frame(height: Self.barHeight)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { modesWidth = $0 }
+                    .padding(side ? EdgeInsets(top: 0, leading: 20, bottom: 10, trailing: 0)
+                                  : EdgeInsets(top: 6, leading: 0, bottom: 0, trailing: 20))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side ? .bottomLeading : .topTrailing)
+
+                // Under the bar, centred over the brackets, whichever way the phone is held.
+                hintPill
+                    .frame(height: Self.barHeight)
+                    .padding(.top, Self.hintTop(side: side))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .frame(width: size.width, height: size.height)
+            .coordinateSpace(.named(Self.upright))
+            .rotationEffect(.degrees(turn))
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+            upperGlobal = $0
+            placeBrackets()
+        }
+        .onChange(of: turn) { placeBrackets() }
+    }
+
+    /// The header rows' height: SPOTTING, the modes, and the hint pill's slot.
+    private static let barHeight: CGFloat = 36
+
+    /// The hint's slot. Upright, under SPOTTING and the modes; on its side, up in SPOTTING's
+    /// row by the screen's edge, centred, so the brackets below get that height too.
+    private static func hintTop(side: Bool) -> CGFloat { side ? 6 : 6 + barHeight + 8 }
+
+    /// Where the 3:2 brackets go in `upper`'s area, as laid out before it's turned. Upright:
+    /// as wide as the screen allows, centred below the header. On its side: from just under
+    /// the hint down to just above the modes in the corner, as big as that leaves room for.
+    /// (A 402 × 874 pt iPhone held sideways: about 444 × 296 pt, the hint centred over it.)
+    private static func bracketBox(in size: CGSize, side: Bool) -> CGRect {
+        let top = hintTop(side: side) + barHeight + (side ? 8 : 12)
+        let bottom: CGFloat = side ? size.height - 10 - barHeight - 10 : size.height - 12
+        let room = max(bottom - top, 40)
+        let width = min(size.width - 40, room * 3 / 2)
+        let height = width * 2 / 3
+        return CGRect(x: (size.width - width) / 2, y: top + (room - height) / 2, width: width, height: height)
+    }
+
+    /// The brackets, measured where they're laid out, before `upper` turns them.
+    private var measuredBrackets: some View {
+        bracketFrame
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.upright)) } action: {
+                bracketUpright = $0
+                placeBrackets()
+            }
+            .allowsHitTesting(false)
+    }
+
+    /// Where the brackets are on screen once `upper` is turned: the shot's crop and the
+    /// tap-to-focus area follow them.
+    private func placeBrackets() {
+        guard upperGlobal.width > 0, bracketUpright.width > 0 else { return }
+        let side = turn != 0
+        let laid = side ? CGSize(width: upperGlobal.height, height: upperGlobal.width) : upperGlobal.size
+        let dx = bracketUpright.midX - laid.width / 2, dy = bracketUpright.midY - laid.height / 2
+        // A quarter turn clockwise takes (x, y) to (−y, x) on a screen whose y runs down.
+        let (x, y): (CGFloat, CGFloat) = turn > 0 ? (-dy, dx) : turn < 0 ? (dy, -dx) : (dx, dy)
+        let w = side ? bracketUpright.height : bracketUpright.width
+        let h = side ? bracketUpright.width : bracketUpright.height
+        bracketGlobal = CGRect(x: upperGlobal.midX + x - w / 2, y: upperGlobal.midY + y - h / 2, width: w, height: h)
     }
 
     private var controls: some View {
@@ -731,6 +855,7 @@ struct CatchView: View {
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(.white.opacity(0.85))
             .contentTransition(.symbolEffect(.replace))
+            .rotationEffect(.degrees(turn))
             .frame(width: 50, height: 50)
             .glass(Circle())
     }
@@ -776,6 +901,8 @@ struct CatchView: View {
                 }
                 Mono("FINISH", size: 9.5, weight: 600, spacing: 0.12, color: .white.opacity(0.85))
             }
+            // The pile and its FINISH turn together, as one label.
+            .rotationEffect(.degrees(turn))
             .opacity(finishing ? 0.5 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: burst.count)
         }
@@ -835,6 +962,7 @@ struct CatchView: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(camera.torchOn ? Palette.bg : .white.opacity(0.85))
                 .contentTransition(.symbolEffect(.replace))
+                .rotationEffect(.degrees(turn))
                 .frame(width: 50, height: 50)
                 .background(Palette.yellow.opacity(camera.torchOn ? 1 : 0), in: Circle())
                 .glass(Circle())
@@ -861,6 +989,8 @@ struct CatchView: View {
                     Text(on ? Self.zoomLabel(camera.zoom) + "×" : Self.zoomLabel(s))
                         .font(TaborFont.mono(on ? 12 : 11, on ? 700 : 500))
                         .foregroundStyle(on ? Palette.bg : .white.opacity(0.8))
+                        .fixedSize()
+                        .rotationEffect(.degrees(turn))
                         .frame(minWidth: on ? 44 : 34, minHeight: on ? 34 : 30)
                         .padding(.horizontal, on ? 4 : 0)
                         .background(on ? Palette.yellow : Color.clear, in: Capsule())
@@ -898,6 +1028,7 @@ struct CatchView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(isOn ? Palette.green : .white.opacity(0.5))
                 .contentTransition(.symbolEffect(.replace))
+                .rotationEffect(.degrees(turn))
                 .frame(width: 36, height: 36)
                 .glass(Circle())
                 .overlay(Circle().stroke(Palette.green.opacity(isOn ? 0.35 : 0)))
@@ -960,15 +1091,17 @@ struct CatchView: View {
             Haptics.shared.nope()
             return
         }
-        // Held upright: keep only what's inside the brackets (plus a little breathing room).
-        // Held sideways the whole landscape frame is already what you meant.
-        if angle == 90, bracketGlobal.width > 0, finderFrame.width > 0 {
+        // Keep only what's inside the brackets (plus a little breathing room): upright, or on a
+        // phone held on its side, where the brackets turned with it. A foldable held sideways
+        // doesn't turn them, and keeps the whole landscape frame as before.
+        let sideways = (angle == 0 || angle == 180) && turn != 0
+        if angle == 90 || sideways, bracketGlobal.width > 0, finderFrame.width > 0 {
             let size = finderFrame.size
             let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
             let frame = brackets.insetBy(dx: -brackets.width * 0.04, dy: -brackets.height * 0.04)
             let full = data
             if let cropped = await Task.detached(priority: .userInitiated, operation: {
-                PhotoStore.crop(full, viewSize: size, frame: frame)
+                PhotoStore.crop(full, viewSize: size, frame: frame, angle: angle)
             }).value {
                 data = cropped
                 record?.attach(original: full)
