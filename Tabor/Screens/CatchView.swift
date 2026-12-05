@@ -118,6 +118,8 @@ struct CatchView: View {
     /// as laid out before it's turned with the phone (`turn`). `bracketGlobal` comes from these.
     @State private var upperGlobal: CGRect = .zero
     @State private var bracketUpright: CGRect = .zero
+    /// The rapid toggle and modes' width, so SPOTTING beside them can shrink to fit.
+    @State private var modesWidth: CGFloat = 0
     /// Brief confirmation in the hint pill ("GEOTAG OFF").
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
@@ -685,46 +687,38 @@ struct CatchView: View {
     /// screen upright, along its length on its side, then turned to match.
     private var upper: some View {
         GeometryReader { g in
-            let size = turn == 0 ? g.size : CGSize(width: g.size.height, height: g.size.width)
-            Group {
-                if turn == 0 {
-                    VStack(spacing: 0) {
-                        topBar
-                            .padding(.top, 6)
-                            .padding(.horizontal, 20)
+            let side = turn != 0
+            let size = side ? CGSize(width: g.size.height, height: g.size.width) : g.size
+            let box = Self.bracketBox(in: size, side: side)
+            // One of each piece, whichever way the phone is held, each placed for it: turning
+            // the phone slides them from one place to the other instead of swapping layouts.
+            ZStack(alignment: .topLeading) {
+                measuredBrackets
+                    .frame(width: box.width, height: box.height)
+                    .position(x: box.midX, y: box.midY)
 
-                        hintPill
-                            .padding(.top, 14)
+                spottingLabel
+                    .frame(height: Self.barHeight)
+                    .frame(maxWidth: side ? 160 : max(size.width - 48 - modesWidth, 60), alignment: .leading)
+                    .padding(.top, 6)
+                    .padding(.leading, 20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-                        Spacer(minLength: 12)
+                // Upright, beside SPOTTING; on its side, down in the bottom-left corner.
+                modeControls
+                    .frame(height: Self.barHeight)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { modesWidth = $0 }
+                    .padding(side ? EdgeInsets(top: 0, leading: 20, bottom: 10, trailing: 0)
+                                  : EdgeInsets(top: 6, leading: 0, bottom: 0, trailing: 20))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side ? .bottomLeading : .topTrailing)
 
-                        measuredBrackets
-                            .padding(.horizontal, 20)
-
-                        Spacer(minLength: 12)
-                    }
-                } else {
-                    // On its side: SPOTTING and the hint along the top, the rapid toggle and
-                    // the modes in the bottom-left corner, and smaller brackets in the middle,
-                    // clear of both.
-                    ZStack {
-                        measuredBrackets
-                            .frame(maxWidth: size.width * 0.62, maxHeight: max(size.height - 2 * Self.sideBand, 80))
-                        VStack(spacing: 0) {
-                            spottingLabel
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, 10)
-                                .padding(.horizontal, 20)
-                            hintPill
-                                .padding(.top, 8)
-                            Spacer(minLength: 0)
-                            modeControls
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 20)
-                                .padding(.bottom, 10)
-                        }
-                    }
-                }
+                // Upright, under the bar; on its side, up in the bar's row, across from
+                // SPOTTING, so the brackets get that height.
+                hintPill
+                    .frame(height: Self.barHeight)
+                    .padding(.top, side ? 6 : 6 + Self.barHeight + 8)
+                    .padding(.trailing, side ? 20 : 0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side ? .topTrailing : .top)
             }
             .frame(width: size.width, height: size.height)
             .coordinateSpace(.named(Self.upright))
@@ -738,9 +732,20 @@ struct CatchView: View {
         .onChange(of: turn) { placeBrackets() }
     }
 
-    /// How much of a sideways phone's height the header (and, below, the modes) keeps clear
-    /// of the brackets: the brackets stay centred between the two.
-    private static let sideBand: CGFloat = 92
+    /// The header rows' height: SPOTTING, the modes, and the hint pill's slot.
+    private static let barHeight: CGFloat = 36
+
+    /// Where the 3:2 brackets go in `upper`'s area, as laid out before it's turned. Upright:
+    /// as wide as the screen allows, centred below the header. On its side: from just under
+    /// the header row to above the modes in the corner, as big as that leaves room for.
+    private static func bracketBox(in size: CGSize, side: Bool) -> CGRect {
+        let top: CGFloat = side ? 6 + barHeight + 10 : 6 + barHeight + 8 + barHeight + 12
+        let bottom: CGFloat = side ? size.height - 100 : size.height - 12
+        let room = max(bottom - top, 40)
+        let width = min(size.width - 40, room * 3 / 2)
+        let height = width * 2 / 3
+        return CGRect(x: (size.width - width) / 2, y: top + (room - height) / 2, width: width, height: height)
+    }
 
     /// The brackets, measured where they're laid out, before `upper` turns them.
     private var measuredBrackets: some View {
