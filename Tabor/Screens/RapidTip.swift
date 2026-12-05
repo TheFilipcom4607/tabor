@@ -103,9 +103,7 @@ struct RapidArt: View {
                     .font(TaborFont.grotesk(22, 600))
                     .foregroundStyle(Palette.ink)
                 Spacer()
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(Palette.yellow, style: StrokeStyle(lineWidth: 1.5, dash: [8, 30]))
-                    .frame(width: 70, height: 46)
+                miniBrackets
                 Spacer()
                 Circle().fill(Palette.red)
                     .frame(width: 26, height: 26)
@@ -116,6 +114,34 @@ struct RapidArt: View {
             body.fill(Color.white.opacity(flash ? 0.6 : 0))
         }
         .frame(width: 104, height: 196)
+    }
+
+    /// CATCH's own viewfinder (`ViewfinderBrackets`) made small: a 3:2 frame of four rounded
+    /// corners and the faint thirds between them.
+    private var miniBrackets: some View {
+        let w: CGFloat = 78, h: CGFloat = 52, arm: CGFloat = 9
+        return ZStack {
+            MiniCorners(arm: arm)
+                .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            HStack(spacing: w / 3 - 1) {
+                Rectangle().fill(.white.opacity(0.14)).frame(width: 1, height: h * 0.84)
+                Rectangle().fill(.white.opacity(0.14)).frame(width: 1, height: h * 0.84)
+            }
+        }
+        .frame(width: w, height: h)
+    }
+
+    private struct MiniCorners: Shape {
+        let arm: CGFloat
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            for (x, y, dx, dy) in [(r.minX, r.minY, 1.0, 1.0), (r.maxX, r.minY, -1, 1), (r.minX, r.maxY, 1, -1), (r.maxX, r.maxY, -1, -1)] {
+                p.move(to: CGPoint(x: x, y: y + dy * arm))
+                p.addLine(to: CGPoint(x: x, y: y))
+                p.addLine(to: CGPoint(x: x + dx * arm, y: y))
+            }
+            return p
+        }
     }
 
     /// Face down, a yellow back with a question mark; face up, its sticker.
