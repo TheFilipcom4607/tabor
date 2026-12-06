@@ -1128,10 +1128,11 @@ CITY_PAINTS = {"RAL 5010 (L)": "suburbanBlue", "RAL 1004+3003": "oldYellowRed"}
 # so MZA's 2015-16 Urbino 18s are still IIIs and Łomianki's 2016 #761 a III next to its 2016
 # #774-775 IVs. A spot check of 52 buses' own pages agreed, and photos of #761, #774, #775,
 # #1430, #1910, #1911, #5460 and #701 show the right front (IV: one dark panel from the
-# windscreen up over the display; III: an upright windscreen under a separate display band). Every number here must be a Solaris; a Solaris missing from it gets no
-# generation, and the build prints it. Ranges may cover numbers the book doesn't have.
-# SHARED_WITH_SOLARIS are other makes' buses with a Solaris's number (KMKM's Ikarus 260 #6306 and
-# MZA's 2026 Urbino 18 #6306): fine, since only Solaris models look generations up.
+# windscreen up over the display; III: an upright windscreen under a separate display band). Every number here must be a Solaris; a Solaris missing from it and built
+# before IV_FROM gets no generation, and the build prints it. Ranges may cover numbers the book
+# doesn't have. SHARED_WITH_SOLARIS are other makes' buses with a listed Solaris's number: fine,
+# since only Solaris models look generations up. (KMKM's Ikarus 260 #6306 shares MZA's 2026
+# Urbino 18's, which IV_FROM covers, so it's not listed.)
 def _span(a, b=None):
     return range(a, (b or a) + 1)
 
@@ -1169,11 +1170,6 @@ SOLARIS_GENERATIONS = {
         *_span(4300, 4339),                                         # MZA Urbino 12 CNG
         *_span(5800, 5999), 7100,                                   # MZA Urbino 18 electric
         *_span(7700, 7759),                                         # MZA Urbino 18 CNG
-        # MZA's diesel Urbino 18s of 2026 (issue #132): the first new ones since the IIIs of 2015-16,
-        # with a DAF MX-11 and a Voith DIWA (_przejazd_techniczny on Instagram, 2026-11-28). Not
-        # yet checked against phototrans's body, unlike the rest: going by the year alone, so check
-        # that #6301's page says "Solaris Urbino IV".
-        *_span(6301, 6329), 6362,
         *_span(721, 728), *_span(772, 779),                         # Łomianki Urbino 12 (electric)
         *_span(9901, 9955),                                         # ReloBus Urbino 18 CNG
         # Solaris's Urbino 10,5 electric demonstrator, on trial with MZA: "Solaris Urbino IV" on
@@ -1182,7 +1178,22 @@ SOLARIS_GENERATIONS = {
     ],
 }
 GENERATION = {n: g for g, ns in SOLARIS_GENERATIONS.items() for n in ns}
-SHARED_WITH_SOLARIS = {6306}
+# A Solaris built in IV_FROM or later and not in the list above is a IV: III and IV were built
+# side by side until 2017 (Grodzisk's 2017 Urbino 12s are IIIs), but every Solaris in the book
+# from 2018 on is a IV. This is how MZA's diesel Urbino 18s of 2026 (#63xx, issue #132) get theirs,
+# the first new ones since the IIIs of 2015-16, with a DAF MX-11 and a Voith DIWA
+# (_przejazd_techniczny on Instagram, 2026-11-28). Not yet checked against phototrans's body:
+# check that #6301's page says "Solaris Urbino IV".
+IV_FROM = 2018
+
+
+def solaris_generation(number, year):
+    if (g := GENERATION.get(number)) is not None:
+        return g
+    return 4 if str(year or "").isdigit() and int(year) >= IV_FROM else None
+
+
+SHARED_WITH_SOLARIS = set()
 assert len(GENERATION) == sum(len(ns) for ns in SOLARIS_GENERATIONS.values()), "a bus in two generations"
 
 # Event wraps: a vehicle dressed for an event between two dates, emitted as fleet.json's
@@ -1938,7 +1949,7 @@ def build(vehicles, city=None):
         generations = defaultdict(list)
         if kind == "BUS" and make == "Solaris":
             for v in vs:
-                if (g := GENERATION.get(int(v["number"]))) is not None:
+                if (g := solaris_generation(int(v["number"]), v["year"])) is not None:
                     generations[str(g)].append(int(v["number"]))
         models.append({
             "id": model_id,
@@ -1986,7 +1997,7 @@ def build(vehicles, city=None):
         if m["make"] != "Solaris":
             stray = sorted(nums & GENERATION.keys() - SHARED_WITH_SOLARIS)
             assert not stray, f"{m['name']} has Solaris generations: {stray}"
-        elif missing := sorted(nums - GENERATION.keys()):
+        elif missing := sorted(nums - {n for ns in m.get("generations", {}).values() for n in ns}):
             print(f"  {m['name']}: no Solaris generation for {missing} (SOLARIS_GENERATIONS)")
     numbers = {m["id"]: {n for b in m["batches"] for n in b["numbers"]} for m in models}
     for m in models:
