@@ -393,6 +393,12 @@ private func sampleModel() -> VehicleModel {
     // Top to the right: the other way round.
     let right = Viewfinder.region(of: frame, in: view, imageSize: image, angle: 180)!
     #expect(abs(right.minX - (1 - shown.maxY)) < 1e-9 && abs(right.minY - shown.minX) < 1e-9)
+    #expect(abs(right.width - shown.height) < 1e-9 && abs(right.height - shown.width) < 1e-9)
+    // Upside down: the photo stays portrait, turned half round.
+    let upright = CGSize(width: 3024, height: 4032)
+    let down = Viewfinder.region(of: frame, in: view, imageSize: upright, angle: 270)!
+    #expect(abs(down.minX - (1 - shown.maxX)) < 1e-9 && abs(down.minY - (1 - shown.maxY)) < 1e-9)
+    #expect(abs(down.width - shown.width) < 1e-9 && abs(down.height - shown.height) < 1e-9)
     // Upright is untouched.
     #expect(Viewfinder.region(of: frame, in: view, imageSize: CGSize(width: 3024, height: 4032), angle: 90) == shown)
 }

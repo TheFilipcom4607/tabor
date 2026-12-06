@@ -254,14 +254,14 @@ struct CaptureView: View {
         tap.impactOccurred()
         tap.prepare()
         withAnimation(.easeOut(duration: 0.06)) { flash = true }
-        let data = await camera.capture()
+        let photo = await camera.capture()
         withAnimation(.easeOut(duration: 0.35)) { flash = false }
-        guard let data else { return }
+        guard let data = photo.data else { return }
         let here = place.current
         var shot = LockedShot(date: Date(), latitude: here?.coordinate.latitude,
-                              longitude: here?.coordinate.longitude, angle: Double(camera.captureAngle))
+                              longitude: here?.coordinate.longitude, angle: Double(photo.angle))
         // Held upright, the app crops to the brackets as CATCH does; sideways it keeps it all.
-        if camera.captureAngle == 90, bracketGlobal.width > 0, finderFrame.width > 0 {
+        if photo.angle == 90, bracketGlobal.width > 0, finderFrame.width > 0 {
             let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
             shot.crop = brackets.insetBy(dx: -brackets.width * 0.04, dy: -brackets.height * 0.04)
             shot.viewSize = finderFrame.size

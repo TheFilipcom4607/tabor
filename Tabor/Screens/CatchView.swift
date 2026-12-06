@@ -120,6 +120,9 @@ struct CatchView: View {
     @State private var bracketUpright: CGRect = .zero
     /// The rapid toggle and modes' width, so SPOTTING beside them can shrink to fit.
     @State private var modesWidth: CGFloat = 0
+    /// SPOTTING's width (RAPID's, with DEBUG beside it): on its side, the hint only shares its
+    /// row when it fits beside it.
+    @State private var spottingWidth: CGFloat = 80
     /// Brief confirmation in the hint pill ("GEOTAG OFF").
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
@@ -637,7 +640,10 @@ struct CatchView: View {
         }
     }
 
-    private var hintPill: some View {
+    private var hintPill: some View { hintCapsule(fitting: nil) }
+
+    /// The hint pill; given a width, kept to one line within it, the words shrinking to fit.
+    private func hintCapsule(fitting width: CGFloat?) -> some View {
         let text = toast ?? hint
         return HStack(spacing: 7) {
             LiveDot(color: .white, glows: false, breathing: true)
@@ -646,6 +652,8 @@ struct CatchView: View {
                 .font(TaborFont.mono(10.5, 500))
                 .em(0.12, size: 10.5)
                 .foregroundStyle(.white.opacity(0.85))
+                .lineLimit(width == nil ? nil : 1)
+                .minimumScaleFactor(width == nil ? 1 : 0.7)
                 .contentTransition(.opacity)
         }
         .padding(.vertical, 6)
@@ -653,6 +661,7 @@ struct CatchView: View {
         .padding(.trailing, 12)
         .glass(Capsule())
         .animation(.easeInOut(duration: 0.2), value: text)
+        .frame(maxWidth: width)
     }
 
     // A 3:2 landscape frame, like a photo: the shot is cropped to it.
@@ -689,7 +698,11 @@ struct CatchView: View {
         GeometryReader { g in
             let side = turn != 0
             let size = side ? CGSize(width: g.size.height, height: g.size.width) : g.size
-            let box = Self.bracketBox(in: size, side: side)
+            // On its side the hint goes up in SPOTTING's row, centred, if that leaves it room
+            // enough clear of SPOTTING (most phones); on a narrow one, in a row of its own.
+            let besideRoom = size.width - 2 * (20 + spottingWidth + 12)
+            let beside = side && besideRoom >= Self.hintBesideMin
+            let box = Self.bracketBox(in: size, side: side, hintBeside: beside)
             // One of each piece, whichever way the phone is held, each placed for it: turning
             // the phone slides them from one place to the other instead of swapping layouts.
             ZStack(alignment: .topLeading) {
@@ -698,6 +711,7 @@ struct CatchView: View {
                     .position(x: box.midX, y: box.midY)
 
                 spottingLabel
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { spottingWidth = $0 }
                     .frame(height: Self.barHeight)
                     .frame(maxWidth: side ? 160 : max(size.width - 48 - modesWidth, 60), alignment: .leading)
                     .padding(.top, 6)
@@ -712,10 +726,11 @@ struct CatchView: View {
                                   : EdgeInsets(top: 6, leading: 0, bottom: 0, trailing: 20))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side ? .bottomLeading : .topTrailing)
 
-                // Under the bar, centred over the brackets, whichever way the phone is held.
-                hintPill
+                // Centred over the brackets, whichever way the phone is held. On its side it's
+                // kept to one line, shrinking to the room it has, so it never runs into SPOTTING.
+                hintCapsule(fitting: side ? (beside ? besideRoom : size.width - 40) : nil)
                     .frame(height: Self.barHeight)
-                    .padding(.top, Self.hintTop(side: side))
+                    .padding(.top, Self.hintTop(side: side, beside: beside))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             .frame(width: size.width, height: size.height)
@@ -733,16 +748,23 @@ struct CatchView: View {
     /// The header rows' height: SPOTTING, the modes, and the hint pill's slot.
     private static let barHeight: CGFloat = 36
 
-    /// The hint's slot. Upright, under SPOTTING and the modes; on its side, up in SPOTTING's
-    /// row by the screen's edge, centred, so the brackets below get that height too.
-    private static func hintTop(side: Bool) -> CGFloat { side ? 6 : 6 + barHeight + 8 }
+    /// The hint's slot. Upright, under SPOTTING and the modes. On its side, up in SPOTTING's
+    /// row by the screen's edge, so the brackets below get that height too; or, where that
+    /// row is too narrow, just under it.
+    private static func hintTop(side: Bool, beside: Bool) -> CGFloat {
+        side ? (beside ? 6 : 6 + barHeight) : 6 + barHeight + 8
+    }
+
+    /// The least room beside SPOTTING the hint takes before it gets a row of its own: about
+    /// the shortest hint, at the smallest size it shrinks to.
+    private static let hintBesideMin: CGFloat = 200
 
     /// Where the 3:2 brackets go in `upper`'s area, as laid out before it's turned. Upright:
     /// as wide as the screen allows, centred below the header. On its side: from just under
     /// the hint down to just above the modes in the corner, as big as that leaves room for.
     /// (A 402 × 874 pt iPhone held sideways: about 444 × 296 pt, the hint centred over it.)
-    private static func bracketBox(in size: CGSize, side: Bool) -> CGRect {
-        let top = hintTop(side: side) + barHeight + (side ? 8 : 12)
+    private static func bracketBox(in size: CGSize, side: Bool, hintBeside: Bool) -> CGRect {
+        let top = hintTop(side: side, beside: hintBeside) + barHeight + (side ? 8 : 12)
         let bottom: CGFloat = side ? size.height - 10 - barHeight - 10 : size.height - 12
         let room = max(bottom - top, 40)
         let width = min(size.width - 40, room * 3 / 2)
@@ -1076,28 +1098,32 @@ struct CatchView: View {
         if live.fresh(maxAge: 20) == nil { Task { await live.refresh() } }
         Haptics.shared.shutter()
         withAnimation(.easeOut(duration: 0.06)) { flash = true }
-        let data = await camera.capture()
+        // The brackets as they were at the shutter: they slide about if the phone turns now.
+        let bracketsAtShutter = bracketGlobal, finderAtShutter = finderFrame
+        let photo = await camera.capture()
         withAnimation(.easeOut(duration: 0.35)) { flash = false }
         let record = DebugRecord.begin(source: "camera", mode: mode)
-        let angle = Double(camera.captureAngle), torch = camera.torchOn, pressure = camera.pressure
+        // The angle the photo was actually taken at, not the one now.
+        let angle = Double(photo.angle), torch = camera.torchOn, pressure = camera.pressure
         record?.update {
             $0.captureAngle = angle
             $0.torch = torch
             $0.pressure = pressure
         }
-        guard var data else {
+        guard var data = photo.data else {
             let why = camera.lastCaptureError ?? "unknown"
             record?.update { $0.error = "capture failed: \(why)" }
             Haptics.shared.nope()
             return
         }
-        // Keep only what's inside the brackets (plus a little breathing room): upright, or on a
-        // phone held on its side, where the brackets turned with it. A foldable held sideways
-        // doesn't turn them, and keeps the whole landscape frame as before.
-        let sideways = (angle == 0 || angle == 180) && turn != 0
-        if angle == 90 || sideways, bracketGlobal.width > 0, finderFrame.width > 0 {
-            let size = finderFrame.size
-            let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
+        // Keep only what's inside the brackets (plus a little breathing room), turned with the
+        // photo: on a phone, whichever way it's held (`Viewfinder.region` maps what the screen
+        // showed onto the photo for each angle). A foldable held any way but upright keeps the
+        // whole frame, as before: its brackets don't turn.
+        let cropsTurned = !wide && !tall && (angle == 0 || angle == 180 || angle == 270)
+        if angle == 90 || cropsTurned, bracketsAtShutter.width > 0, finderAtShutter.width > 0 {
+            let size = finderAtShutter.size
+            let brackets = bracketsAtShutter.offsetBy(dx: -finderAtShutter.minX, dy: -finderAtShutter.minY)
             let frame = brackets.insetBy(dx: -brackets.width * 0.04, dy: -brackets.height * 0.04)
             let full = data
             if let cropped = await Task.detached(priority: .userInitiated, operation: {
