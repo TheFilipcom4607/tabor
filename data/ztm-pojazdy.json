@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-05",
+"fetched": "2026-12-06",
 "source": "https://dane.um.warszawa.pl/api/action/get_ztm_pojazdy",
 "vehicles": [
 {
@@ -10556,7 +10556,7 @@
 "idMarki": 47,
 "year": 2015,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -10862,7 +10862,7 @@
 "idMarki": 4858,
 "year": 2021,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13922,7 +13922,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13949,7 +13949,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13976,7 +13976,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13985,7 +13985,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -13994,7 +13994,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14012,7 +14012,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14021,7 +14021,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14039,7 +14039,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14066,7 +14066,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {

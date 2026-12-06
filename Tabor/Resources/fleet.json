@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-05), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-05), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-05 18:10 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-06), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-06), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-06 01:23 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -141,7 +141,8 @@
       8530, 8531, 8532, 8533, 8534, 8535, 8536, 8537, 8538, 8539,
       8540, 8541, 8542, 8543, 8544, 8545, 8546, 8547, 8548, 8549,
       8550, 8551, 8552, 8553, 8554, 8555, 8556, 8557, 8558, 8559,
-      8560, 8561, 8564, 8565
+      8560, 8561, 8563, 8564, 8565, 8566, 8569,
+      8570, 8571, 8573, 8574, 8576, 8579
      ]
     },
     {
@@ -156,22 +157,22 @@
     },
     {
      "year": 2011,
-     "depotCode": "R-3",
-     "depotName": "Ostrobramska",
-     "operator": "MZA",
-     "numbers": [
-      8562, 8563, 8566, 8567, 8568, 8569,
-      8570, 8571, 8572, 8573, 8574, 8575, 8576, 8577, 8578, 8579
-     ]
-    },
-    {
-     "year": 2011,
      "depotCode": "R-4",
      "depotName": "Stalowa",
      "operator": "MZA",
      "numbers": [
       8500, 8501, 8502, 8503, 8504, 8505, 8506, 8507, 8508,
       8510, 8511, 8512, 8513, 8514
+     ]
+    },
+    {
+     "year": 2011,
+     "depotCode": "R-3",
+     "depotName": "Ostrobramska",
+     "operator": "MZA",
+     "numbers": [
+      8562, 8567, 8568,
+      8572, 8575, 8577, 8578
      ]
     },
     {
@@ -1798,7 +1799,6 @@
      "operator": "MZA",
      "numbers": [
       7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708,
-      7713,
       7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
       7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
       7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759
@@ -1811,7 +1811,7 @@
      "operator": "MZA",
      "numbers": [
       7709,
-      7710, 7711, 7712, 7714, 7715, 7716, 7717, 7718, 7719,
+      7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719,
       7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729
      ]
     },
@@ -2622,8 +2622,7 @@
      "numbers": [
       7302, 7303, 7304, 7306, 7307, 7308, 7309,
       7310, 7311, 7312, 7313, 7314, 7315, 7316, 7317, 7318, 7319,
-      7320, 7321, 7322, 7323, 7324, 7325,
-      7334
+      7320, 7321, 7322, 7323, 7324, 7325
      ]
     },
     {
@@ -2633,7 +2632,7 @@
      "operator": "MZA",
      "numbers": [
       7326, 7327, 7328, 7329,
-      7330, 7331, 7332, 7333, 7335
+      7330, 7331, 7332, 7333, 7334, 7335
      ]
     },
     {
