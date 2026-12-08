@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-06), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-06), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-06 13:35 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-08), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-08), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-08 11:48 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -1957,9 +1957,9 @@
      "operator": "Mobilis",
      "numbers": [
       9801, 9802, 9803, 9804, 9805, 9806, 9807, 9808, 9809,
-      9810, 9811, 9812, 9813, 9814, 9815, 9817, 9818, 9819,
+      9810, 9811, 9812, 9813, 9814, 9815, 9816, 9817, 9818, 9819,
       9820, 9821, 9822, 9823, 9824, 9825, 9826, 9827, 9828, 9829,
-      9830, 9831, 9832, 9833, 9834, 9835, 9836, 9837, 9838, 9839,
+      9830, 9831, 9833, 9834, 9835, 9836, 9837, 9838, 9839,
       9840, 9841, 9842, 9843, 9844, 9845, 9846, 9847, 9848, 9849,
       9850, 9851, 9852, 9853, 9854
      ]
@@ -2000,7 +2000,7 @@
      "depotCode": "",
      "depotName": "Posag 7 Panien MOB",
      "operator": "Mobilis",
-     "numbers": [9816]
+     "numbers": [9832]
     }
    ]
   },

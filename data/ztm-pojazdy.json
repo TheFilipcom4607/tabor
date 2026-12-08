@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-06",
+"fetched": "2026-12-08",
 "source": "https://dane.um.warszawa.pl/api/action/get_ztm_pojazdy",
 "vehicles": [
 {
@@ -15808,15 +15808,6 @@
 },
 {
 "kind": "BUS",
-"number": "9632",
-"idMarki": 5810,
-"year": 2026,
-"carrier": "Mobilis Sp. z o.o.",
-"depot": "Posag 7 Panien MOB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9633",
 "idMarki": 5810,
 "year": 2026,
@@ -15962,6 +15953,15 @@
 {
 "kind": "BUS",
 "number": "9649",
+"idMarki": 5810,
+"year": 2026,
+"carrier": "Mobilis Sp. z o.o.",
+"depot": "Posag 7 Panien MOB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9650",
 "idMarki": 5810,
 "year": 2026,
 "carrier": "Mobilis Sp. z o.o.",
@@ -16249,6 +16249,15 @@
 },
 {
 "kind": "BUS",
+"number": "9816",
+"idMarki": 77,
+"year": 2016,
+"carrier": "Mobilis Sp. z o.o.",
+"depot": "Posag 7 Panien MOB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "9817",
 "idMarki": 77,
 "year": 2016,
@@ -16376,15 +16385,6 @@
 {
 "kind": "BUS",
 "number": "9831",
-"idMarki": 77,
-"year": 2016,
-"carrier": "Mobilis Sp. z o.o.",
-"depot": "Posag 7 Panien MOB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9832",
 "idMarki": 77,
 "year": 2016,
 "carrier": "Mobilis Sp. z o.o.",
