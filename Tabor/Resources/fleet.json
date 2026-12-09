@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-08), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-08), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-08 11:48 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-09), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-09), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-09 12:38 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -10,7 +10,7 @@
    "code": "Solaris Urbino 18",
    "kind": "BUS",
    "operators": ["MZA", "KM Łomianki"],
-   "fleet": 388,
+   "fleet": 390,
    "firstYear": 2008,
    "lastYear": 2026,
    "batches": [
@@ -20,7 +20,7 @@
      "depotName": "Ostrobramska",
      "operator": "MZA",
      "numbers": [
-      6301, 6302, 6303, 6306, 6307, 6308, 6309,
+      6301, 6302, 6303, 6305, 6306, 6307, 6308, 6309,
       6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6318, 6319,
       6320, 6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
       6330, 6333
@@ -31,7 +31,7 @@
      "depotCode": "R-4",
      "depotName": "Stalowa",
      "operator": "MZA",
-     "numbers": [6362, 6364, 6366, 6367]
+     "numbers": [6362, 6364, 6365, 6366, 6367]
     },
     {
      "year": 2016,
@@ -298,11 +298,11 @@
       "seats": 39
      },
      "numbers": [
-      6301, 6302, 6303, 6306, 6307, 6308, 6309,
+      6301, 6302, 6303, 6305, 6306, 6307, 6308, 6309,
       6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6318, 6319,
       6320, 6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
       6330, 6333,
-      6362, 6364, 6366, 6367
+      6362, 6364, 6365, 6366, 6367
      ]
     },
     {
@@ -442,11 +442,11 @@
      8890, 8891, 8892, 8893, 8894, 8895, 8896, 8897, 8898, 8899
     ],
     "4": [
-     6301, 6302, 6303, 6306, 6307, 6308, 6309,
+     6301, 6302, 6303, 6305, 6306, 6307, 6308, 6309,
      6310, 6311, 6312, 6313, 6314, 6315, 6316, 6317, 6318, 6319,
      6320, 6321, 6322, 6323, 6324, 6325, 6326, 6327, 6328, 6329,
      6330, 6333,
-     6362, 6364, 6366, 6367
+     6362, 6364, 6365, 6366, 6367
     ]
    },
    "notes": {
@@ -469,6 +469,12 @@
      "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
     },
     "6303": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "6305": {
      "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
      "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
      "source": "infosecurity24.pl",
@@ -637,6 +643,12 @@
      "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
     },
     "6364": {
+     "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
+     "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
+     "source": "infosecurity24.pl",
+     "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "6365": {
      "pl": "Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie klęski żywiołowej czy wojny da się w nim szybko i bez specjalnych narzędzi zamocować nosze i wozić ludzi na leżąco. Dlatego jeździ na diesel: pojedzie, nawet gdy zabraknie prądu.",
      "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
      "source": "infosecurity24.pl",
@@ -1294,8 +1306,8 @@
    "make": "Solaris",
    "code": "Solaris Urbino 12",
    "kind": "BUS",
-   "operators": ["MZA", "PKS Grodzisk", "KM Łomianki"],
-   "fleet": 129,
+   "operators": ["PKS Grodzisk", "MZA", "KM Łomianki"],
+   "fleet": 122,
    "firstYear": 2010,
    "lastYear": 2025,
    "batches": [
@@ -1392,8 +1404,8 @@
      "operator": "MZA",
      "numbers": [
       1520, 1521, 1522, 1523, 1524, 1525, 1526, 1527, 1528, 1529,
-      1530, 1531, 1532, 1534, 1535, 1536, 1537, 1538, 1539,
-      1540, 1541, 1542, 1543, 1544, 1545, 1546, 1548, 1549,
+      1536, 1537, 1538, 1539,
+      1540, 1541, 1542, 1543, 1544, 1546, 1548,
       1550
      ]
     },
@@ -1743,7 +1755,10 @@
      "depotCode": "R-3",
      "depotName": "Ostrobramska",
      "operator": "MZA",
-     "numbers": [1533]
+     "numbers": [
+      1530, 1531, 1532, 1533, 1534, 1535,
+      1545, 1549
+     ]
     },
     {
      "year": 2008,
