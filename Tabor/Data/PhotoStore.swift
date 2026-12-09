@@ -112,9 +112,11 @@ enum PhotoStore {
     /// Crops a camera shot to the part shown inside `frame`, given the preview filled a view
     /// of `viewSize` (aspect-fill, like the capture preview). Re-encodes as an upright JPEG,
     /// keeping the EXIF/GPS metadata.
-    static func crop(_ data: Data, viewSize: CGSize, frame: CGRect) -> Data? {
+    /// `angle` is the capture's (`Viewfinder.region(…angle:)`): a shot held on its side is
+    /// cut to brackets the screen turned with it.
+    static func crop(_ data: Data, viewSize: CGSize, frame: CGRect, angle: Double = 90) -> Data? {
         guard viewSize.width > 0, viewSize.height > 0 else { return nil }
-        return crop(data) { size in Viewfinder.region(of: frame, in: viewSize, imageSize: size) }
+        return crop(data) { size in Viewfinder.region(of: frame, in: viewSize, imageSize: size, angle: angle) }
     }
 
     /// Crops to `region`, in 0–1 of the upright image (top-left origin). Same encoding as above.

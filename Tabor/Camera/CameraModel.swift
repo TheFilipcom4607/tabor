@@ -58,7 +58,9 @@ final class CameraModel: NSObject, @unchecked Sendable {
     @ObservationIgnored private var _turn = 0
     @ObservationIgnored private let log = Logger(subsystem: "com.filipmanikowski.tabor", category: "camera")
     @ObservationIgnored private var device: AVCaptureDevice?
-    @ObservationIgnored private var photoContinuation: CheckedContinuation<Data?, Never>?
+    @ObservationIgnored private var photoContinuation: CheckedContinuation<CapturedPhoto, Never>?
+    /// The angle the shot in flight was turned to. Only touched on sessionQueue.
+    @ObservationIgnored private var photoAngle: CGFloat = 90
     /// Tracks how the phone is held so stills stay upright even though the UI is portrait-only.
     @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var rotationObservation: NSKeyValueObservation?
@@ -79,6 +81,9 @@ final class CameraModel: NSObject, @unchecked Sendable {
 
     /// Horizon-level rotation for captured frames, in degrees. Guarded by `lock`.
     var captureAngle: CGFloat { lock.withLock { _captureAngle } }
+    /// The same angle, for the screen to turn its pieces with the phone (main thread):
+    /// 90 upright, 0 with the top to the left, 180 to the right.
+    private(set) var held: CGFloat = 90
     /// Why the last `capture()` came back empty, if it did.
     var lastCaptureError: String? { lock.withLock { _lastCaptureError } }
     /// The camera's heat level (for debug mode).
@@ -237,7 +242,7 @@ final class CameraModel: NSObject, @unchecked Sendable {
         slowed = nil
         configured = false
         // A shot in flight won't finish now.
-        photoContinuation?.resume(returning: nil)
+        photoContinuation?.resume(returning: CapturedPhoto(data: nil, angle: photoAngle))
         photoContinuation = nil
         Task { @MainActor in self.torchOn = false }
     }
@@ -443,6 +448,12 @@ final class CameraModel: NSObject, @unchecked Sendable {
             guard let self else { return }
             let angle = c.videoRotationAngleForHorizonLevelCapture
             lock.withLock { self._captureAngle = angle }
+            // The latest angle once on the main thread, not this one: these tasks needn't run in
+            // order, and a quick turn there and back could leave the screen on the older one.
+            Task { @MainActor in
+                let now = self.captureAngle
+                if self.held != now { self.held = now }
+            }
         }
         rotation = coordinator
         #endif
@@ -581,20 +592,22 @@ final class CameraModel: NSObject, @unchecked Sendable {
         }
     }
 
-    /// Full-resolution JPEG/HEIC data.
-    func capture() async -> Data? {
+    /// Full-resolution JPEG/HEIC data, and the angle it was taken at: read once, here, so a
+    /// phone turned as the shutter fires can't crop the shot for the other way round.
+    func capture() async -> CapturedPhoto {
         await withCheckedContinuation { cont in
             sessionQueue.async {
+                let angle = self.captureAngle
                 guard self.session.isRunning, self.photoContinuation == nil else {
                     self.lock.withLock {
                         self._lastCaptureError = self.session.isRunning ? "a capture was already in flight" : "session not running"
                     }
-                    cont.resume(returning: nil)
+                    cont.resume(returning: CapturedPhoto(data: nil, angle: angle))
                     return
                 }
                 self.photoContinuation = cont
+                self.photoAngle = angle
                 if let conn = self.photoOutput.connection(with: .video) {
-                    let angle = self.captureAngle
                     if conn.isVideoRotationAngleSupported(angle) { conn.videoRotationAngle = angle }
                 }
                 let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
@@ -613,10 +626,17 @@ extension CameraModel: AVCapturePhotoCaptureDelegate {
             _lastCaptureError = error.map { $0.localizedDescription } ?? (data == nil ? "no file data in the photo" : nil)
         }
         sessionQueue.async {
-            self.photoContinuation?.resume(returning: data)
+            self.photoContinuation?.resume(returning: CapturedPhoto(data: data, angle: self.photoAngle))
             self.photoContinuation = nil
         }
     }
+}
+
+/// What `CameraModel.capture()` took: the photo (nil if it failed) and the horizon-level
+/// angle it was turned to, as `captureAngle` (90 upright, 0 with the top to the left).
+struct CapturedPhoto: Sendable {
+    let data: Data?
+    let angle: CGFloat
 }
 
 // MARK: - Preview

@@ -380,6 +380,29 @@ private func sampleModel() -> VehicleModel {
     #expect(Viewfinder.region(of: CGRect(x: 0, y: 900, width: 10, height: 10), in: view, imageSize: image) == nil)
 }
 
+@Test func sidewaysViewfinderRegionTurnsWithThePhoto() {
+    // The same screen, the phone on its side: the photo comes out landscape, and brackets
+    // turned with the phone (tall on screen) cover a landscape strip of it.
+    let view = CGSize(width: 402, height: 874), image = CGSize(width: 4032, height: 3024)
+    let frame = CGRect(x: 40, y: 200, width: 200, height: 300)
+    let shown = Viewfinder.region(of: frame, in: view, imageSize: CGSize(width: 3024, height: 4032))!
+    // Top to the left: the screen's top edge is the photo's left, its right edge the top.
+    let left = Viewfinder.region(of: frame, in: view, imageSize: image, angle: 0)!
+    #expect(abs(left.minX - shown.minY) < 1e-9 && abs(left.minY - (1 - shown.maxX)) < 1e-9)
+    #expect(abs(left.width - shown.height) < 1e-9 && abs(left.height - shown.width) < 1e-9)
+    // Top to the right: the other way round.
+    let right = Viewfinder.region(of: frame, in: view, imageSize: image, angle: 180)!
+    #expect(abs(right.minX - (1 - shown.maxY)) < 1e-9 && abs(right.minY - shown.minX) < 1e-9)
+    #expect(abs(right.width - shown.height) < 1e-9 && abs(right.height - shown.width) < 1e-9)
+    // Upside down: the photo stays portrait, turned half round.
+    let upright = CGSize(width: 3024, height: 4032)
+    let down = Viewfinder.region(of: frame, in: view, imageSize: upright, angle: 270)!
+    #expect(abs(down.minX - (1 - shown.maxX)) < 1e-9 && abs(down.minY - (1 - shown.maxY)) < 1e-9)
+    #expect(abs(down.width - shown.width) < 1e-9 && abs(down.height - shown.height) < 1e-9)
+    // Upright is untouched.
+    #expect(Viewfinder.region(of: frame, in: view, imageSize: CGSize(width: 3024, height: 4032), angle: 90) == shown)
+}
+
 // MARK: - Collection
 
 @Test func streakCountsConsecutiveDays() {

@@ -16,4 +16,23 @@ public enum Viewfinder {
             .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
         return r.isNull || r.isEmpty ? nil : r
     }
+
+    /// The same for a shot taken however the phone was held, whose upright photo is turned
+    /// from what the (portrait) screen showed. `angle` is the capture's: 90 upright, 0 with
+    /// the phone's top to the left, 180 to the right, 270 upside down. The region is found in
+    /// the image as the screen showed it, then turned with the photo.
+    public static func region(of frame: CGRect, in viewSize: CGSize, imageSize: CGSize, angle: Double) -> CGRect? {
+        let sideways = angle == 0 || angle == 180
+        let shown = sideways ? CGSize(width: imageSize.height, height: imageSize.width) : imageSize
+        guard let r = region(of: frame, in: viewSize, imageSize: shown) else { return nil }
+        switch angle {
+        // The screen's right edge is the photo's top, its top edge the photo's left.
+        case 0: return CGRect(x: r.minY, y: 1 - r.maxX, width: r.height, height: r.width)
+        // The screen's left edge is the photo's top, its bottom edge the photo's left.
+        case 180: return CGRect(x: 1 - r.maxY, y: r.minX, width: r.height, height: r.width)
+        // Upside down: the photo is the screen turned half round.
+        case 270: return CGRect(x: 1 - r.maxX, y: 1 - r.maxY, width: r.width, height: r.height)
+        default: return r
+        }
+    }
 }
