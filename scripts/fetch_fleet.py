@@ -711,18 +711,51 @@ NOTES = {
         _WAWKOM, _WK + "1165428#p1165428"),
     ("TRAM", 1006): _note(
         "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. Gdy wyjechał "
-        "w maju 2012, miał też Wi-Fi dla pasażerów. To nie jest "
+        "w maju 2012, miał też Wi-Fi dla pasażerów. W październiku 2025, w czasie XIX Konkursu "
+        "Chopinowskiego, jeździł jako bezpłatny „tramwaj chopinowski”, w którym młodzi pianiści grali Chopina "
+        "na żywo. To nie jest "
         "pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął "
         "numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny "
         "zamontowano w 1995, po prawej stronie podstawy pantografu.",
         "A tourist tram with a piano-shaped cabinet that can be played during the ride. When it was launched "
-        "in May 2012 it also had Wi-Fi for passengers. It isn't the "
+        "in May 2012 it also had Wi-Fi for passengers. In October 2025, during the 19th Chopin Competition, it "
+        "ran as the free “Chopin tram”, with young pianists playing Chopin live on board. It isn't the "
         "original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the "
         "number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one "
         "went on in 1995, just right of the pantograph's base.",
         # The breaker is tramwar's (his 1006", the second car of the number), linked as he asked. The Wi-Fi
-        # is the city's launch notice, quoted on Wawkom (p752098).
-        "Warszawikia, tramwar.pl, wawkom.waw.pl", "https://www.tramwar.pl/twws.html"),
+        # is the city's launch notice, quoted on Wawkom (p752098). The Chopin tram is ZTM's release of
+        # 13 Oct 2025 (ztm.waw.pl/informacje-prasowe/2025/10/13/chopinowski-tramwaj-zostaje-dluzej/),
+        # whose photo shows #1006.
+        "Warszawikia, tramwar.pl, wawkom.waw.pl, ZTM", "https://www.tramwar.pl/twws.html"),
+    # Super Express, 2 Oct 2026. Its "28 października" can only be 28 September (a Monday, and the day the
+    # city's list dropped them), so the note says autumn.
+    **{("BUS", _n): _note(
+        "Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 "
+        "(#1811, #1812, #1819, #1843, #1848) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego "
+        "Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę "
+        "hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może "
+        "służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.",
+        "In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other "
+        "Urbino 12s (#1811, #1812, #1819, #1843, #1848), a gift from MZA and the KMKM club to the local "
+        "Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including "
+        "materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during "
+        "power cuts it can be a place to warm up and get a hot meal.",
+        "Super Express",
+        "https://www.se.pl/warszawa/trzaskowski-oddaje-je-ukrainie-autobusy-pojada-do-drohobycza-aa-NRgc-ktYy-iuRY.html")
+       for _n in (1811, 1812, 1819, 1843, 1848)},
+    # Both phototrans vehicle pages say MPP-only since Jan 2022; #8847's newest photo (30 Dec 2025) shows MPP
+    # on its sign. What the line does: the city's 19115 page. #8831's link is its MPP photo (Dec 2023).
+    **{("BUS", _n): _note(
+        f"Od stycznia 2022 jeździ tylko na specjalnej linii MPP (Mobilny Punkt Poradnictwa), razem z #{_o}. "
+        "Codziennie od rana bezpłatnie wozi osoby w kryzysie bezdomności spod Dworca Wschodniego między "
+        "noclegowniami, jadłodajniami, łaźnią i punktami pomocy, a w środku dyżurują streetworkerzy.",
+        f"Since January 2022 it has run only on the special line MPP (Mobile Advice Point), together with "
+        f"#{_o}. Every morning it carries homeless people free of charge from Dworzec Wschodni between "
+        "shelters, soup kitchens, the bathhouse and help points, with street workers on board.",
+        "phototrans.eu, warszawa19115.pl", _url)
+       for _n, _o, _url in ((8831, 8847, "https://phototrans.eu/14,1238915,0,Solaris_Urbino_18_8831.html"),
+                            (8847, 8831, "https://phototrans.eu/15,195353,0.html"))},
     ("BUS", 8731): _note(
         "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał "
         "rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM.",
