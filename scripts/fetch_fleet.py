@@ -1925,7 +1925,8 @@ SPLIT = {
 # that day (issue #104). The depot of the other 17 is assumed from those 4. #1700 (WX 3400F on
 # phototrans) came up on the live feed on 2026-11-20, on line 204 (issue #126), and #1703
 # (WX 3403F), #1706 (WX 3406F) and #1710 between 24 and 26 November (issue #128), and #1708
-# (WX 3408F), #1709 and #1717 on 27 November (issue #131).
+# (WX 3408F), #1709 and #1717 on 27 November (issue #131). #1707 (WX 3407F) never reaches the feed
+# (its GPS has failed from the start) but ran on line 197 on 9 December (Wawkom), so it's in too.
 # ReloBus's new Otokar Vectio C mild hybrids (#9001-9054, 2026): not the 2018 diesel Vectio Cs
 # (#9061-9094), and the city gives them a type of their own (idMarki 5909, fewer seats). It listed
 # 15 on 2026-10-25, all at Estrady; phototrans has all 54 (checked #9001, #9012, #9026, #9050;
@@ -1947,8 +1948,7 @@ EXTRA_BUSES = [
       for n in (5803, 5804, 5805, 5806, 5807, 5808, 5811, 5814, 5815, 5816, 5817, 5819, 5821,
                 5822, 5823, 5827, 5828, 5829, 5830, 5831, 5833, 5835)],
     *[("Solaris", "Urbino 12E", n, "MZA", 2026, 'R-4 "Stalowa" (R-13)')
-      for n in (1700, 1701, 1702, 1703, 1704, 1705, 1706, 1708, 1709, 1710, 1711, 1712, 1713, 1714,
-                1715, 1716, 1717, 1718, 1719, 1720, 1721, 1722, 1723, 1724, 1725, 1726, 1727, 1728)],
+      for n in range(1700, 1729)],
     *[("Otokar", "Vectio C Mild Hybrid", n, "ReloBus", 2026, "Estrady RLB") for n in range(9001, 9055)],
     *[("MAN", "Lion's City 18 Hybrid", n, "ReloBus", 2026, "Estrady RLB") for n in range(9701, 9755)],
 ]

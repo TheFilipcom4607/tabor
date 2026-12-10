@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-130 notes on 824 vehicles.
+130 notes on 825 vehicles.
 
 ## Trams
 
@@ -688,7 +688,7 @@ Ma na dachu panele słoneczne, które pomagają zasilać oświetlenie, biletomat
 
 Source: [htp.org.pl](https://www.htp.org.pl/10-rocznica-dostaw-solarisow-urbino-12-1411-1430-do-mza-warszawa/)
 
-### #1700–1706, #1708–1728 Solaris Urbino 12 electric
+### #1700–1728 Solaris Urbino 12 electric
 
 Nowa generacja elektrycznego Urbino: napęd rozłożono po całym autobusie, więc z tyłu nie ma „wieży” silnikowej, a wszystkie baterie, ponad 500 kWh, leżą na dachu. Nie ma pantografu: ładuje się tylko z kabla. Zamiast lusterek ma kamery: kierowca patrzy na ekrany przy przednich słupkach.
 
