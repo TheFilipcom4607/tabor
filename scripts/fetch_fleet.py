@@ -444,6 +444,10 @@ def _note(pl, en, source=None, url=None):
 
 
 _HTP = "htp.org.pl"
+# Wawkom is spotters' and drivers' word (the user OK'd it as a source, 2026-12-10): each note says when,
+# and links the post itself.
+_WAWKOM = "wawkom.waw.pl"
+_WK = "https://wawkom.waw.pl/viewtopic.php?p="
 _WIKIA = "Warszawikia"
 _KMKM = "kmkm.waw.pl"
 _MZA = "mza.waw.pl"
@@ -454,6 +458,9 @@ _FIRST_U10 = _note(
     "Culture a week later and entered service on line 153 on 24 June. Their numbers had belonged to "
     "Stalowa depot's Ikarus 260s.",
     _HTP, "https://www.htp.org.pl/solaris-urbino-10-dla-mza-warszawa/")
+# Seats per type from the city's open-data list (its types table): the Tramicus's 63 against 42 for the next tram.
+_TRAMICUS_SEATS = ("Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+                   "With 63 seats it has by far the most of any Warsaw tram.")
 _LAST_SM18 = _note(
     "Jeden z dwóch ostatnich nowych Solbusów SM18, jakie wyjechały z fabryki w Solcu Kujawskim. "
     "Oba dotarły do Warszawy 11 kwietnia 2014.",
@@ -543,6 +550,158 @@ NOTES = {
         "The oldest car in the collection: from Warsaw's first series of 130 electric trams, ordered in "
         "1905 and built in the summer of 1906.",
         _KMKM, "https://kmkm.waw.pl/a-43/"),
+    ("TRAM", 838): _note(
+        "Jedyny zbudowany 4Nj, fabrycznie jednokierunkowa wersja 4N z 1957. Zaczynał na Mokotowie, w 1966 "
+        "pojechał do Szczecina jako #295 i przejechał tam ponad 2 mln km, a szczecińskie „eNki” przerabiano "
+        "na jednokierunkowe na jego wzór. Po powrocie do Warszawy wyremontowany w 1997.",
+        "The only 4Nj ever built: a 1957 factory one-way version of the 4N. It started out at Mokotów depot, "
+        "went to Szczecin as #295 in 1966 and covered over 2 million km there, and Szczecin rebuilt its own "
+        "N trams as one-way on its pattern. Back in Warsaw, it was restored in 1997.",
+        _KMKM, "https://kmkm.waw.pl/4nj-838/3/"),
+    ("TRAM", 1811): _note(
+        "Doczepa, która nigdy nie woziła pasażerów w Warszawie: od 1961 jeździła w Szczecinie jako #370. "
+        "Warszawscy miłośnicy tramwajów kupili ją za własne składki i wiosną 1997 sprowadzili do stolicy. "
+        "Zwykle jeździ za wagonem #838.",
+        "A trailer that never carried passengers in Warsaw service: from 1961 it ran in Szczecin as #370. "
+        "Warsaw's tram fans bought it with money they raised themselves and brought it over in spring 1997. "
+        "It usually runs behind #838.",
+        _KMKM, "https://kmkm.waw.pl/4nd-1811/3/"),
+    ("TRAM", 734): _note(
+        "Nigdy nie był warszawskim tramwajem liniowym: zaczynał w 1952 w Katowicach jako #972, potem był "
+        "tam wagonem nauki jazdy i gospodarczym. TW kupiły go w 1996, a w Warszawie pierwszych pasażerów "
+        "przewiózł wiosną 1998. Do 2018 nosił numer 674.",
+        "Never a Warsaw service tram: it started in Katowice in 1952 as #972, later serving there as a "
+        "driving-school car and a works car. TW bought it in 1996 and it first carried passengers in Warsaw "
+        "in spring 1998. Until 2018 it was numbered 674.",
+        _KMKM, "https://kmkm.waw.pl/n-734/3/"),
+    ("TRAM", 257): _note(
+        "Z pierwszej serii tramwajów zbudowanej w niepodległej Polsce (1925) i pierwszy warszawski typ z "
+        "pomostami przeszklonymi już w fabryce. We wrześniu 1939 stał w barykadzie na Wolskiej, a pod koniec "
+        "wojny Niemcy wywieźli go do Poznania.",
+        "From the first trams built in independent Poland (1925), and the first Warsaw type with end "
+        "platforms glazed at the factory. In September 1939 it was part of a barricade on Wolska street, and "
+        "late in the war the Germans took it to Poznań.",
+        _KMKM, "https://kmkm.waw.pl/c-257/2/"),
+    ("BUS", 6454): _note(
+        "Jeden z pięciu Ikarusów 405 kupionych w 1994 na linię Airport-City z lotniska do centrum. W środku "
+        "wciąż ma napisy dawno zamkniętej zajezdni Inflancka i naklejki ZTM o pierwszych kartach miejskich.",
+        "One of five Ikarus 405 midibuses bought in 1994 for the Airport-City line from the airport to the "
+        "centre. Inside it still has lettering from the long-closed Inflancka depot and ZTM stickers about "
+        "the first city cards.",
+        _KMKM, "https://kmkm.waw.pl/ikarus-405-6454/3/"),
+    ("BUS", 395): _note(
+        "Zbudowany w 1950 dla armii belgijskiej. Klub kupił wrak w Belgii i przywiózł go na lawecie 27 lipca "
+        "2007, równo 60 lat i 5 dni po tym, jak pierwsze Chaussony wyjechały na ulice Warszawy.",
+        "Built in 1950 for the Belgian army. The club bought the wreck in Belgium and it arrived on a "
+        "flatbed on 27 July 2007, exactly 60 years and 5 days after the first Chaussons took to Warsaw's "
+        "streets.",
+        _KMKM, "https://kmkm.waw.pl/chausson-ah-48-395/3/"),
+    ("TRAM", 607): _note(
+        "Jeden z pierwszych warszawskich wagonów N (1949). W 1967 pojechał do Szczecina jako #117, potem był "
+        "tam wagonem nauki jazdy, a krakowskie MPK odkupiło go i odnowiło w swoich kremowo-niebieskich "
+        "barwach jako #107. W 2001 wrócił do Warszawy, gdzie przez pomyłkę dostał barwy liniowe z lat "
+        "1993–2010; oryginalne kremowo-czerwone odzyskał w 2018.",
+        "One of Warsaw's first N cars (1949). In 1967 it went to Szczecin as #117 and later became a "
+        "driving-school car there; then Kraków's MPK bought it and restored it in Kraków's cream and blue as "
+        "#107. Back in Warsaw from 2001, it was painted in the 1993–2010 service livery by mistake, and got "
+        "its original cream and red back in 2018.",
+        _KMKM, "https://kmkm.waw.pl/n-607/3/"),
+    ("TRAM", 873): _note(
+        "W Warszawie spędził tylko pierwsze cztery lata, a od 1965 jeździł w Szczecinie jako #291. W 1986 "
+        "wrócił jako wagon spawalniczy S-15 i jeszcze raz, właśnie jako S-15, przewiózł pasażerów: 29 września "
+        "1996 na linii T. Po remoncie, od 2016, znów jest dwukierunkowy i nosi numer 873.",
+        "It spent only its first four years in Warsaw; from 1965 it ran in Szczecin as #291. In 1986 it came "
+        "back as welding car S-15, and as S-15 it carried passengers once more, on line T on 29 September "
+        "1996. Restored in 2016, it's two-way again and back to number 873.",
+        _KMKM, "https://kmkm.waw.pl/4n-873/3/"),
+    ("TRAM", 1620): _note(
+        "Doczepa z Sanoka (1951). Po Warszawie, gdzie jeździła do 1968, przez 27 lat woziła pasażerów w "
+        "Szczecinie jako #382, a w 1996 wróciła razem z wagonem #838. Dziś zwykle jeździ za „berlinką” #403.",
+        "A trailer built in Sanok (1951). After Warsaw, where it ran until 1968, it spent 27 years carrying "
+        "passengers in Szczecin as #382, and came back in 1996 together with #838. Today it usually runs "
+        "behind the \"Berlinka\" #403.",
+        _KMKM, "https://kmkm.waw.pl/nd-1620/3/"),
+    ("BUS", 6954): _note(
+        "Jedyny zachowany z kilkudziesięciu warszawskich Ikarusów 280 z mocnym, turbodoładowanym silnikiem "
+        "MAN-a. Od ryku tego silnika wziął się przydomek „Bizon”, a przez jego rozmiar drugie drzwi "
+        "przesunięto do przodu, więc łatwo go rozpoznać. W styczniu 2026 zajezdnia Stalowa skończyła jego "
+        "odnowę.",
+        "The only survivor of the few dozen Warsaw Ikarus 280s with a powerful turbocharged MAN engine. The "
+        "engine's roar gave them the nickname \"Bizon\" (bison), and its size pushed the second door forward, "
+        "so it's easy to tell apart. Stalowa depot finished restoring it in January 2026.",
+        _MZA, "https://www.mza.waw.pl/bizon-odzyskal-moc/"),
+    ("BUS", 6962): _note(
+        "Jeden z trzech pierwszych Solarisów Urbino 15 w Warszawie: przyjechały na Redutową w grudniu 1999. "
+        "Pierwsze miały żółtą obudowę silnika z tyłu, niedzieloną przednią szybę i inny układ siedzeń, a "
+        "przyszły w miejsce Neoplanów, których fabryka pod Poznaniem przestała już budować.",
+        "One of Warsaw's first three Solaris Urbino 15s, which reached Redutowa depot in December 1999. The "
+        "first ones had a yellow engine cover at the back, a one-piece windscreen and a different seat "
+        "layout, and they came in place of Neoplans, which the factory near Poznań had stopped building.",
+        _WIKIA, "https://warszawa.fandom.com/wiki/Solaris_Urbino_15"),
+    ("BUS", 160): _note(
+        "Jeden z ostatnich miejskich Sanów H-100B (1973), jeździł w kaliskim MPK. W 2005 klubowicz, który na "
+        "co dzień prowadzi karetkę, znalazł go we wsi pod Błaszkami, gdzie służył za komórkę. Klub kupił wrak "
+        "i go odbudował.",
+        "One of the last city San H-100Bs (1973); it ran for Kalisz's MPK. In 2005 a club member who drives "
+        "an ambulance for a living found it in a village near Błaszki, serving as a shed. The club bought the "
+        "wreck and rebuilt it.",
+        _KMKM, "https://kmkm.waw.pl/san-h100b-160/3/"),
+    ("BUS", 95): _note(
+        "Nadwozie Jelcza na węgierskim podwoziu Csepel: na mocy umowy z 1983 Węgrzy dostarczali podwozia z "
+        "napędem, a Polska płaciła m.in. Fiatami 126p i ciężarówkami Star.",
+        "A Jelcz body on a Hungarian Csepel chassis: under a 1983 deal Hungary supplied the chassis and "
+        "drivetrains, and Poland paid partly in Fiat 126ps and Star trucks.",
+        _KMKM, "https://kmkm.waw.pl/jelcz-m11-95/2/"),
+    ("BUS", 3434): _note(
+        "Jedyny z MAN-ów #34xx, który od lat ma nowszy komputer R&G SRG-6000P i elektroniczną tablicę z numerem "
+        "brygady; później dostał też komplet białych wyświetlaczy (Wawkom, lipiec 2026).",
+        "The only one of the MAN #34xx to have had R&G's newer SRG-6000P computer for years, with an "
+        "electronic duty-number sign; later it got a full set of white displays too (Wawkom, July 2026).",
+        _WAWKOM, _WK + "1177495#p1177495"),
+    **{("BUS", _n): _note(
+        "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na "
+        "solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+        "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses "
+        "can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+        _WAWKOM, _WK + "1080980#p1080980") for _n in range(1990, 2000)},
+    ("BUS", 1007): _note(
+        "W październiku 2012 stał na Kleszczowej, żeby tamtejsi mechanicy mogli się na nim uczyć przed "
+        "przyjazdem nowych Urbino 10, podobnych w obsłudze.",
+        "In October 2012 it stood at Kleszczowa depot so the mechanics there could train on it before the "
+        "new Urbino 10s, much the same to maintain, arrived.",
+        _WAWKOM, _WK + "796124#p796124"),
+    ("BUS", 8350): _note(
+        "W kwietniu 2012 MZA testowało w nim Wi-Fi dla pasażerów: router wisiał nad przednią szybą. "
+        "Był to tylko test; latem dziesięć innych Urbino 18 próbowało Wi-Fi od Orange, do listopada.",
+        "In April 2012 MZA tried out passenger Wi-Fi in this bus, with a router above the windscreen. "
+        "It was only a test; that summer ten other Urbino 18s tried Wi-Fi from Orange, until November.",
+        _WAWKOM, _WK + "746803#p746803"),
+    ("BUS", 8309): _note(
+        "Jeden z dziesięciu Urbino 18 z 2010 roku, w których latem 2012 na próbę działało Wi-Fi od Orange "
+        "(z naklejką przy drzwiach). Próba skończyła się 10 listopada 2012.",
+        "One of ten 2010 Urbino 18s that tried out Wi-Fi from Orange in summer 2012, with a sticker by the "
+        "door. The trial ended on 10 November 2012.",
+        _WAWKOM, _WK + "762176#p762176"),
+    **{("TRAM", _n): _note(
+        "W sierpniu 2011 wyjechał po modernizacji z klimatyzacją dla pasażerów, na roczną próbę. Duże okna "
+        "przesuwne nie miały blokady, więc chłodziła słabo, i TW zrezygnowały z klimatyzowania stopiątek "
+        "(Wawkom, 2011–15).",
+        "In August 2011 this set came out of its overhaul with air-con for passengers, on a year's trial. Its "
+        "big sliding windows couldn't be locked shut, so it cooled poorly, and TW dropped the idea of "
+        "air-conditioned 105s (Wawkom, 2011–15).",
+        _WAWKOM, _WK + "671842#p671842") for _n in (1427, 1428)},
+    ("TRAM", 3131): _note(
+        "W październiku 2019 wyjechał po remoncie NG z lusterkiem składanym elektrycznie, wtedy nowością w "
+        "Swingach.",
+        "In October 2019 it came out of its NG overhaul with a mirror that folds electrically, then new on "
+        "Swings.",
+        _WAWKOM, _WK + "1078934#p1078934"),
+    ("TRAM", 3118): _note(
+        "Jeden z czterech pierwszych Swingów, które przyszły z czarnym daszkiem nad kabiną (następne miały "
+        "czerwony). Stracił go w remoncie NG w lipcu 2025, więc czarne zostały tylko #3117 i #3119.",
+        "One of the first four Swings, which came with a black roof above the cab (later ones had red). It "
+        "lost it in its NG overhaul in July 2025, leaving #3117 and #3119 as the black ones.",
+        _WAWKOM, _WK + "1165428#p1165428"),
     ("TRAM", 1006): _note(
         "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. To nie jest "
         "pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął "
@@ -677,16 +836,22 @@ for _kind, _numbers, _batch_note in (
         "Warszawikia, tramwar.pl", "https://www.tramwar.pl/tw120naduo.html")),
     ("TRAM", range(3101, 3116), _note(
         "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. "
-        "Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
+        "Pierwszy kurs z pasażerami: 20 sierpnia 2007. " + _TRAMICUS_SEATS[0],
         "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. "
-        "First run with passengers: 20 August 2007.",
-        _WIKIA, "https://warszawa.fandom.com/wiki/PESA_120N")),
+        "First run with passengers: 20 August 2007. " + _TRAMICUS_SEATS[1],
+        "Warszawikia, dane.um.warszawa.pl", "https://warszawa.fandom.com/wiki/PESA_120N")),
+    # #2004, #2029 and #2035 aren't in the book.
 ):
     for _n in _numbers:
         # A vehicle's own note wins over its batch's (#1971, the icon's bus).
         if (_kind, _n) not in NOTES:
             NOTES[(_kind, _n)] = _batch_note
             BATCH_NOTED.add((_kind, _n))
+# Vehicles whose note already says all czynaczas.pl's remark does, or says it better: the app leaves
+# his remark out there (the user, 2026-12-10). Emitted as the note's "coversRemark", which older builds
+# ignore. Check his remark (scripts/czynaczas.py's English file) before adding one.
+COVERS_REMARK = {("TRAM", 3001), ("TRAM", 3002), ("BUS", 701), ("TRAM", 1388), ("TRAM", 2072),
+                 ("TRAM", 3116), ("TRAM", 3117), ("TRAM", 3119)}
 # A delivery still arriving, by model id and year, so each vehicle gets the note once the city lists it
 # (its numbers aren't known ahead).
 YEAR_NOTES = {
@@ -790,12 +955,15 @@ NOTES |= {
         "In September 2014 it stood at the InnoTrans fair in Berlin as Warsaw's Jazz Duo.",
         _TRANSPHOTO, "https://transphoto.org/articles/4514/"),
     ("TRAM", 3002): _note(
-        "Jedyny zbudowany 116N. Jesienią 2005 dostał akumulatory i na linii 12 przejeżdżał całe odcinki, np. "
-        "od placu Starynkiewicza do alei Zielenieckiej, ze złożonym pantografem: tak sprawdzano tramwaj bez "
-        "sieci na Trakt Królewski.",
-        "The only 116N ever built. In autumn 2005 it got batteries and on line 12 ran whole stretches, such "
-        "as pl. Starynkiewicza to al. Zieleniecka, with its pantograph down, a test for wire-free trams on "
-        "the Royal Route.",
+        "Zbudowany w 1998 jako jedyny 116N. W 2005, gdy dyskutowano o powrocie tramwajów na Trakt "
+        "Królewski, a konserwator nie zgadzał się tam na sieć, dostał akumulatory. Jeździł na nich na linii 12 "
+        "całe odcinki, np. od placu Starynkiewicza do alei Zielenieckiej, ze złożonym pantografem. W 2015 zapaliła się aparatura na jego dachu; wrócił po dwóch "
+        "latach z nowymi silnikami i od 2017 jest typu 116Na/3.",
+        "Built in 1998 as the only 116N. In 2005, while Warsaw debated bringing trams back to the Royal "
+        "Route and the heritage conservator wouldn't allow overhead wires there, it got batteries. On them it "
+        "ran whole stretches of line 12, such as pl. Starynkiewicza to al. Zieleniecka, with its pantograph "
+        "down. In 2015 the equipment on its roof caught fire; it came back two years later with "
+        "new motors, and since 2017 it has been a 116Na/3.",
         _HTP, "https://www.htp.org.pl/konstal-116n-3002-z-tramwajow-warszawskich/"),
     ("TRAM", 3001): _note(
         "Jedyny zbudowany Konstal 112N, prototyp z 1995 roku i jeden z dwóch pierwszych polskich tramwajów z "
@@ -867,6 +1035,32 @@ _FIRST_123N = _note(
     "line 24. No sanders and rigid bogies (both changed in April), and on top of that one car was lit "
     "cold and bluish, the other warm and yellowish.",
     _TRAMWAR, _TW + "tw123n.html")
+_FOUR_DOOR_N2K = _note(
+    "Zbudowany w 1993 jako 105Nb i w latach 2005–06 przebudowany na 105N2k. Jako jedyne 105N2k ten wagon i "
+    "jego para zachowały oryginalne pudło z czterema drzwiami; pozostałe mają trzy.",
+    "Built in 1993 as a 105Nb and rebuilt as a 105N2k in 2005–06. This car and its partner were the only "
+    "105N2ks to keep the original four-door body; the rest have three doors.",
+    _TRAMWAR, _TW + "twmod.html")
+_FIRST_NG3 = _note(
+    "Pierwszy skład 105Na po remoncie NG III (skończonym w lipcu 2011), z którego wyjeżdżały już w nowych, "
+    "żółto-czarno-czerwonych barwach.",
+    "The first 105Na set through the NG III overhaul, finished in July 2011, which sent the cars out in the "
+    "new yellow, black and red colours.",
+    _TRAMWAR, _TW + "tw105na.html")
+_FIRST_123N_NG = _note(
+    "Pierwszy skład 123N po remoncie NG I z lat 2014–15, po którym wagony wyjeżdżały w żółto-czarno-czerwonych "
+    "barwach.",
+    "The first 123N set through the NG I overhaul of 2014–15, after which the cars came out in yellow, "
+    "black and red.",
+    _TRAMWAR, _TW + "tw123n.html")
+_SECOND_123N = _note(
+    "Druga para 123N, poprawiona po pierwszej: nowe wózki, piasecznice i dodatkowa szyba w ściance kabiny, "
+    "żeby motorniczy lepiej widział pierwsze drzwi. Oświetlenie wnętrza znów miała różne w obu wagonach, "
+    "tylko odwrotnie niż pierwsza para: ciepłe w pierwszym, niebieskawe w drugim.",
+    "The second 123N pair, improved on the first: new bogies, sanders, and an extra pane in the cab "
+    "partition so the driver could see the first door better. Its two cars were lit differently again, "
+    "just the other way round from the first pair: warm in the first car, bluish in the second.",
+    _TRAMWAR, _TW + "tw123n.html")
 NOTES |= {
     ("TRAM", 3017): _note(
         "Pierwszy niskopodłogowy tramwaj w Warszawie z piasecznicami. Dostał je jesienią 2004, po serii "
@@ -901,10 +1095,12 @@ NOTES |= {
         _TRAMWAR, _TW + "tw116na1.html"),
     ("TRAM", 3103): _note(
         "Latem 2009 przymierzał nowe barwy: 27 lipca wrócił z lakierni z żółtymi burtami i czołami, "
-        "czerwonym dachem i ciemnoszarymi drzwiami. Ostatecznie wszystkie 120N dostały barwy czerwono-żółte.",
+        "czerwonym dachem i ciemnoszarymi drzwiami. Ostatecznie wszystkie 120N dostały barwy czerwono-żółte. "
+        + _TRAMICUS_SEATS[0],
         "In summer 2009 it tried on new colours: on 27 July it came back from the paint shop with yellow "
-        "sides and ends, a red roof and dark grey doors. In the end every 120N went red and yellow.",
-        _TRAMWAR, _TW + "tw120n.html"),
+        "sides and ends, a red roof and dark grey doors. In the end every 120N went red and yellow. "
+        + _TRAMICUS_SEATS[1],
+        "tramwar.pl, dane.um.warszawa.pl", _TW + "tw120n.html"),
     ("TRAM", 3501): _note(
         "Pierwszy raz Swing Duo pojechał w obu kierunkach w nocy z 19 na 20 grudnia 2012: o 1:45 ten wagon "
         "wjechał na nową trasę na Tarchomin, żeby sprawdzić zwrotnice, i w niecałe pięć minut dotarł do "
@@ -936,6 +1132,36 @@ NOTES |= {
         _TRAMWAR, _TW + "tw-piasecznice.html"),
     ("TRAM", 2136): _FIRST_123N,
     ("TRAM", 2137): _FIRST_123N,
+    ("TRAM", 2138): _SECOND_123N,
+    ("TRAM", 2139): _SECOND_123N,
+    ("TRAM", 2164): _note(
+        "Pierwszy 123N, który wyjechał sam, bez pary: w marcu 2012 zabrakło sprawnych pojedynczych wagonów. "
+        "Kabinę ma każdy wagon 123N, więc każdy może jeździć solo. Razem z #2165 była to ostatnia para "
+        "dostarczona do Warszawy, pod koniec października 2007.",
+        "The first 123N to run on its own, without its pair: in March 2012 TW ran short of working single "
+        "cars. Every 123N car has a cab, so any of them can run solo. With #2165 it was the last pair "
+        "delivered to Warsaw, at the end of October 2007.",
+        _TRAMWAR, _TW + "tw123n.html"),
+    ("TRAM", 1391): _note(
+        "W 1996 rozbity w wypadku, a jego pudło poszło na złom. W 1998 zajezdnia Mokotów złożyła go od nowa: "
+        "w nowe pudło 105Na z 1997 włożono aparaturę rozbitego wagonu, więc jeździł jako 105Nb/e w skorupie "
+        "105Na, do tego z oknami przesuwnymi, których reszta nie miała.",
+        "Wrecked in a 1996 crash, and its body scrapped. In 1998 Mokotów depot built it again: a new 1997 "
+        "105Na body with the wrecked car's equipment inside, so it ran as a 105Nb/e in a 105Na shell, and with "
+        "sliding windows the others didn't have.",
+        _TRAMWAR, _TW + "tw105nbe.html"),
+    ("TRAM", 1386): _FOUR_DOOR_N2K,
+    ("TRAM", 1390): _FOUR_DOOR_N2K,
+    ("TRAM", 1300): _FIRST_NG3,
+    ("TRAM", 1299): _FIRST_NG3,
+    ("TRAM", 2156): _FIRST_123N_NG,
+    ("TRAM", 2157): _FIRST_123N_NG,
+    ("TRAM", 1405): _note(
+        "Po remoncie NG III przygotowano go do jazdy solo, ale nigdy tak nie wyjechał. Dlatego, choć jest "
+        "drugim wagonem składu 1406+1405, od 2010 ma własne piasecznice.",
+        "After its NG III overhaul it was made ready to run on its own, but it never did. That's why, though "
+        "it's the second car of set 1406+1405, it has had sanders of its own since 2010.",
+        _TRAMWAR, _TW + "tw-piasecznice.html"),
     # The seats are gone today (his answer). The seats themselves: twsiedz105.html.
     ("TRAM", 1381): _note(
         "Urodził się jako 105Nb. Gdy wiosną 2004 przebudowano go na 105Na, dostał nowy pulpit, aparaturę i "
@@ -980,6 +1206,13 @@ _HALF_PANTO = ("Od #1435 wagony 105Nf przychodziły z fabryki z połówkowymi pa
                "elektrycznie.",
                "From #1435 on, the 105Nf cars came from the factory with half-pantographs that lower "
                "electrically.")
+# The last 105Nf: its own note, so the batch loop below leaves it be.
+NOTES[("TRAM", 1456)] = _note(
+    _HALF_PANTO[0] + " Ten, ostatni zbudowany 105Nf, jako jedyny wyjechał z fabryki z żółtymi "
+    "poręczami; reszta miała czarne (dziś po remontach wszystkie są żółte).",
+    _HALF_PANTO[1] + " This one, the last 105Nf built, was the only one to leave the factory with "
+    "yellow handrails; the rest had black (since the overhauls, they're all yellow).",
+    _TRAMWAR, _TW + "tw105nf.html")
 # The 2026 Solarises have cameras for mirrors: MZA's 2023-25 tender specs require them, and photos of
 # #1725, #5803, #5812 and #5838 show them. No web page names them.
 _NEW_URBINO = ("Nowa generacja elektrycznego Urbino: napęd rozłożono po całym autobusie, więc z tyłu nie ma "
@@ -1949,7 +2182,8 @@ def build(vehicles, city=None):
                     if c.get("colour") in CITY_PAINTS and (CITY_PAINTS[c["colour"]] != "oldYellowRed" or old_paint_ok)}
         liveries |= {v["number"]: LIVERIES[(kind, int(v["number"]))] for v in vs if (kind, int(v["number"])) in LIVERIES}
         liveries = {n: l for n, l in liveries.items() if l}
-        notes = {v["number"]: NOTES[(kind, int(v["number"]))] for v in vs
+        notes = {v["number"]: NOTES[(kind, int(v["number"]))]
+                 | ({"coversRemark": True} if (kind, int(v["number"])) in COVERS_REMARK else {}) for v in vs
                  if str(v["number"]).isdigit() and (kind, int(v["number"])) in NOTES
                  and not ((vintage or works) and (kind, int(v["number"])) in BATCH_NOTED)}
         notes |= {v["number"]: YEAR_NOTES[(model_id, v["year"])] for v in vs

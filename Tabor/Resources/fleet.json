@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-09), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-09), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-09 12:38 UTC",
+ "fetched": "2026-12-10 18:20 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -666,6 +666,18 @@
      "source": "infosecurity24.pl",
      "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
     },
+    "8309": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku, w których latem 2012 na próbę działało Wi-Fi od Orange (z naklejką przy drzwiach). Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s that tried out Wi-Fi from Orange in summer 2012, with a sticker by the door. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=762176#p762176"
+    },
+    "8350": {
+     "pl": "W kwietniu 2012 MZA testowało w nim Wi-Fi dla pasażerów: router wisiał nad przednią szybą. Był to tylko test; latem dziesięć innych Urbino 18 próbowało Wi-Fi od Orange, do listopada.",
+     "en": "In April 2012 MZA tried out passenger Wi-Fi in this bus, with a router above the windscreen. It was only a test; that summer ten other Urbino 18s tried Wi-Fi from Orange, until November.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=746803#p746803"
+    },
     "8880": {
      "pl": "W 2020 dostał na próbę nowe białe wyświetlacze i ekrany LCD. W marcu 2025 wróciły stare.",
      "en": "In 2020 it was fitted with new white displays and LCD screens as a trial. The old ones came back in March 2025.",
@@ -1298,7 +1310,15 @@
       7250, 7251, 7252, 7253, 7254, 7255, 7256, 7257, 7258, 7259
      ]
     }
-   ]
+   ],
+   "notes": {
+    "3434": {
+     "pl": "Jedyny z MAN-ów #34xx, który od lat ma nowszy komputer R&G SRG-6000P i elektroniczną tablicę z numerem brygady; później dostał też komplet białych wyświetlaczy (Wawkom, lipiec 2026).",
+     "en": "The only one of the MAN #34xx to have had R&G's newer SRG-6000P computer for years, with an electronic duty-number sign; later it got a full set of white displays too (Wawkom, July 2026).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1177495#p1177495"
+    }
+   }
   },
   {
    "id": "bus-solaris-urbino-12",
@@ -4212,6 +4232,12 @@
      "en": "One of MZA's first three Urbino 10s. They arrived on 9 June 2010, were shown off outside the Palace of Culture a week later and entered service on line 153 on 24 June. Their numbers had belonged to Stalowa depot's Ikarus 260s.",
      "source": "htp.org.pl",
      "url": "https://www.htp.org.pl/solaris-urbino-10-dla-mza-warszawa/"
+    },
+    "1007": {
+     "pl": "W październiku 2012 stał na Kleszczowej, żeby tamtejsi mechanicy mogli się na nim uczyć przed przyjazdem nowych Urbino 10, podobnych w obsłudze.",
+     "en": "In October 2012 it stood at Kleszczowa depot so the mechanics there could train on it before the new Urbino 10s, much the same to maintain, arrived.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=796124#p796124"
     }
    }
   },
@@ -4782,7 +4808,69 @@
      },
      "numbers": [762, 763]
     }
-   ]
+   ],
+   "notes": {
+    "1990": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1991": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1992": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1993": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1994": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1995": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1996": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1997": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1998": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    },
+    "1999": {
+     "pl": "Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).",
+     "en": "Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980"
+    }
+   }
   },
   {
    "id": "bus-ikarus-280",
@@ -4882,6 +4970,12 @@
      "en": "On 29 November 2013, on line 705, it made the last full Ikarus run in Warsaw, then drove into Stalowa depot, where it had been assembled 16 years earlier.",
      "source": "htp.org.pl",
      "url": "https://www.htp.org.pl/ikarus-280-70e-5715-z-kmkm-warszawa/"
+    },
+    "6954": {
+     "pl": "Jedyny zachowany z kilkudziesięciu warszawskich Ikarusów 280 z mocnym, turbodoładowanym silnikiem MAN-a. Od ryku tego silnika wziął się przydomek „Bizon”, a przez jego rozmiar drugie drzwi przesunięto do przodu, więc łatwo go rozpoznać. W styczniu 2026 zajezdnia Stalowa skończyła jego odnowę.",
+     "en": "The only survivor of the few dozen Warsaw Ikarus 280s with a powerful turbocharged MAN engine. The engine's roar gave them the nickname \"Bizon\" (bison), and its size pushed the second door forward, so it's easy to tell apart. Stalowa depot finished restoring it in January 2026.",
+     "source": "mza.waw.pl",
+     "url": "https://www.mza.waw.pl/bizon-odzyskal-moc/"
     }
    }
   },
@@ -5136,53 +5230,6 @@
    }
   },
   {
-   "id": "bus-solaris-urbino-18h",
-   "name": "Solaris Urbino 18 hybrid",
-   "make": "Solaris",
-   "code": "Solaris Urbino 18H",
-   "kind": "BUS",
-   "operators": ["MZA"],
-   "fleet": 3,
-   "firstYear": 2011,
-   "lastYear": 2011,
-   "batches": [
-    {
-     "year": 2011,
-     "depotCode": "R-3",
-     "depotName": "Ostrobramska",
-     "operator": "MZA",
-     "numbers": [8396, 8397, 8399]
-    }
-   ],
-   "vintage": false,
-   "onTest": false,
-   "specs": {
-    "length": 18000,
-    "drive": "hybrid",
-    "seats": 44,
-    "places": 145,
-    "airCon": true,
-    "floor": "LF"
-   },
-   "liveries": {
-    "8396": "greyRed",
-    "8397": "greyRed",
-    "8399": "greyRed"
-   },
-   "generations": {
-    "3": [8396, 8397, 8398, 8399]
-   },
-   "retiredBatches": [
-    {
-     "year": 2011,
-     "depotCode": "R-3",
-     "depotName": "Ostrobramska",
-     "operator": "MZA",
-     "numbers": [8398]
-    }
-   ]
-  },
-  {
    "id": "bus-jelcz-043",
    "name": "Jelcz 043",
    "make": "Jelcz",
@@ -5291,6 +5338,12 @@
     ]
    },
    "notes": {
+    "6962": {
+     "pl": "Jeden z trzech pierwszych Solarisów Urbino 15 w Warszawie: przyjechały na Redutową w grudniu 1999. Pierwsze miały żółtą obudowę silnika z tyłu, niedzieloną przednią szybę i inny układ siedzeń, a przyszły w miejsce Neoplanów, których fabryka pod Poznaniem przestała już budować.",
+     "en": "One of Warsaw's first three Solaris Urbino 15s, which reached Redutowa depot in December 1999. The first ones had a yellow engine cover at the back, a one-piece windscreen and a different seat layout, and they came in place of Neoplans, which the factory near Poznań had stopped building.",
+     "source": "Warszawikia",
+     "url": "https://warszawa.fandom.com/wiki/Solaris_Urbino_15"
+    },
     "8731": {
      "pl": "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM.",
      "en": "It arrived in 2001 as #8102 and became #8731 around 2005. After it was withdrawn in 2019 it stood for two years, stripped of its equipment and waiting for the scrapyard. KMKM got it in May 2021.",
@@ -5349,7 +5402,15 @@
     }
    ],
    "vintage": true,
-   "onTest": false
+   "onTest": false,
+   "notes": {
+    "395": {
+     "pl": "Zbudowany w 1950 dla armii belgijskiej. Klub kupił wrak w Belgii i przywiózł go na lawecie 27 lipca 2007, równo 60 lat i 5 dni po tym, jak pierwsze Chaussony wyjechały na ulice Warszawy.",
+     "en": "Built in 1950 for the Belgian army. The club bought the wreck in Belgium and it arrived on a flatbed on 27 July 2007, exactly 60 years and 5 days after the first Chaussons took to Warsaw's streets.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/chausson-ah-48-395/3/"
+    }
+   }
   },
   {
    "id": "bus-ikarus-405",
@@ -5371,7 +5432,15 @@
     }
    ],
    "vintage": true,
-   "onTest": false
+   "onTest": false,
+   "notes": {
+    "6454": {
+     "pl": "Jeden z pięciu Ikarusów 405 kupionych w 1994 na linię Airport-City z lotniska do centrum. W środku wciąż ma napisy dawno zamkniętej zajezdni Inflancka i naklejki ZTM o pierwszych kartach miejskich.",
+     "en": "One of five Ikarus 405 midibuses bought in 1994 for the Airport-City line from the airport to the centre. Inside it still has lettering from the long-closed Inflancka depot and ZTM stickers about the first city cards.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/ikarus-405-6454/3/"
+    }
+   }
   },
   {
    "id": "bus-ikarus-411",
@@ -5588,7 +5657,15 @@
     }
    ],
    "vintage": true,
-   "onTest": false
+   "onTest": false,
+   "notes": {
+    "95": {
+     "pl": "Nadwozie Jelcza na węgierskim podwoziu Csepel: na mocy umowy z 1983 Węgrzy dostarczali podwozia z napędem, a Polska płaciła m.in. Fiatami 126p i ciężarówkami Star.",
+     "en": "A Jelcz body on a Hungarian Csepel chassis: under a 1983 deal Hungary supplied the chassis and drivetrains, and Poland paid partly in Fiat 126ps and Star trucks.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/jelcz-m11-95/2/"
+    }
+   }
   },
   {
    "id": "bus-jelcz-m121i-4",
@@ -5794,7 +5871,15 @@
     }
    ],
    "vintage": true,
-   "onTest": false
+   "onTest": false,
+   "notes": {
+    "160": {
+     "pl": "Jeden z ostatnich miejskich Sanów H-100B (1973), jeździł w kaliskim MPK. W 2005 klubowicz, który na co dzień prowadzi karetkę, znalazł go we wsi pod Błaszkami, gdzie służył za komórkę. Klub kupił wrak i go odbudował.",
+     "en": "One of the last city San H-100Bs (1973); it ran for Kalisz's MPK. In 2005 a club member who drives an ambulance for a living found it in a village near Błaszki, serving as a shed. The club bought the wreck and rebuilt it.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/san-h100b-160/3/"
+    }
+   }
   },
   {
    "id": "bus-solaris-urbino-10-5-electric",
@@ -5944,7 +6029,8 @@
      "pl": "Do końca 2024 jeździł w Mobilisie jako #9230: ostatnią służbę zrobił 31 grudnia 2024. Od 2025 wozi pasażerów w Łomiankach.",
      "en": "Until the end of 2024 it ran for Mobilis as #9230, working its last duty on 31 December 2024. Since 2025 it has carried passengers in Łomianki.",
      "source": "phototrans.eu",
-     "url": "https://phototrans.eu/15,580036,0.html"
+     "url": "https://phototrans.eu/15,580036,0.html",
+     "coversRemark": true
     }
    }
   },
@@ -6218,19 +6304,34 @@
      "pl": "Pierwszy Swing w Warszawie: przyjechał w czerwcu 2010.",
      "en": "Warsaw's first Swing: it arrived in June 2010.",
      "source": "Warszawikia",
-     "url": "https://warszawa.fandom.com/wiki/PESA_120Na"
+     "url": "https://warszawa.fandom.com/wiki/PESA_120Na",
+     "coversRemark": true
     },
     "3117": {
      "pl": "Jeden z dwóch Swingów, które w 2026 wciąż mają czarne czoło, tak jak część pierwszych wagonów z 2010. Pozostałe dostały już czerwone.",
      "en": "One of the two Swings still black-fronted in 2026, like some of the first cars of 2010. The others have since gone red.",
      "source": "transphoto.org",
-     "url": "https://transphoto.org/vehicle/137769/"
+     "url": "https://transphoto.org/vehicle/137769/",
+     "coversRemark": true
+    },
+    "3118": {
+     "pl": "Jeden z czterech pierwszych Swingów, które przyszły z czarnym daszkiem nad kabiną (następne miały czerwony). Stracił go w remoncie NG w lipcu 2025, więc czarne zostały tylko #3117 i #3119.",
+     "en": "One of the first four Swings, which came with a black roof above the cab (later ones had red). It lost it in its NG overhaul in July 2025, leaving #3117 and #3119 as the black ones.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1165428#p1165428"
     },
     "3119": {
      "pl": "Jeden z dwóch Swingów, które w 2026 wciąż mają czarne czoło, tak jak część pierwszych wagonów z 2010. Pozostałe dostały już czerwone.",
      "en": "One of the two Swings still black-fronted in 2026, like some of the first cars of 2010. The others have since gone red.",
      "source": "transphoto.org",
-     "url": "https://transphoto.org/vehicle/139927/"
+     "url": "https://transphoto.org/vehicle/139927/",
+     "coversRemark": true
+    },
+    "3131": {
+     "pl": "W październiku 2019 wyjechał po remoncie NG z lusterkiem składanym elektrycznie, wtedy nowością w Swingach.",
+     "en": "In October 2019 it came out of its NG overhaul with a mirror that folds electrically, then new on Swings.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1078934#p1078934"
     },
     "3148": {
      "pl": "Świąteczny tramwaj zimy 2025/26.",
@@ -6907,6 +7008,18 @@
     "1389": "lastRedYellow"
    },
    "notes": {
+    "1299": {
+     "pl": "Pierwszy skład 105Na po remoncie NG III (skończonym w lipcu 2011), z którego wyjeżdżały już w nowych, żółto-czarno-czerwonych barwach.",
+     "en": "The first 105Na set through the NG III overhaul, finished in July 2011, which sent the cars out in the new yellow, black and red colours.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw105na.html"
+    },
+    "1300": {
+     "pl": "Pierwszy skład 105Na po remoncie NG III (skończonym w lipcu 2011), z którego wyjeżdżały już w nowych, żółto-czarno-czerwonych barwach.",
+     "en": "The first 105Na set through the NG III overhaul, finished in July 2011, which sent the cars out in the new yellow, black and red colours.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw105na.html"
+    },
     "1381": {
      "pl": "Urodził się jako 105Nb. Gdy wiosną 2004 przebudowano go na 105Na, dostał nowy pulpit, aparaturę i napędy drzwi (pasażerowie przestali sami otwierać drzwi), ale siedzenia zostawiono mu wtedy stare, z 105Nb (dziś już ich nie ma).",
      "en": "It was born a 105Nb. When it was rebuilt as a 105Na in spring 2004 it got a new driver's desk, electrics and door drives (passengers could no longer open the doors themselves), but kept its old 105Nb seats at the time (they've since gone).",
@@ -6917,13 +7030,20 @@
      "pl": "Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
      "en": "It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others had white handrails and doors. Today it's the last set in regular service still in the old red and yellow.",
      "source": "tramwar.pl",
-     "url": "https://www.tramwar.pl/twstopiatki.html"
+     "url": "https://www.tramwar.pl/twstopiatki.html",
+     "coversRemark": true
     },
     "1389": {
      "pl": "Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
      "en": "It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others had white handrails and doors. Today it's the last set in regular service still in the old red and yellow.",
      "source": "tramwar.pl",
      "url": "https://www.tramwar.pl/twstopiatki.html"
+    },
+    "1405": {
+     "pl": "Po remoncie NG III przygotowano go do jazdy solo, ale nigdy tak nie wyjechał. Dlatego, choć jest drugim wagonem składu 1406+1405, od 2010 ma własne piasecznice.",
+     "en": "After its NG III overhaul it was made ready to run on its own, but it never did. That's why, though it's the second car of set 1406+1405, it has had sanders of its own since 2010.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw-piasecznice.html"
     },
     "1411": {
      "pl": "Jeden z czterech 105Nf z oknami przesuwnymi: w następnych wagonach okna już się uchylają.",
@@ -6960,6 +7080,18 @@
      "en": "One of the only two 105Ng cars ever built new: they carry factory numbers 1 and 2 (1993) and run together as set 1424+1423.",
      "source": "transphoto.org",
      "url": "https://transphoto.org/vehicle/8792/"
+    },
+    "1427": {
+     "pl": "W sierpniu 2011 wyjechał po modernizacji z klimatyzacją dla pasażerów, na roczną próbę. Duże okna przesuwne nie miały blokady, więc chłodziła słabo, i TW zrezygnowały z klimatyzowania stopiątek (Wawkom, 2011–15).",
+     "en": "In August 2011 this set came out of its overhaul with air-con for passengers, on a year's trial. Its big sliding windows couldn't be locked shut, so it cooled poorly, and TW dropped the idea of air-conditioned 105s (Wawkom, 2011–15).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=671842#p671842"
+    },
+    "1428": {
+     "pl": "W sierpniu 2011 wyjechał po modernizacji z klimatyzacją dla pasażerów, na roczną próbę. Duże okna przesuwne nie miały blokady, więc chłodziła słabo, i TW zrezygnowały z klimatyzowania stopiątek (Wawkom, 2011–15).",
+     "en": "In August 2011 this set came out of its overhaul with air-con for passengers, on a year's trial. Its big sliding windows couldn't be locked shut, so it cooled poorly, and TW dropped the idea of air-conditioned 105s (Wawkom, 2011–15).",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=671842#p671842"
     },
     "1435": {
      "pl": "Od #1435 wagony 105Nf przychodziły z fabryki z połówkowymi pantografami, opuszczanymi elektrycznie.",
@@ -7088,10 +7220,10 @@
      "url": "https://www.tramwar.pl/twstopiatki.html"
     },
     "1456": {
-     "pl": "Od #1435 wagony 105Nf przychodziły z fabryki z połówkowymi pantografami, opuszczanymi elektrycznie.",
-     "en": "From #1435 on, the 105Nf cars came from the factory with half-pantographs that lower electrically.",
+     "pl": "Od #1435 wagony 105Nf przychodziły z fabryki z połówkowymi pantografami, opuszczanymi elektrycznie. Ten, ostatni zbudowany 105Nf, jako jedyny wyjechał z fabryki z żółtymi poręczami; reszta miała czarne (dziś po remontach wszystkie są żółte).",
+     "en": "From #1435 on, the 105Nf cars came from the factory with half-pantographs that lower electrically. This one, the last 105Nf built, was the only one to leave the factory with yellow handrails; the rest had black (since the overhauls, they're all yellow).",
      "source": "tramwar.pl",
-     "url": "https://www.tramwar.pl/twstopiatki.html"
+     "url": "https://www.tramwar.pl/tw105nf.html"
     }
    },
    "coupled": true,
@@ -8767,7 +8899,8 @@
      "pl": "Ostatni skład 105N2k, jaki wszedł do ruchu w Warszawie: 29 kwietnia 2000. Następne stopiątki były już typu 105N2k/2000.",
      "en": "The last 105N2k set to enter service in Warsaw, on 29 April 2000. The 105s after it were the 105N2k/2000 type.",
      "source": "transphoto.org",
-     "url": "https://transphoto.org/vehicle/94415/"
+     "url": "https://transphoto.org/vehicle/94415/",
+     "coversRemark": true
     },
     "2073": {
      "pl": "Ostatni skład 105N2k, jaki wszedł do ruchu w Warszawie: 29 kwietnia 2000. Następne stopiątki były już typu 105N2k/2000.",
@@ -8872,6 +9005,36 @@
     "2137": {
      "pl": "Pierwsza para 123N: przyjechała 13–14 stycznia 2007, a pasażerów woziła od 24 stycznia na linii 24. Bez piasecznic i na sztywnych wózkach (jedno i drugie zmieniono w kwietniu), a do tego w jednym wagonie świeciło się zimne, niebieskawe światło, w drugim ciepłe, żółtawe.",
      "en": "The first 123N pair: they arrived on 13–14 January 2007 and carried passengers from 24 January, on line 24. No sanders and rigid bogies (both changed in April), and on top of that one car was lit cold and bluish, the other warm and yellowish.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw123n.html"
+    },
+    "2138": {
+     "pl": "Druga para 123N, poprawiona po pierwszej: nowe wózki, piasecznice i dodatkowa szyba w ściance kabiny, żeby motorniczy lepiej widział pierwsze drzwi. Oświetlenie wnętrza znów miała różne w obu wagonach, tylko odwrotnie niż pierwsza para: ciepłe w pierwszym, niebieskawe w drugim.",
+     "en": "The second 123N pair, improved on the first: new bogies, sanders, and an extra pane in the cab partition so the driver could see the first door better. Its two cars were lit differently again, just the other way round from the first pair: warm in the first car, bluish in the second.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw123n.html"
+    },
+    "2139": {
+     "pl": "Druga para 123N, poprawiona po pierwszej: nowe wózki, piasecznice i dodatkowa szyba w ściance kabiny, żeby motorniczy lepiej widział pierwsze drzwi. Oświetlenie wnętrza znów miała różne w obu wagonach, tylko odwrotnie niż pierwsza para: ciepłe w pierwszym, niebieskawe w drugim.",
+     "en": "The second 123N pair, improved on the first: new bogies, sanders, and an extra pane in the cab partition so the driver could see the first door better. Its two cars were lit differently again, just the other way round from the first pair: warm in the first car, bluish in the second.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw123n.html"
+    },
+    "2156": {
+     "pl": "Pierwszy skład 123N po remoncie NG I z lat 2014–15, po którym wagony wyjeżdżały w żółto-czarno-czerwonych barwach.",
+     "en": "The first 123N set through the NG I overhaul of 2014–15, after which the cars came out in yellow, black and red.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw123n.html"
+    },
+    "2157": {
+     "pl": "Pierwszy skład 123N po remoncie NG I z lat 2014–15, po którym wagony wyjeżdżały w żółto-czarno-czerwonych barwach.",
+     "en": "The first 123N set through the NG I overhaul of 2014–15, after which the cars came out in yellow, black and red.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw123n.html"
+    },
+    "2164": {
+     "pl": "Pierwszy 123N, który wyjechał sam, bez pary: w marcu 2012 zabrakło sprawnych pojedynczych wagonów. Kabinę ma każdy wagon 123N, więc każdy może jeździć solo. Razem z #2165 była to ostatnia para dostarczona do Warszawy, pod koniec października 2007.",
+     "en": "The first 123N to run on its own, without its pair: in March 2012 TW ran short of working single cars. Every 123N car has a cab, so any of them can run solo. With #2165 it was the last pair delivered to Warsaw, at the end of October 2007.",
      "source": "tramwar.pl",
      "url": "https://www.tramwar.pl/tw123n.html"
     }
@@ -9185,10 +9348,11 @@
    ],
    "notes": {
     "3002": {
-     "pl": "Jedyny zbudowany 116N. Jesienią 2005 dostał akumulatory i na linii 12 przejeżdżał całe odcinki, np. od placu Starynkiewicza do alei Zielenieckiej, ze złożonym pantografem: tak sprawdzano tramwaj bez sieci na Trakt Królewski.",
-     "en": "The only 116N ever built. In autumn 2005 it got batteries and on line 12 ran whole stretches, such as pl. Starynkiewicza to al. Zieleniecka, with its pantograph down, a test for wire-free trams on the Royal Route.",
+     "pl": "Zbudowany w 1998 jako jedyny 116N. W 2005, gdy dyskutowano o powrocie tramwajów na Trakt Królewski, a konserwator nie zgadzał się tam na sieć, dostał akumulatory. Jeździł na nich na linii 12 całe odcinki, np. od placu Starynkiewicza do alei Zielenieckiej, ze złożonym pantografem. W 2015 zapaliła się aparatura na jego dachu; wrócił po dwóch latach z nowymi silnikami i od 2017 jest typu 116Na/3.",
+     "en": "Built in 1998 as the only 116N. In 2005, while Warsaw debated bringing trams back to the Royal Route and the heritage conservator wouldn't allow overhead wires there, it got batteries. On them it ran whole stretches of line 12, such as pl. Starynkiewicza to al. Zieleniecka, with its pantograph down. In 2015 the equipment on its roof caught fire; it came back two years later with new motors, and since 2017 it has been a 116Na/3.",
      "source": "htp.org.pl",
-     "url": "https://www.htp.org.pl/konstal-116n-3002-z-tramwajow-warszawskich/"
+     "url": "https://www.htp.org.pl/konstal-116n-3002-z-tramwajow-warszawskich/",
+     "coversRemark": true
     },
     "3013": {
      "pl": "Pierwszy tramwaj z napędem na prąd przemienny w zajezdni Mokotów: od 11 maja 1999.",
@@ -9352,6 +9516,24 @@
     }
    ],
    "notes": {
+    "1386": {
+     "pl": "Zbudowany w 1993 jako 105Nb i w latach 2005–06 przebudowany na 105N2k. Jako jedyne 105N2k ten wagon i jego para zachowały oryginalne pudło z czterema drzwiami; pozostałe mają trzy.",
+     "en": "Built in 1993 as a 105Nb and rebuilt as a 105N2k in 2005–06. This car and its partner were the only 105N2ks to keep the original four-door body; the rest have three doors.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/twmod.html"
+    },
+    "1390": {
+     "pl": "Zbudowany w 1993 jako 105Nb i w latach 2005–06 przebudowany na 105N2k. Jako jedyne 105N2k ten wagon i jego para zachowały oryginalne pudło z czterema drzwiami; pozostałe mają trzy.",
+     "en": "Built in 1993 as a 105Nb and rebuilt as a 105N2k in 2005–06. This car and its partner were the only 105N2ks to keep the original four-door body; the rest have three doors.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/twmod.html"
+    },
+    "1391": {
+     "pl": "W 1996 rozbity w wypadku, a jego pudło poszło na złom. W 1998 zajezdnia Mokotów złożyła go od nowa: w nowe pudło 105Na z 1997 włożono aparaturę rozbitego wagonu, więc jeździł jako 105Nb/e w skorupie 105Na, do tego z oknami przesuwnymi, których reszta nie miała.",
+     "en": "Wrecked in a 1996 crash, and its body scrapped. In 1998 Mokotów depot built it again: a new 1997 105Na body with the wrecked car's equipment inside, so it ran as a 105Nb/e in a 105Na shell, and with sliding windows the others didn't have.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/tw105nbe.html"
+    },
     "2006": {
      "pl": "Ten skład zmieniał typ już dwa razy: zbudowano go w 1989 jako 105NT, w 2000 przerobiono na 105N-MW, a w 2013 na 105Ni.",
      "en": "This set has changed type twice: built in 1989 as a 105NT, rebuilt as a 105N-MW in 2000 and as a 105Ni in 2013.",
@@ -9760,93 +9942,93 @@
    ],
    "notes": {
     "3101": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3102": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3103": {
-     "pl": "Latem 2009 przymierzał nowe barwy: 27 lipca wrócił z lakierni z żółtymi burtami i czołami, czerwonym dachem i ciemnoszarymi drzwiami. Ostatecznie wszystkie 120N dostały barwy czerwono-żółte.",
-     "en": "In summer 2009 it tried on new colours: on 27 July it came back from the paint shop with yellow sides and ends, a red roof and dark grey doors. In the end every 120N went red and yellow.",
-     "source": "tramwar.pl",
+     "pl": "Latem 2009 przymierzał nowe barwy: 27 lipca wrócił z lakierni z żółtymi burtami i czołami, czerwonym dachem i ciemnoszarymi drzwiami. Ostatecznie wszystkie 120N dostały barwy czerwono-żółte. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "In summer 2009 it tried on new colours: on 27 July it came back from the paint shop with yellow sides and ends, a red roof and dark grey doors. In the end every 120N went red and yellow. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "tramwar.pl, dane.um.warszawa.pl",
      "url": "https://www.tramwar.pl/tw120n.html"
     },
     "3104": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3105": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3106": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3107": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3108": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3109": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3110": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3111": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3112": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3113": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3114": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3115": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.",
-     "source": "Warszawikia",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
+     "source": "Warszawikia, dane.um.warszawa.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     }
    },
@@ -10177,6 +10359,32 @@
      ]
     }
    ],
+   "notes": {
+    "607": {
+     "pl": "Jeden z pierwszych warszawskich wagonów N (1949). W 1967 pojechał do Szczecina jako #117, potem był tam wagonem nauki jazdy, a krakowskie MPK odkupiło go i odnowiło w swoich kremowo-niebieskich barwach jako #107. W 2001 wrócił do Warszawy, gdzie przez pomyłkę dostał barwy liniowe z lat 1993–2010; oryginalne kremowo-czerwone odzyskał w 2018.",
+     "en": "One of Warsaw's first N cars (1949). In 1967 it went to Szczecin as #117 and later became a driving-school car there; then Kraków's MPK bought it and restored it in Kraków's cream and blue as #107. Back in Warsaw from 2001, it was painted in the 1993–2010 service livery by mistake, and got its original cream and red back in 2018.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/n-607/3/"
+    },
+    "734": {
+     "pl": "Nigdy nie był warszawskim tramwajem liniowym: zaczynał w 1952 w Katowicach jako #972, potem był tam wagonem nauki jazdy i gospodarczym. TW kupiły go w 1996, a w Warszawie pierwszych pasażerów przewiózł wiosną 1998. Do 2018 nosił numer 674.",
+     "en": "Never a Warsaw service tram: it started in Katowice in 1952 as #972, later serving there as a driving-school car and a works car. TW bought it in 1996 and it first carried passengers in Warsaw in spring 1998. Until 2018 it was numbered 674.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/n-734/3/"
+    },
+    "1620": {
+     "pl": "Doczepa z Sanoka (1951). Po Warszawie, gdzie jeździła do 1968, przez 27 lat woziła pasażerów w Szczecinie jako #382, a w 1996 wróciła razem z wagonem #838. Dziś zwykle jeździ za „berlinką” #403.",
+     "en": "A trailer built in Sanok (1951). After Warsaw, where it ran until 1968, it spent 27 years carrying passengers in Szczecin as #382, and came back in 1996 together with #838. Today it usually runs behind the \"Berlinka\" #403.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/nd-1620/3/"
+    },
+    "1811": {
+     "pl": "Doczepa, która nigdy nie woziła pasażerów w Warszawie: od 1961 jeździła w Szczecinie jako #370. Warszawscy miłośnicy tramwajów kupili ją za własne składki i wiosną 1997 sprowadzili do stolicy. Zwykle jeździ za wagonem #838.",
+     "en": "A trailer that never carried passengers in Warsaw service: from 1961 it ran in Szczecin as #370. Warsaw's tram fans bought it with money they raised themselves and brought it over in spring 1997. It usually runs behind #838.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/4nd-1811/3/"
+    }
+   },
    "trailers": [
     1620,
     1811
@@ -10279,6 +10487,20 @@
      "numbers": [873]
     }
    ],
+   "notes": {
+    "838": {
+     "pl": "Jedyny zbudowany 4Nj, fabrycznie jednokierunkowa wersja 4N z 1957. Zaczynał na Mokotowie, w 1966 pojechał do Szczecina jako #295 i przejechał tam ponad 2 mln km, a szczecińskie „eNki” przerabiano na jednokierunkowe na jego wzór. Po powrocie do Warszawy wyremontowany w 1997.",
+     "en": "The only 4Nj ever built: a 1957 factory one-way version of the 4N. It started out at Mokotów depot, went to Szczecin as #295 in 1966 and covered over 2 million km there, and Szczecin rebuilt its own N trams as one-way on its pattern. Back in Warsaw, it was restored in 1997.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/4nj-838/3/"
+    },
+    "873": {
+     "pl": "W Warszawie spędził tylko pierwsze cztery lata, a od 1965 jeździł w Szczecinie jako #291. W 1986 wrócił jako wagon spawalniczy S-15 i jeszcze raz, właśnie jako S-15, przewiózł pasażerów: 29 września 1996 na linii T. Po remoncie, od 2016, znów jest dwukierunkowy i nosi numer 873.",
+     "en": "It spent only its first four years in Warsaw; from 1965 it ran in Szczecin as #291. In 1986 it came back as welding car S-15, and as S-15 it carried passengers once more, on line T on 29 September 1996. Restored in 2016, it's two-way again and back to number 873.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/4n-873/3/"
+    }
+   },
    "tows": true
   },
   {
@@ -10467,7 +10689,8 @@
      "pl": "Jedyny zbudowany Konstal 112N, prototyp z 1995 roku i jeden z dwóch pierwszych polskich tramwajów z kawałkiem niskiej podłogi: przy trzecich drzwiach, na 24% długości.",
      "en": "The only Konstal 112N ever built, a 1995 prototype and one of Poland's first two trams with any low floor: a stretch by the third door, 24% of its length.",
      "source": "pl.wikipedia.org",
-     "url": "https://pl.wikipedia.org/wiki/Konstal_112N"
+     "url": "https://pl.wikipedia.org/wiki/Konstal_112N",
+     "coversRemark": true
     }
    }
   },
@@ -10496,6 +10719,14 @@
     "length": 9100,
     "seats": 24,
     "places": 60
+   },
+   "notes": {
+    "257": {
+     "pl": "Z pierwszej serii tramwajów zbudowanej w niepodległej Polsce (1925) i pierwszy warszawski typ z pomostami przeszklonymi już w fabryce. We wrześniu 1939 stał w barykadzie na Wolskiej, a pod koniec wojny Niemcy wywieźli go do Poznania.",
+     "en": "From the first trams built in independent Poland (1925), and the first Warsaw type with end platforms glazed at the factory. In September 1939 it was part of a barricade on Wolska street, and late in the war the Germans took it to Poznań.",
+     "source": "kmkm.waw.pl",
+     "url": "https://kmkm.waw.pl/c-257/2/"
+    }
    }
   },
   {
@@ -10948,6 +11179,45 @@
       9080, 9081, 9082, 9083, 9084, 9085, 9086, 9087, 9088, 9089,
       9090, 9091, 9092, 9093, 9094
      ]
+    }
+   ]
+  },
+  {
+   "id": "bus-solaris-urbino-18h",
+   "name": "Solaris Urbino 18 hybrid",
+   "make": "Solaris",
+   "code": "Solaris Urbino 18H",
+   "kind": "BUS",
+   "operators": ["MZA"],
+   "fleet": 0,
+   "firstYear": 2011,
+   "lastYear": 2011,
+   "batches": [],
+   "vintage": false,
+   "onTest": false,
+   "specs": {
+    "length": 18000,
+    "drive": "hybrid",
+    "seats": 44,
+    "places": 145,
+    "airCon": true,
+    "floor": "LF"
+   },
+   "liveries": {
+    "8396": "greyRed",
+    "8397": "greyRed",
+    "8399": "greyRed"
+   },
+   "generations": {
+    "3": [8396, 8397, 8398, 8399]
+   },
+   "retiredBatches": [
+    {
+     "year": 2011,
+     "depotCode": "R-3",
+     "depotName": "Ostrobramska",
+     "operator": "MZA",
+     "numbers": [8396, 8397, 8398, 8399]
     }
    ]
   }

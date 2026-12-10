@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-97 notes on 766 vehicles.
+126 notes on 808 vehicles.
 
 ## Trams
 
@@ -21,6 +21,14 @@ Najstarszy wagon w kolekcji: z pierwszej serii 130 tramwajów elektrycznych dla 
 *The oldest car in the collection: from Warsaw's first series of 130 electric trams, ordered in 1905 and built in the summer of 1906.*
 
 Source: [kmkm.waw.pl](https://kmkm.waw.pl/a-43/)
+
+### #257 Lilpop C
+
+Z pierwszej serii tramwajów zbudowanej w niepodległej Polsce (1925) i pierwszy warszawski typ z pomostami przeszklonymi już w fabryce. We wrześniu 1939 stał w barykadzie na Wolskiej, a pod koniec wojny Niemcy wywieźli go do Poznania.
+
+*From the first trams built in independent Poland (1925), and the first Warsaw type with end platforms glazed at the factory. In September 1939 it was part of a barricade on Wolska street, and late in the war the Germans took it to Poznań.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/c-257/2/)
 
 ### #266 Gdańsk Bergmann
 
@@ -54,6 +62,38 @@ Replika doczepy S2D, „dużego szczeciniaka”, jakie fabryka w Wismarze budowa
 
 Source: [psmkms.krakow.pl](https://psmkms.krakow.pl/tramwaje/tramwaje-historyczne-w-krakowie/4397-wismar-506)
 
+### #607 Konstal N
+
+Jeden z pierwszych warszawskich wagonów N (1949). W 1967 pojechał do Szczecina jako #117, potem był tam wagonem nauki jazdy, a krakowskie MPK odkupiło go i odnowiło w swoich kremowo-niebieskich barwach jako #107. W 2001 wrócił do Warszawy, gdzie przez pomyłkę dostał barwy liniowe z lat 1993–2010; oryginalne kremowo-czerwone odzyskał w 2018.
+
+*One of Warsaw's first N cars (1949). In 1967 it went to Szczecin as #117 and later became a driving-school car there; then Kraków's MPK bought it and restored it in Kraków's cream and blue as #107. Back in Warsaw from 2001, it was painted in the 1993–2010 service livery by mistake, and got its original cream and red back in 2018.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/n-607/3/)
+
+### #734 Konstal N
+
+Nigdy nie był warszawskim tramwajem liniowym: zaczynał w 1952 w Katowicach jako #972, potem był tam wagonem nauki jazdy i gospodarczym. TW kupiły go w 1996, a w Warszawie pierwszych pasażerów przewiózł wiosną 1998. Do 2018 nosił numer 674.
+
+*Never a Warsaw service tram: it started in Katowice in 1952 as #972, later serving there as a driving-school car and a works car. TW bought it in 1996 and it first carried passengers in Warsaw in spring 1998. Until 2018 it was numbered 674.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/n-734/3/)
+
+### #838 Konstal 4N
+
+Jedyny zbudowany 4Nj, fabrycznie jednokierunkowa wersja 4N z 1957. Zaczynał na Mokotowie, w 1966 pojechał do Szczecina jako #295 i przejechał tam ponad 2 mln km, a szczecińskie „eNki” przerabiano na jednokierunkowe na jego wzór. Po powrocie do Warszawy wyremontowany w 1997.
+
+*The only 4Nj ever built: a 1957 factory one-way version of the 4N. It started out at Mokotów depot, went to Szczecin as #295 in 1966 and covered over 2 million km there, and Szczecin rebuilt its own N trams as one-way on its pattern. Back in Warsaw, it was restored in 1997.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/4nj-838/3/)
+
+### #873 Konstal 4N
+
+W Warszawie spędził tylko pierwsze cztery lata, a od 1965 jeździł w Szczecinie jako #291. W 1986 wrócił jako wagon spawalniczy S-15 i jeszcze raz, właśnie jako S-15, przewiózł pasażerów: 29 września 1996 na linii T. Po remoncie, od 2016, znów jest dwukierunkowy i nosi numer 873.
+
+*It spent only its first four years in Warsaw; from 1965 it ran in Szczecin as #291. In 1986 it came back as welding car S-15, and as S-15 it carried passengers once more, on line T on 29 September 1996. Restored in 2016, it's two-way again and back to number 873.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/4n-873/3/)
+
 ### #1000 Konstal 105Na
 
 Razem z 1001 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM.
@@ -78,6 +118,14 @@ Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w cza
 
 Source: [Warszawikia, tramwar.pl](https://www.tramwar.pl/twws.html)
 
+### #1299–1300 Konstal 105Na
+
+Pierwszy skład 105Na po remoncie NG III (skończonym w lipcu 2011), z którego wyjeżdżały już w nowych, żółto-czarno-czerwonych barwach.
+
+*The first 105Na set through the NG III overhaul, finished in July 2011, which sent the cars out in the new yellow, black and red colours.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/tw105na.html)
+
 ### #1381 Konstal 105Na
 
 Urodził się jako 105Nb. Gdy wiosną 2004 przebudowano go na 105Na, dostał nowy pulpit, aparaturę i napędy drzwi (pasażerowie przestali sami otwierać drzwi), ale siedzenia zostawiono mu wtedy stare, z 105Nb (dziś już ich nie ma).
@@ -86,6 +134,14 @@ Urodził się jako 105Nb. Gdy wiosną 2004 przebudowano go na 105Na, dostał now
 
 Source: [tramwar.pl](https://www.tramwar.pl/twstopiatki.html)
 
+### #1386, #1390 Konstal 105Ni
+
+Zbudowany w 1993 jako 105Nb i w latach 2005–06 przebudowany na 105N2k. Jako jedyne 105N2k ten wagon i jego para zachowały oryginalne pudło z czterema drzwiami; pozostałe mają trzy.
+
+*Built in 1993 as a 105Nb and rebuilt as a 105N2k in 2005–06. This car and its partner were the only 105N2ks to keep the original four-door body; the rest have three doors.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/twmod.html)
+
 ### #1388–1389 Konstal 105Na
 
 Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.
@@ -93,6 +149,22 @@ Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy i
 *It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others had white handrails and doors. Today it's the last set in regular service still in the old red and yellow.*
 
 Source: [tramwar.pl](https://www.tramwar.pl/twstopiatki.html)
+
+### #1391 Konstal 105Ni
+
+W 1996 rozbity w wypadku, a jego pudło poszło na złom. W 1998 zajezdnia Mokotów złożyła go od nowa: w nowe pudło 105Na z 1997 włożono aparaturę rozbitego wagonu, więc jeździł jako 105Nb/e w skorupie 105Na, do tego z oknami przesuwnymi, których reszta nie miała.
+
+*Wrecked in a 1996 crash, and its body scrapped. In 1998 Mokotów depot built it again: a new 1997 105Na body with the wrecked car's equipment inside, so it ran as a 105Nb/e in a 105Na shell, and with sliding windows the others didn't have.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/tw105nbe.html)
+
+### #1405 Konstal 105Na
+
+Po remoncie NG III przygotowano go do jazdy solo, ale nigdy tak nie wyjechał. Dlatego, choć jest drugim wagonem składu 1406+1405, od 2010 ma własne piasecznice.
+
+*After its NG III overhaul it was made ready to run on its own, but it never did. That's why, though it's the second car of set 1406+1405, it has had sanders of its own since 2010.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/tw-piasecznice.html)
 
 ### #1411–1414 Konstal 105Na
 
@@ -110,7 +182,15 @@ Jeden z dwóch jedynych wagonów 105Ng zbudowanych od nowa: mają numery fabrycz
 
 Source: [transphoto.org](https://transphoto.org/vehicle/8792/)
 
-### #1435–1450, #1453–1456 Konstal 105Na
+### #1427–1428 Konstal 105Na
+
+W sierpniu 2011 wyjechał po modernizacji z klimatyzacją dla pasażerów, na roczną próbę. Duże okna przesuwne nie miały blokady, więc chłodziła słabo, i TW zrezygnowały z klimatyzowania stopiątek (Wawkom, 2011–15).
+
+*In August 2011 this set came out of its overhaul with air-con for passengers, on a year's trial. Its big sliding windows couldn't be locked shut, so it cooled poorly, and TW dropped the idea of air-conditioned 105s (Wawkom, 2011–15).*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=671842#p671842)
+
+### #1435–1450, #1453–1455 Konstal 105Na
 
 Od #1435 wagony 105Nf przychodziły z fabryki z połówkowymi pantografami, opuszczanymi elektrycznie.
 
@@ -133,6 +213,30 @@ Jeden z dwóch 105Nf (z #1451), w których fabrycznie zamontowano inny rodzaj si
 *One of two 105Nf cars (with #1451) fitted at the factory with a different vandal-proof seat. From #1435 on, the 105Nf cars came from the factory with half-pantographs that lower electrically.*
 
 Source: [tramwar.pl](https://www.tramwar.pl/twsiedz105.html)
+
+### #1456 Konstal 105Na
+
+Od #1435 wagony 105Nf przychodziły z fabryki z połówkowymi pantografami, opuszczanymi elektrycznie. Ten, ostatni zbudowany 105Nf, jako jedyny wyjechał z fabryki z żółtymi poręczami; reszta miała czarne (dziś po remontach wszystkie są żółte).
+
+*From #1435 on, the 105Nf cars came from the factory with half-pantographs that lower electrically. This one, the last 105Nf built, was the only one to leave the factory with yellow handrails; the rest had black (since the overhauls, they're all yellow).*
+
+Source: [tramwar.pl](https://www.tramwar.pl/tw105nf.html)
+
+### #1620 Konstal N
+
+Doczepa z Sanoka (1951). Po Warszawie, gdzie jeździła do 1968, przez 27 lat woziła pasażerów w Szczecinie jako #382, a w 1996 wróciła razem z wagonem #838. Dziś zwykle jeździ za „berlinką” #403.
+
+*A trailer built in Sanok (1951). After Warsaw, where it ran until 1968, it spent 27 years carrying passengers in Szczecin as #382, and came back in 1996 together with #838. Today it usually runs behind the "Berlinka" #403.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/nd-1620/3/)
+
+### #1811 Konstal N
+
+Doczepa, która nigdy nie woziła pasażerów w Warszawie: od 1961 jeździła w Szczecinie jako #370. Warszawscy miłośnicy tramwajów kupili ją za własne składki i wiosną 1997 sprowadzili do stolicy. Zwykle jeździ za wagonem #838.
+
+*A trailer that never carried passengers in Warsaw service: from 1961 it ran in Szczecin as #370. Warsaw's tram fans bought it with money they raised themselves and brought it over in spring 1997. It usually runs behind #838.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/4nd-1811/3/)
 
 ### #2006–2007 Konstal 105Ni
 
@@ -214,6 +318,30 @@ Pierwsza para 123N: przyjechała 13–14 stycznia 2007, a pasażerów woziła od
 
 Source: [tramwar.pl](https://www.tramwar.pl/tw123n.html)
 
+### #2138–2139 Cegielski 123N
+
+Druga para 123N, poprawiona po pierwszej: nowe wózki, piasecznice i dodatkowa szyba w ściance kabiny, żeby motorniczy lepiej widział pierwsze drzwi. Oświetlenie wnętrza znów miała różne w obu wagonach, tylko odwrotnie niż pierwsza para: ciepłe w pierwszym, niebieskawe w drugim.
+
+*The second 123N pair, improved on the first: new bogies, sanders, and an extra pane in the cab partition so the driver could see the first door better. Its two cars were lit differently again, just the other way round from the first pair: warm in the first car, bluish in the second.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/tw123n.html)
+
+### #2156–2157 Cegielski 123N
+
+Pierwszy skład 123N po remoncie NG I z lat 2014–15, po którym wagony wyjeżdżały w żółto-czarno-czerwonych barwach.
+
+*The first 123N set through the NG I overhaul of 2014–15, after which the cars came out in yellow, black and red.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/tw123n.html)
+
+### #2164 Cegielski 123N
+
+Pierwszy 123N, który wyjechał sam, bez pary: w marcu 2012 zabrakło sprawnych pojedynczych wagonów. Kabinę ma każdy wagon 123N, więc każdy może jeździć solo. Razem z #2165 była to ostatnia para dostarczona do Warszawy, pod koniec października 2007.
+
+*The first 123N to run on its own, without its pair: in March 2012 TW ran short of working single cars. Every 123N car has a cab, so any of them can run solo. With #2165 it was the last pair delivered to Warsaw, at the end of October 2007.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/tw123n.html)
+
 ### #2513 Düwag GT6
 
 Zbudowany dla Düsseldorfu. W 2000 trafił do Poznania i jeździł tam liniowo przez 13 lat, a dziś jest tramwajem historycznym. Latem 2026 woził pasażerów na warszawskiej linii 36. Takie tramwaje nigdy wcześniej nie jeździły po Warszawie, więc tutejsi motorniczy przeszli najpierw szkolenie.
@@ -232,9 +360,9 @@ Source: [pl.wikipedia.org](https://pl.wikipedia.org/wiki/Konstal_112N)
 
 ### #3002 Alstom 116Na
 
-Jedyny zbudowany 116N. Jesienią 2005 dostał akumulatory i na linii 12 przejeżdżał całe odcinki, np. od placu Starynkiewicza do alei Zielenieckiej, ze złożonym pantografem: tak sprawdzano tramwaj bez sieci na Trakt Królewski.
+Zbudowany w 1998 jako jedyny 116N. W 2005, gdy dyskutowano o powrocie tramwajów na Trakt Królewski, a konserwator nie zgadzał się tam na sieć, dostał akumulatory. Jeździł na nich na linii 12 całe odcinki, np. od placu Starynkiewicza do alei Zielenieckiej, ze złożonym pantografem. W 2015 zapaliła się aparatura na jego dachu; wrócił po dwóch latach z nowymi silnikami i od 2017 jest typu 116Na/3.
 
-*The only 116N ever built. In autumn 2005 it got batteries and on line 12 ran whole stretches, such as pl. Starynkiewicza to al. Zieleniecka, with its pantograph down, a test for wire-free trams on the Royal Route.*
+*Built in 1998 as the only 116N. In 2005, while Warsaw debated bringing trams back to the Royal Route and the heritage conservator wouldn't allow overhead wires there, it got batteries. On them it ran whole stretches of line 12, such as pl. Starynkiewicza to al. Zieleniecka, with its pantograph down. In 2015 the equipment on its roof caught fire; it came back two years later with new motors, and since 2017 it has been a 116Na/3.*
 
 Source: [htp.org.pl](https://www.htp.org.pl/konstal-116n-3002-z-tramwajow-warszawskich/)
 
@@ -280,19 +408,19 @@ Source: [tramwar.pl](https://www.tramwar.pl/tw116na1.html)
 
 ### #3101–3102, #3104–3115 Pesa 120N Tramicus
 
-Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007.
+Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.
 
-*One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007.*
+*One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.*
 
-Source: [Warszawikia](https://warszawa.fandom.com/wiki/PESA_120N)
+Source: [Warszawikia, dane.um.warszawa.pl](https://warszawa.fandom.com/wiki/PESA_120N)
 
 ### #3103 Pesa 120N Tramicus
 
-Latem 2009 przymierzał nowe barwy: 27 lipca wrócił z lakierni z żółtymi burtami i czołami, czerwonym dachem i ciemnoszarymi drzwiami. Ostatecznie wszystkie 120N dostały barwy czerwono-żółte.
+Latem 2009 przymierzał nowe barwy: 27 lipca wrócił z lakierni z żółtymi burtami i czołami, czerwonym dachem i ciemnoszarymi drzwiami. Ostatecznie wszystkie 120N dostały barwy czerwono-żółte. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.
 
-*In summer 2009 it tried on new colours: on 27 July it came back from the paint shop with yellow sides and ends, a red roof and dark grey doors. In the end every 120N went red and yellow.*
+*In summer 2009 it tried on new colours: on 27 July it came back from the paint shop with yellow sides and ends, a red roof and dark grey doors. In the end every 120N went red and yellow. With 63 seats it has by far the most of any Warsaw tram.*
 
-Source: [tramwar.pl](https://www.tramwar.pl/tw120n.html)
+Source: [tramwar.pl, dane.um.warszawa.pl](https://www.tramwar.pl/tw120n.html)
 
 ### #3116 Pesa 120Na Swing
 
@@ -310,6 +438,14 @@ Jeden z dwóch Swingów, które w 2026 wciąż mają czarne czoło, tak jak czę
 
 Source: [transphoto.org](https://transphoto.org/vehicle/137769/)
 
+### #3118 Pesa 120Na Swing
+
+Jeden z czterech pierwszych Swingów, które przyszły z czarnym daszkiem nad kabiną (następne miały czerwony). Stracił go w remoncie NG w lipcu 2025, więc czarne zostały tylko #3117 i #3119.
+
+*One of the first four Swings, which came with a black roof above the cab (later ones had red). It lost it in its NG overhaul in July 2025, leaving #3117 and #3119 as the black ones.*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=1165428#p1165428)
+
 ### #3119 Pesa 120Na Swing
 
 Jeden z dwóch Swingów, które w 2026 wciąż mają czarne czoło, tak jak część pierwszych wagonów z 2010. Pozostałe dostały już czerwone.
@@ -317,6 +453,14 @@ Jeden z dwóch Swingów, które w 2026 wciąż mają czarne czoło, tak jak czę
 *One of the two Swings still black-fronted in 2026, like some of the first cars of 2010. The others have since gone red.*
 
 Source: [transphoto.org](https://transphoto.org/vehicle/139927/)
+
+### #3131 Pesa 120Na Swing
+
+W październiku 2019 wyjechał po remoncie NG z lusterkiem składanym elektrycznie, wtedy nowością w Swingach.
+
+*In October 2019 it came out of its NG overhaul with a mirror that folds electrically, then new on Swings.*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=1078934#p1078934)
 
 ### #3148 Pesa 120Na Swing
 
@@ -456,6 +600,30 @@ Source: [Warszawikia](https://warszawa.fandom.com/wiki/Hyundai_Rotem_140N)
 
 ## Buses
 
+### #95 Jelcz M11
+
+Nadwozie Jelcza na węgierskim podwoziu Csepel: na mocy umowy z 1983 Węgrzy dostarczali podwozia z napędem, a Polska płaciła m.in. Fiatami 126p i ciężarówkami Star.
+
+*A Jelcz body on a Hungarian Csepel chassis: under a 1983 deal Hungary supplied the chassis and drivetrains, and Poland paid partly in Fiat 126ps and Star trucks.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/jelcz-m11-95/2/)
+
+### #160 San H-100B
+
+Jeden z ostatnich miejskich Sanów H-100B (1973), jeździł w kaliskim MPK. W 2005 klubowicz, który na co dzień prowadzi karetkę, znalazł go we wsi pod Błaszkami, gdzie służył za komórkę. Klub kupił wrak i go odbudował.
+
+*One of the last city San H-100Bs (1973); it ran for Kalisz's MPK. In 2005 a club member who drives an ambulance for a living found it in a village near Błaszki, serving as a shed. The club bought the wreck and rebuilt it.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/san-h100b-160/3/)
+
+### #395 Chausson AH 48
+
+Zbudowany w 1950 dla armii belgijskiej. Klub kupił wrak w Belgii i przywiózł go na lawecie 27 lipca 2007, równo 60 lat i 5 dni po tym, jak pierwsze Chaussony wyjechały na ulice Warszawy.
+
+*Built in 1950 for the Belgian army. The club bought the wreck in Belgium and it arrived on a flatbed on 27 July 2007, exactly 60 years and 5 days after the first Chaussons took to Warsaw's streets.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/chausson-ah-48-395/3/)
+
 ### #646, #691 Ikarus 280
 
 Pogotowie techniczne zbudowane z przedniego członu przegubowego Ikarusa 280: w miejscu przegubu ma szerokie drzwi i hak holowniczy, a w środku mały warsztat. Od 1986 powstało blisko sto takich „pogotów”.
@@ -503,6 +671,14 @@ Jeden z trzech pierwszych Urbino 10 w MZA. Przyjechały 9 czerwca 2010, tydzień
 *One of MZA's first three Urbino 10s. They arrived on 9 June 2010, were shown off outside the Palace of Culture a week later and entered service on line 153 on 24 June. Their numbers had belonged to Stalowa depot's Ikarus 260s.*
 
 Source: [htp.org.pl](https://www.htp.org.pl/solaris-urbino-10-dla-mza-warszawa/)
+
+### #1007 Solaris Urbino 10
+
+W październiku 2012 stał na Kleszczowej, żeby tamtejsi mechanicy mogli się na nim uczyć przed przyjazdem nowych Urbino 10, podobnych w obsłudze.
+
+*In October 2012 it stood at Kleszczowa depot so the mechanics there could train on it before the new Urbino 10s, much the same to maintain, arrived.*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=796124#p796124)
 
 ### #1411–1430 Solaris Urbino 12
 
@@ -590,6 +766,14 @@ Pod koniec października 2025 wystąpił w halloweenowym oklejeniu na pikniku na
 
 Source: [mza.waw.pl](https://www.mza.waw.pl)
 
+### #1990–1999 Ursus City Smile
+
+Ich pantografy mają inne końcówki niż warszawskie ładowarki, zbudowane pod Solarisy, więc na solarisowym stanowisku na Konwiktorskiej Ursusy się nie naładują (Wawkom, 2017 i 2019).
+
+*Their pantograph heads don't match Warsaw's chargers, which were built for Solarises, so the Ursuses can't charge at the Solaris stand at Konwiktorska (Wawkom, 2017 and 2019).*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=1080980#p1080980)
+
 ### #2045–2046 Solbus Solcity 18
 
 Jeden z dwóch ostatnich nowych Solbusów SM18, jakie wyjechały z fabryki w Solcu Kujawskim. Oba dotarły do Warszawy 11 kwietnia 2014.
@@ -597,6 +781,14 @@ Jeden z dwóch ostatnich nowych Solbusów SM18, jakie wyjechały z fabryki w Sol
 *One of the last two new Solbus SM18s to leave the factory in Solec Kujawski. Both reached Warsaw on 11 April 2014.*
 
 Source: [htp.org.pl](https://www.htp.org.pl/warszawa-10-lat-od-zakonczenia-dostaw-autobusow-solbus-sm18-do-mza/)
+
+### #3434 MAN Lion’s City G
+
+Jedyny z MAN-ów #34xx, który od lat ma nowszy komputer R&G SRG-6000P i elektroniczną tablicę z numerem brygady; później dostał też komplet białych wyświetlaczy (Wawkom, lipiec 2026).
+
+*The only one of the MAN #34xx to have had R&G's newer SRG-6000P computer for years, with an electronic duty-number sign; later it got a full set of white displays too (Wawkom, July 2026).*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=1177495#p1177495)
 
 ### #3873 Berliet PR100
 
@@ -702,6 +894,14 @@ Jeden z przegubowców, które ZTM kupiło także na wypadek kryzysu. W razie kl�
 
 Source: [infosecurity24.pl](https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci)
 
+### #6454 Ikarus 405
+
+Jeden z pięciu Ikarusów 405 kupionych w 1994 na linię Airport-City z lotniska do centrum. W środku wciąż ma napisy dawno zamkniętej zajezdni Inflancka i naklejki ZTM o pierwszych kartach miejskich.
+
+*One of five Ikarus 405 midibuses bought in 1994 for the Airport-City line from the airport to the centre. Inside it still has lettering from the long-closed Inflancka depot and ZTM stickers about the first city cards.*
+
+Source: [kmkm.waw.pl](https://kmkm.waw.pl/ikarus-405-6454/3/)
+
 ### #6550 Ikarus 411
 
 Jeden z zaledwie sześciu zbudowanych Ikarusów 411.08: dwa trafiły do Warszawy, dwa do Bielska-Białej. Silnik stoi w poprzek i sięga sufitu, więc nie ma tylnej szyby.
@@ -717,6 +917,22 @@ Do października 2026 jeździł jako #1400. Numer 6900 dostał, gdy został auto
 *Until October 2026 it ran as #1400. It got number 6900 when it became a heritage bus.*
 
 Source: [phototrans.eu](https://phototrans.eu)
+
+### #6954 Ikarus 280
+
+Jedyny zachowany z kilkudziesięciu warszawskich Ikarusów 280 z mocnym, turbodoładowanym silnikiem MAN-a. Od ryku tego silnika wziął się przydomek „Bizon”, a przez jego rozmiar drugie drzwi przesunięto do przodu, więc łatwo go rozpoznać. W styczniu 2026 zajezdnia Stalowa skończyła jego odnowę.
+
+*The only survivor of the few dozen Warsaw Ikarus 280s with a powerful turbocharged MAN engine. The engine's roar gave them the nickname "Bizon" (bison), and its size pushed the second door forward, so it's easy to tell apart. Stalowa depot finished restoring it in January 2026.*
+
+Source: [mza.waw.pl](https://www.mza.waw.pl/bizon-odzyskal-moc/)
+
+### #6962 Solaris Urbino 15
+
+Jeden z trzech pierwszych Solarisów Urbino 15 w Warszawie: przyjechały na Redutową w grudniu 1999. Pierwsze miały żółtą obudowę silnika z tyłu, niedzieloną przednią szybę i inny układ siedzeń, a przyszły w miejsce Neoplanów, których fabryka pod Poznaniem przestała już budować.
+
+*One of Warsaw's first three Solaris Urbino 15s, which reached Redutowa depot in December 1999. The first ones had a yellow engine cover at the back, a one-piece windscreen and a different seat layout, and they came in place of Neoplans, which the factory near Poznań had stopped building.*
+
+Source: [Warszawikia](https://warszawa.fandom.com/wiki/Solaris_Urbino_15)
 
 ### #7800–7884 Autosan Sancity 18LF
 
@@ -749,6 +965,22 @@ Spośród 30 socjalnych „ogórków” MZK z 1974 roku jako jedyny miał wiśni
 *Of the 30 staff “ogórki” MZK bought in 1974, it was the only one with cherry stripes. It dodged scrapping in the 1980s, and in 1999 KMKM bought it from the union that meant to scrap it.*
 
 Source: [htp.org.pl](https://www.htp.org.pl/jelcz-043-8058-25-lecie-autobusu-w-kolekcji-kmkm-warszawa/)
+
+### #8309 Solaris Urbino 18
+
+Jeden z dziesięciu Urbino 18 z 2010 roku, w których latem 2012 na próbę działało Wi-Fi od Orange (z naklejką przy drzwiach). Próba skończyła się 10 listopada 2012.
+
+*One of ten 2010 Urbino 18s that tried out Wi-Fi from Orange in summer 2012, with a sticker by the door. The trial ended on 10 November 2012.*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=762176#p762176)
+
+### #8350 Solaris Urbino 18
+
+W kwietniu 2012 MZA testowało w nim Wi-Fi dla pasażerów: router wisiał nad przednią szybą. Był to tylko test; latem dziesięć innych Urbino 18 próbowało Wi-Fi od Orange, do listopada.
+
+*In April 2012 MZA tried out passenger Wi-Fi in this bus, with a router above the windscreen. It was only a test; that summer ten other Urbino 18s tried Wi-Fi from Orange, until November.*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=746803#p746803)
 
 ### #8731 Solaris Urbino 15
 
