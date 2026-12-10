@@ -12,11 +12,11 @@ struct VehicleRemark: Hashable {
     let fromCar: Int?
 
     /// The remark worth showing: not a word or two next to our own note (#43's "Stary." after a
-    /// paragraph on its 1906 build only reads like a joke).
+    /// paragraph on its 1906 build only reads like a joke), nor one our note already covers (#3001).
     static func shown(_ remark: VehicleRemark?, beside note: VehicleNote?) -> VehicleRemark? {
         guard let remark else { return nil }
-        guard note != nil else { return remark }
-        return remark.isShort ? nil : remark
+        guard let note else { return remark }
+        return remark.isShort || note.coversRemark == true ? nil : remark
     }
 
     var isShort: Bool { text.split(whereSeparator: \.isWhitespace).count < 3 }

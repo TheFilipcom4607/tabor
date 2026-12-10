@@ -85,12 +85,15 @@ public struct VehicleNote: Codable, Hashable, Sendable {
     /// Where the facts come from, e.g. "htp.org.pl", and its page. A note about TABOR itself has none.
     public let source: String?
     public let url: String?
+    /// Set when this note already says what czynaczas.pl's remark does, so the page shows only ours.
+    public let coversRemark: Bool?
 
-    public init(pl: String, en: String, source: String? = nil, url: String? = nil) {
+    public init(pl: String, en: String, source: String? = nil, url: String? = nil, coversRemark: Bool? = nil) {
         self.pl = pl
         self.en = en
         self.source = source
         self.url = url
+        self.coversRemark = coversRemark
     }
 
     /// In the app's language.

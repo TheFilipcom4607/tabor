@@ -275,6 +275,8 @@ struct VehicleView: View {
         .scrollIndicators(.hidden)
         .taborScreen()
         .task(id: number) {
+            // A link can swap this page to another vehicle: drop the last one's remark first.
+            remark = nil
             guard let model = Fleet.catalog.model(id: modelId) else { return }
             remark = await RemarkService.remark(kind: model.kind, number: number, model: model)
         }
