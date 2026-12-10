@@ -463,7 +463,8 @@ private func badge(_ id: String, _ sightings: [SightingRecord]) -> Achievement {
 }
 
 @Test func legendaryBadgeNeedsOneOfEach() {
-    let legendary = catalog.models.filter { $0.tier == .legendary }
+    // A model with nothing left in service no longer counts, as in `tierSet`.
+    let legendary = catalog.models.filter { $0.tier == .legendary && !$0.retiredOut }
     #expect(legendary.count >= 5)
     let all = legendary.map { SightingRecord(number: $0.numbers[0], modelId: $0.id, date: .now) }
     #expect(badge("legendary-all", all).earned)
@@ -1600,9 +1601,10 @@ private func drive(from lon0: Double, step: Double, fixes: Int, lat: Double = ro
     #expect(e18.livery(of: 5869) == nil)
     // The hand-kept LIVERIES sit on vehicles the book has: a car off the city's list for a
     // workshop visit doesn't emit its entry, so the check goes through the models' numbers.
-    // #8398, retired, was never grey.
+    // #8398, retired, was never grey. The rest were scrapped in Nov 2026 and leave once the
+    // city drops them, so only the ones still in service are checked.
     let hybrid = catalog.model(id: "bus-solaris-urbino-18h")
-    #expect(hybrid.map { m in !m.numbersInService.isEmpty && m.numbersInService.allSatisfy { m.livery(of: $0) == .greyRed } } == true)
+    #expect(hybrid.map { m in m.numbersInService.allSatisfy { m.livery(of: $0) == .greyRed } } == true)
     #expect(catalog.model(id: "bus-autosan-m18lf")?.livery(of: 7890) == .autosanPrototype
             || !catalog.model(id: "bus-autosan-m18lf")!.numbers.contains(7890))
     #expect(catalog.model(id: "bus-autosan-m18lf")?.livery(of: 7800) == nil)

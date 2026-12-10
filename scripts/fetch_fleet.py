@@ -308,9 +308,19 @@ def load_raw():
     return renumbered(json.loads(RAW.read_text())["vehicles"])
 
 
+# Gone for certain while the city still lists them: left out of its list here, so they read as
+# retired, and their data/retired.json rows carry the last day they ran. Drop an entry once the
+# city stops listing it. (kind, number).
+SCRAPPED = {
+    # Urbino 18 hybrids, last runs 10 Nov (#8399), 27 Nov (#8396) and 28 Nov 2026 (#8397), and
+    # their numbers closed in 2026 (phototrans.eu, checked 2026-12-10).
+    ("BUS", "8396"), ("BUS", "8397"), ("BUS", "8399"),
+}
+
+
 def load_city():
     city = json.loads(CITY.read_text())
-    return {**city, "vehicles": renumbered(city["vehicles"])}
+    return {**city, "vehicles": [r for r in renumbered(city["vehicles"]) if (r["kind"], r["number"]) not in SCRAPPED]}
 
 
 def source_rows():
