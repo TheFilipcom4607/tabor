@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-126 notes on 808 vehicles.
+127 notes on 817 vehicles.
 
 ## Trams
 
@@ -112,11 +112,11 @@ Source: [tramwar.pl](https://www.tramwar.pl/twpiost.html)
 
 ### #1006 Konstal 105Na
 
-Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. To nie jest pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny zamontowano w 1995, po prawej stronie podstawy pantografu.
+Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. Gdy wyjechał w maju 2012, miał też Wi-Fi dla pasażerów. To nie jest pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny zamontowano w 1995, po prawej stronie podstawy pantografu.
 
-*A tourist tram with a piano-shaped cabinet that can be played during the ride. It isn't the original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one went on in 1995, just right of the pantograph's base.*
+*A tourist tram with a piano-shaped cabinet that can be played during the ride. When it was launched in May 2012 it also had Wi-Fi for passengers. It isn't the original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one went on in 1995, just right of the pantograph's base.*
 
-Source: [Warszawikia, tramwar.pl](https://www.tramwar.pl/twws.html)
+Source: [Warszawikia, tramwar.pl, wawkom.waw.pl](https://www.tramwar.pl/twws.html)
 
 ### #1299–1300 Konstal 105Na
 
@@ -965,6 +965,14 @@ Spośród 30 socjalnych „ogórków” MZK z 1974 roku jako jedyny miał wiśni
 *Of the 30 staff “ogórki” MZK bought in 1974, it was the only one with cherry stripes. It dodged scrapping in the 1980s, and in 1999 KMKM bought it from the union that meant to scrap it.*
 
 Source: [htp.org.pl](https://www.htp.org.pl/jelcz-043-8058-25-lecie-autobusu-w-kolekcji-kmkm-warszawa/)
+
+### #8300–8308 Solaris Urbino 18
+
+Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.
+
+*One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.*
+
+Source: [wawkom.waw.pl](https://wawkom.waw.pl/viewtopic.php?p=769922#p769922)
 
 ### #8309 Solaris Urbino 18
 

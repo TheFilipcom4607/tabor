@@ -682,6 +682,13 @@ NOTES = {
         "One of ten 2010 Urbino 18s that tried out Wi-Fi from Orange in summer 2012, with a sticker by the "
         "door. The trial ended on 10 November 2012.",
         _WAWKOM, _WK + "762176#p762176"),
+    # The other nine of #8309's ten; the sticker was only seen on #8309, so theirs leaves it out.
+    **{("BUS", _n): _note(
+        "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi "
+        "od Orange. Próba skończyła się 10 listopada 2012.",
+        "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial "
+        "ended on 10 November 2012.",
+        _WAWKOM, _WK + "769922#p769922") for _n in range(8300, 8309)},
     **{("TRAM", _n): _note(
         "W sierpniu 2011 wyjechał po modernizacji z klimatyzacją dla pasażerów, na roczną próbę. Duże okna "
         "przesuwne nie miały blokady, więc chłodziła słabo, i TW zrezygnowały z klimatyzowania stopiątek "
@@ -703,16 +710,19 @@ NOTES = {
         "lost it in its NG overhaul in July 2025, leaving #3117 and #3119 as the black ones.",
         _WAWKOM, _WK + "1165428#p1165428"),
     ("TRAM", 1006): _note(
-        "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. To nie jest "
+        "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. Gdy wyjechał "
+        "w maju 2012, miał też Wi-Fi dla pasażerów. To nie jest "
         "pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął "
         "numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny "
         "zamontowano w 1995, po prawej stronie podstawy pantografu.",
-        "A tourist tram with a piano-shaped cabinet that can be played during the ride. It isn't the "
+        "A tourist tram with a piano-shaped cabinet that can be played during the ride. When it was launched "
+        "in May 2012 it also had Wi-Fi for passengers. It isn't the "
         "original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the "
         "number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one "
         "went on in 1995, just right of the pantograph's base.",
-        # The breaker is tramwar's (his 1006", the second car of the number), linked as he asked.
-        "Warszawikia, tramwar.pl", "https://www.tramwar.pl/twws.html"),
+        # The breaker is tramwar's (his 1006", the second car of the number), linked as he asked. The Wi-Fi
+        # is the city's launch notice, quoted on Wawkom (p752098).
+        "Warszawikia, tramwar.pl, wawkom.waw.pl", "https://www.tramwar.pl/twws.html"),
     ("BUS", 8731): _note(
         "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał "
         "rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM.",

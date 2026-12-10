@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-09), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-09), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-10 18:20 UTC",
+ "fetched": "2026-12-10 19:23 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -665,6 +665,60 @@
      "en": "One of the articulated buses ZTM also bought with emergencies in mind. In a natural disaster or a war it can be fitted quickly, with no special tools, to carry people lying on stretchers. That's why it runs on diesel: it keeps going even if the power goes out.",
      "source": "infosecurity24.pl",
      "url": "https://infosecurity24.pl/bezpieczenstwo-wewnetrzne/warszawa-kupuje-autobusy-na-trudne-czasy-maja-byc-czescia-systemu-ochrony-ludnosci"
+    },
+    "8300": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8301": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8302": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8303": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8304": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8305": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8306": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8307": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
+    },
+    "8308": {
+     "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku (#8300–8309), w których latem 2012 na próbę działało Wi-Fi od Orange. Próba skończyła się 10 listopada 2012.",
+     "en": "One of ten 2010 Urbino 18s (#8300–8309) that tried out Wi-Fi from Orange in summer 2012. The trial ended on 10 November 2012.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=769922#p769922"
     },
     "8309": {
      "pl": "Jeden z dziesięciu Urbino 18 z 2010 roku, w których latem 2012 na próbę działało Wi-Fi od Orange (z naklejką przy drzwiach). Próba skończyła się 10 listopada 2012.",
@@ -10129,9 +10183,9 @@
      "url": "https://www.tramwar.pl/twpiost.html"
     },
     "1006": {
-     "pl": "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. To nie jest pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny zamontowano w 1995, po prawej stronie podstawy pantografu.",
-     "en": "A tourist tram with a piano-shaped cabinet that can be played during the ride. It isn't the original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one went on in 1995, just right of the pantograph's base.",
-     "source": "Warszawikia, tramwar.pl",
+     "pl": "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. Gdy wyjechał w maju 2012, miał też Wi-Fi dla pasażerów. To nie jest pierwotny #1006: tamten w 1990 trafił do Wrocławia, a Konstal przysłał nowy wagon, który przejął numer. Był też pierwszym tramwajem w Warszawie z wyłącznikiem szybkim na dachu: próbny zamontowano w 1995, po prawej stronie podstawy pantografu.",
+     "en": "A tourist tram with a piano-shaped cabinet that can be played during the ride. When it was launched in May 2012 it also had Wi-Fi for passengers. It isn't the original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one went on in 1995, just right of the pantograph's base.",
+     "source": "Warszawikia, tramwar.pl, wawkom.waw.pl",
      "url": "https://www.tramwar.pl/twws.html"
     }
    },
