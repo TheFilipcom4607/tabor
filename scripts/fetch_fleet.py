@@ -1508,10 +1508,11 @@ WRAPS = [
      "christmas", ["red"], [], []),
     # WTP's Instagram story of 2026-12-12 shows #3193's front in the green wrap, and KMKM's shows its
     # side that morning; out from 12 Dec between pl. Narutowicza and Centrum (WTP). Same 6 Jan end as
-    # #3227. The green is so dull it counts as grey (saturation 0.2), so a catch gets the chip rather
-    # than a claim. "Wesołych Świąt!" on the roof is no use as words: plain vehicles' displays say it.
+    # #3227. The green is a teal that `WrapHue` files under blue and navy: 20-32% of the user's six
+    # cut-outs of 12 Dec, with 1% yellow at most. "Wesołych Świąt!" on the roof is no use as words:
+    # plain vehicles' displays say it.
     ("tram-3193-xmas-2026", "TRAM", 3193, "2026-12-12", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
-     "christmas", ["green", "red"], [], []),
+     "christmas", ["green", "red", "blue", "navy"], [], []),
     # Orlen's free Christmas bus with WTP: WTP's Instagram stories of 2026-12-12 show #1911 in Orlen's
     # red with white snowflakes, "Z energią na święta" along the roof, the yellow roof cover kept. The
     # feed had it on line "ŚW" that day. Runs 12-20 Dec (warszawa19115.pl, "Święta w Warszawie 2026").
