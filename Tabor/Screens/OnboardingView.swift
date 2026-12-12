@@ -56,31 +56,14 @@ struct OnboardingView: View {
             }
             .buttonStyle(StickerPressStyle())
             .padding(.horizontal, 24)
-            // Room for "Not now" on the permission pages, so the button doesn't jump. The last
-            // page puts its photo credit there instead.
-            ZStack {
-                Button("Not now") { advance() }
-                    .font(TaborFont.grotesk(15, 500))
-                    .foregroundStyle(Palette.dim)
-                    .opacity(needsPermission ? 1 : 0)
-                    .disabled(!needsPermission)
-                Text("Konstal 13N #795 photo: Janusz Jakubowski, CC BY 2.0, cut out as a sticker.")
-                    .font(TaborFont.grotesk(10))
-                    .foregroundStyle(Palette.faint)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                    .opacity(page == .specials ? 1 : 0)
-                    .animation(.easeOut(duration: 0.3), value: page)
-                Text("Drawn by the developer, with a mouse.")
-                    .font(TaborFont.grotesk(10))
-                    .foregroundStyle(Palette.faint)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                    .opacity(page == .wraps ? 1 : 0)
-                    .animation(.easeOut(duration: 0.3), value: page)
-            }
-            .frame(height: 44)
-            .padding(.bottom, 6)
+            // Room for "Not now" on the permission pages, so the button doesn't jump.
+            Button("Not now") { advance() }
+                .font(TaborFont.grotesk(15, 500))
+                .foregroundStyle(Palette.dim)
+                .opacity(needsPermission ? 1 : 0)
+                .disabled(!needsPermission)
+                .frame(height: 44)
+                .padding(.bottom, 6)
         }
         .background(Palette.bg.ignoresSafeArea())
         .foregroundStyle(Palette.ink)
@@ -364,7 +347,7 @@ private struct SpecialsPage: View {
     /// Laid out on a 340 × 290 board, scaled down to whatever room the page leaves.
     private static let board = CGSize(width: 340, height: 290)
     private static let stickers: [(image: String, tier: Tier, width: CGFloat, at: CGPoint, tilt: Double)] = [
-        ("IntroStickerVintage", .vintage, 150, CGPoint(x: 88, y: 72), -7),
+        ("IntroStickerVintage", .vintage, 136, CGPoint(x: 84, y: 66), -5),
         ("IntroStickerTest", .onTest, 180, CGPoint(x: 246, y: 66), 5),
         ("IntroStickerWorks", .works, 270, CGPoint(x: 178, y: 200), -2),
     ]
@@ -425,8 +408,8 @@ private struct SpecialsPage: View {
 }
 
 /// The finale: event wraps, the rarest thing in the book. The app's own sticker turns to foil,
-/// then a tag for each event slaps down round it, then the words. The user's own drawing of a
-/// Christmas bus: the wrap photos we have are other people's.
+/// then a tag for each event slaps down round it, then the words. The sticker is the
+/// Christmas tram of 2026, #3193.
 private struct WrapsPage: View {
     let active: Bool
     @State private var dressed = false
