@@ -836,6 +836,17 @@ private struct VehicleTags: View {
             .padding(.top, 5)
             .accessibilityLabel(Text("Special livery: \(livery.name.lowercased())"))
         }
+        // Lent by another city: ON LOAN FROM GDAŃSK, then BACK TO GDAŃSK.
+        if let guest = model?.guest(of: number) {
+            HStack(spacing: 5) {
+                Image(systemName: "suitcase.fill")
+                    .font(.system(size: 9, weight: .bold))
+                Mono(guest.tag, size: 10, weight: 700, spacing: 0.1, color: guest.gone == nil ? Palette.yellow : Palette.dim)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(guest.gone == nil ? Palette.yellow : Palette.dim)
+            .padding(.top, 5)
+        }
         DepartureTag(model: model, number: number)
     }
 }

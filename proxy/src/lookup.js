@@ -122,6 +122,8 @@ function describe(m, b, number) {
     partner: m.sets?.find((pair) => pair.includes(number))?.find((n) => n !== number) ?? null,
     // Museum and club stock, out on tourist lines and at events.
     vintage: m.vintage === true && m.works !== true,
+    // A heritage car lent by another city: { home: "Gdańsk", homePl: "Gdańska", gone? }.
+    guest: m.guests?.[number] ?? null,
     // Tramwaje Warszawskie's own works cars: measurement, transport, welding.
     works: m.works === true,
     trial: m.onTest === true,
