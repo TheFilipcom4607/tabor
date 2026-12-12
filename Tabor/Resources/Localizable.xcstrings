@@ -6137,12 +6137,12 @@
         }
       }
     },
-    "SWIPE TO EDIT": {
+    "SWIPE: EDIT / DELETE": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "PRZESUŃ, BY EDYTOWAĆ"
+            "value": "PRZESUŃ: EDYTUJ / USUŃ"
           }
         }
       }

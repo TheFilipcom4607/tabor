@@ -193,7 +193,7 @@ struct VehicleView: View {
                 HStack(alignment: .firstTextBaseline) {
                     SectionLabel(text: String(localized: "YOUR SIGHTINGS"))
                     Spacer()
-                    if !mine.isEmpty { Mono("SWIPE TO EDIT", size: 9.5, color: Palette.faint) }
+                    if !mine.isEmpty { Mono("SWIPE: EDIT / DELETE", size: 9.5, color: Palette.faint) }
                 }
                 .padding(.top, 18)
                 .padding(.bottom, 10)

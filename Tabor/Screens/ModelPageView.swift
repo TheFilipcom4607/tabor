@@ -19,10 +19,9 @@ struct ModelPageView: View {
     /// bigger the book got.
     @Query private var sightings: [Sighting]
     @State private var sort: StickerSort = .number
-    @AppStorage(DebugRecord.enabledKey) private var debugMode = false
     @AppStorage("huntTargets") private var huntTargets = HuntTargets()
     @AppStorage("huntFilter") private var huntFilter: HuntFilter = .uncaught
-    /// Debug: the vehicle picked for deletion, waiting for confirmation.
+    /// The vehicle picked for deletion, waiting for confirmation.
     @State private var deleting: Int?
     /// The sticker just stuck in, bouncing once it's scrolled into view.
     @State private var landed: Int?
@@ -255,16 +254,13 @@ struct ModelPageView: View {
         }
     }
 
-    /// Debug only: long-press a caught sticker to take it out of the book.
-    @ViewBuilder
-    private func debugMenu(_ number: Int) -> some View {
-        if debugMode {
-            Button("Delete from book", systemImage: "trash", role: .destructive) {
-                // Let the menu finish closing, or the dialog has nothing to present from.
-                Task {
-                    try? await Task.sleep(for: .milliseconds(350))
-                    deleting = number
-                }
+    /// Long-press a caught sticker to take it out of the book.
+    private func deleteButton(_ number: Int) -> some View {
+        Button("Delete from book", systemImage: "trash", role: .destructive) {
+            // Let the menu finish closing, or the dialog has nothing to present from.
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                deleting = number
             }
         }
     }
@@ -306,7 +302,7 @@ struct ModelPageView: View {
     }
 
     private func sticker(_ n: Int, model: VehicleModel, timesSeen: Int, pictures: VehicleSightings) -> some View {
-        // A button, not a NavigationLink: a link steals the long press the debug delete menu needs.
+        // A button, not a NavigationLink: a link steals the long press the delete menu needs.
         Button { router.bookPath.append(.vehicle(modelId: model.id, number: n)) } label: {
             DieCut(number: n, sticker: pictures.sticker(number: n, modelId: model.id),
                    photo: pictures.photo(number: n, modelId: model.id), maxPixel: ThumbStore.page,
@@ -325,7 +321,7 @@ struct ModelPageView: View {
             .scaleEffect(landed == n ? 1.12 : 1)
         }
         .buttonStyle(StickerPressStyle(tilt: stickerTilt(n)))
-        .contextMenu { debugMenu(n) }
+        .contextMenu { deleteButton(n) }
     }
 
     /// The row a caught number's sticker is in, laid out as the page draws it.
