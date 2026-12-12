@@ -1814,7 +1814,11 @@ WORKS_TRAMS = [
     # The 105N/LAB (tramwar.pl/tw-laboratorium.html).
     ("Konstal", "105N", 1022, 1975, "CLET", "laboratory"),
     # Built new by ZPS Stargard in 2015, snowploughs in winter (tramwar.pl/tw-uniwersalne.html).
-    *[("ZPS Stargard", "4NA-DT", n, 2015, 'T-1 "ZETiT"', "universal") for n in range(9001, 9007)],
+    # All six belong to T-1, but the page gives two pairs a home: #9001-9002 on Praga depot's grounds,
+    # #9003-9004 on Mokotów's (seen there by the user, 2026-12-12). It names none for the other two.
+    *[("ZPS Stargard", "4NA-DT", n, 2015, 'R-2 "Praga"', "universal") for n in (9001, 9002)],
+    *[("ZPS Stargard", "4NA-DT", n, 2015, 'R-3 "Mokotów"', "universal") for n in (9003, 9004)],
+    *[("ZPS Stargard", "4NA-DT", n, 2015, 'T-1 "ZETiT"', "universal") for n in (9005, 9006)],
 ]
 # Job -> what follows the type in the model's name, in English and Polish (tramwar.pl's own
 # words for the Polish; 388 has its job painted on its side).

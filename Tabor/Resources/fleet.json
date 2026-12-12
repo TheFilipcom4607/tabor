@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-09), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-09), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-12 09:28 UTC",
+ "fetched": "2026-12-12 10:49 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -10935,10 +10935,24 @@
    "batches": [
     {
      "year": 2015,
+     "depotCode": "R-2",
+     "depotName": "Praga",
+     "operator": "Tramwaje Warszawskie",
+     "numbers": [9001, 9002]
+    },
+    {
+     "year": 2015,
+     "depotCode": "R-3",
+     "depotName": "Mokotów",
+     "operator": "Tramwaje Warszawskie",
+     "numbers": [9003, 9004]
+    },
+    {
+     "year": 2015,
      "depotCode": "T-1",
      "depotName": "ZETiT",
      "operator": "Tramwaje Warszawskie",
-     "numbers": [9001, 9002, 9003, 9004, 9005, 9006]
+     "numbers": [9005, 9006]
     }
    ],
    "vintage": false,
