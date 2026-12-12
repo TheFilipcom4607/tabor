@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-09), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-09), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-12 12:10 UTC",
+ "fetched": "2026-12-12 12:37 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -11384,8 +11384,8 @@
    "number": 1911,
    "from": "2026-12-12",
    "to": "2026-12-20",
-   "name": "CHRISTMAS 2026",
-   "namePl": "ŚWIĘTA 2026",
+   "name": "ORLEN CHRISTMAS 26",
+   "namePl": "ORLEN ŚWIĘTA 26",
    "event": "christmas",
    "hues": ["red"],
    "words": ["ENERGIĄ NA ŚWIĘTA"],

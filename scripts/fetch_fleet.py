@@ -1515,7 +1515,8 @@ WRAPS = [
     # Orlen's free Christmas bus with WTP: WTP's Instagram stories of 2026-12-12 show #1911 in Orlen's
     # red with white snowflakes, "Z energią na święta" along the roof, the yellow roof cover kept. The
     # feed had it on line "ŚW" that day. Runs 12-20 Dec (warszawa19115.pl, "Święta w Warszawie 2026").
-    ("bus-1911-xmas-2026", "BUS", 1911, "2026-12-12", "2026-12-20", "CHRISTMAS 2026", "ŚWIĘTA 2026",
+    # Named for Orlen: it's their ad, not one of the city's own Christmas vehicles (the user's call).
+    ("bus-1911-xmas-2026", "BUS", 1911, "2026-12-12", "2026-12-20", "ORLEN CHRISTMAS 26", "ORLEN ŚWIĘTA 26",
      "christmas", ["red"], ["ENERGIĄ NA ŚWIĘTA"], ["ŚW"]),
 ]
 
