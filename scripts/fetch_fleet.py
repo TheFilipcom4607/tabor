@@ -1512,6 +1512,11 @@ WRAPS = [
     # than a claim. "Wesołych Świąt!" on the roof is no use as words: plain vehicles' displays say it.
     ("tram-3193-xmas-2026", "TRAM", 3193, "2026-12-12", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
      "christmas", ["green", "red"], [], []),
+    # Orlen's free Christmas bus with WTP: WTP's Instagram stories of 2026-12-12 show #1911 in Orlen's
+    # red with white snowflakes, "Z energią na święta" along the roof, the yellow roof cover kept. The
+    # feed had it on line "ŚW" that day. Runs 12-20 Dec (warszawa19115.pl, "Święta w Warszawie 2026").
+    ("bus-1911-xmas-2026", "BUS", 1911, "2026-12-12", "2026-12-20", "CHRISTMAS 2026", "ŚWIĘTA 2026",
+     "christmas", ["red"], ["ENERGIĄ NA ŚWIĘTA"], ["ŚW"]),
 ]
 
 
