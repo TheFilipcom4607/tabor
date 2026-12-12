@@ -1506,6 +1506,12 @@ WRAPS = [
     # Same 6 Jan end as #3227. "Autobus Św…" in script on the windows is cut off, so no words.
     ("bus-5913-xmas-2026", "BUS", 5913, "2026-12-01", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
      "christmas", ["red"], [], []),
+    # WTP's Instagram story of 2026-12-12 shows #3193's front in the green wrap, and KMKM's shows its
+    # side that morning; out from 12 Dec between pl. Narutowicza and Centrum (WTP). Same 6 Jan end as
+    # #3227. The green is so dull it counts as grey (saturation 0.2), so a catch gets the chip rather
+    # than a claim. "Wesołych Świąt!" on the roof is no use as words: plain vehicles' displays say it.
+    ("tram-3193-xmas-2026", "TRAM", 3193, "2026-12-12", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
+     "christmas", ["green", "red"], [], []),
 ]
 
 
