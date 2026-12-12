@@ -103,6 +103,9 @@ private func sampleModel() -> VehicleModel {
     #expect(NumberExtractor.digitTokens("2022/6").map(\.value) == [2022])
     #expect(NumberExtractor.digitTokens("180/6").isEmpty)
     #expect(NumberExtractor.digitTokens("6/2022").isEmpty)
+    // A speck after #4234 read as a full stop, and a small 1034 behind it led instead.
+    #expect(NumberExtractor.digitTokens("4234.").map(\.value) == [4234])
+    #expect(NumberExtractor.digitTokens("12.12.2026. 160. 20:15.").isEmpty)
     // A plate's digits read apart from "WGM" (TestFlight: "WGM 02115" offered tram 2115).
     #expect(NumberExtractor.digitTokens("02115").isEmpty)
 }
@@ -190,6 +193,19 @@ private func sampleModel() -> VehicleModel {
     // On its own, a 3-digit fleet number still reads.
     #expect(NumberExtractor.best(in: [TextObservation(text: "503", confidence: 1, height: 0.03)],
                                  mode: .auto, catalog: catalog) == 503)
+}
+
+@Test func aSignOnItsSideIsNotTheFleetNumber() {
+    // The parade of 2026-12-12: the "160 lat" disc over #838, and #160 is a SAN H100B.
+    let disc = TextObservation(text: "160 g", confidence: 1, height: 0.067, sideways: true)
+    let number = TextObservation(text: "838", confidence: 1, height: 0.033)
+    #expect(NumberExtractor.best(in: [disc, number], mode: .auto, catalog: catalog) == 838)
+    // A photo that came in turned: everything is sideways, and the number still reads.
+    let turned = TextObservation(text: "4234", confidence: 1, height: 0.04, sideways: true)
+    #expect(NumberExtractor.best(in: [turned], mode: .auto, catalog: catalog) == 4234)
+    // An upright stranger isn't a reason to drop it.
+    let stranger = TextObservation(text: "7341", confidence: 1, height: 0.03)
+    #expect(NumberExtractor.best(in: [turned, stranger], mode: .auto, catalog: catalog) == 4234)
 }
 
 @Test func certainModelLeadsOverABusOrTram() {

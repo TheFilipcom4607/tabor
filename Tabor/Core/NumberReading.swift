@@ -10,12 +10,15 @@ public struct TextObservation: Sendable {
     /// Where it is, normalised to the whole photo with a top-left origin: the sticker
     /// cutter keeps the object the number is on. Live frames don't fill it in.
     public let box: CGRect?
+    /// Whether it runs up or down the photo: its box is taller than wide, in pixels.
+    public let sideways: Bool
 
-    public init(text: String, confidence: Float, height: Double, box: CGRect? = nil) {
+    public init(text: String, confidence: Float, height: Double, box: CGRect? = nil, sideways: Bool = false) {
         self.text = text
         self.confidence = confidence
         self.height = height
         self.box = box
+        self.sideways = sideways
     }
 }
 
@@ -54,7 +57,7 @@ public enum NumberExtractor {
     /// Every plausible number in the frame with its score; `best` picks the top one.
     public static func candidates(in observations: [TextObservation], mode: CatchMode,
                                   catalog: FleetCatalog) -> [(number: Int, score: Double)] {
-        var scored: [(number: Int, score: Double, digits: Int, height: Double, known: Bool)] = []
+        var scored: [(number: Int, score: Double, digits: Int, height: Double, known: Bool, sideways: Bool)] = []
         for obs in observations {
             let tokens = digitTokens(obs.text).map { (value: $0.value, digits: $0.digits, lookalike: false) }
                 + lookalikeTokens(obs.text).map { (value: $0.value, digits: $0.digits, lookalike: true) }
@@ -75,9 +78,13 @@ public enum NumberExtractor {
                 // On a bus and a tram alike (2022): its model is a guess, so a number of about
                 // the same size whose model is certain leads.
                 if knownHere, catalog.match(number: value, kind: mode.kind).candidates.count > 1 { score -= guessPenalty }
-                scored.append((value, score, digits, obs.height, knownAnywhere))
+                scored.append((value, score, digits, obs.height, knownAnywhere, obs.sideways && digits >= 3))
             }
         }
+        // A sign turned on its side isn't the fleet number: the parade trams' "160 lat" discs read
+        // as bus #160 and beat 403 and 838 (2026-12-12). Only next to a real number the right way
+        // up, though: in a photo that came in turned, every number is sideways.
+        if scored.contains(where: { $0.known && $0.digits >= 3 && !$0.sideways }) { scored.removeAll(where: \.sideways) }
         // A display's line is big, and can be a fleet number too (the 503 is a 13N tram's): next
         // to a known 4-digit number, a 3-digit one is the line.
         let longKnown = scored.contains { $0.digits >= 4 && catalog.isKnown(number: $0.number) }
@@ -160,7 +167,9 @@ public enum NumberExtractor {
             let lettered = before.isLetter || after.isLetter
             // A slash after 4-5 digits isn't a line's brigade ("180/6": lines have 3 at most);
             // it's paint read as text, like the stripe and lamp after #2022.
+            // A full stop that ends the text is a speck or a bolt, as after #4234 (2026-12-12).
             let gluedAfter = glue.contains(after) && !(after == "/" && len >= 4)
+                && !(after == "." && len == 4 && j == chars.count - 1)
             if (2...5).contains(len), chars[i] != "0", !lettered, !platePrefix(chars, before: i),
                !glue.contains(before), !gluedAfter,
                let n = Int(String(chars[i..<j])) {

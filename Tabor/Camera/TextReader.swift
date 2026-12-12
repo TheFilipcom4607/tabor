@@ -63,13 +63,14 @@ enum TextReader {
             // One handler for the whole frame and the tiles: it keeps what it has worked out
             // about the picture, so each further read doesn't start from the bare pixels.
             let handler = VNImageRequestHandler(cgImage: cg, orientation: orientation)
-            report.full = read(handler, roi: nil)
+            let size = image.size
+            report.full = read(handler, roi: nil, size: size)
             report.candidates = NumberExtractor.candidates(in: report.full, mode: mode, catalog: Fleet.catalog)
             if NumberExtractor.wantsCloserLook(report.candidates) {
                 let pass = report.candidates.isEmpty ? "tiles" : "full+tiles"
                 var done = 0
                 for roi in NumberExtractor.tiles {
-                    report.tiles += read(handler, roi: roi)
+                    report.tiles += read(handler, roi: roi, size: size)
                     done += 1
                     report.candidates = NumberExtractor.candidates(in: report.full + report.tiles, mode: mode, catalog: Fleet.catalog)
                     if NumberExtractor.closerLookDone(report.candidates, read: done, catalog: Fleet.catalog) { break }
@@ -101,7 +102,8 @@ enum TextReader {
         return ctx.makeImage() ?? cg
     }
 
-    private static func read(_ handler: VNImageRequestHandler, roi: CGRect?) -> [TextObservation] {
+    /// `size` is the upright photo's: a box is normalised, so it can't say by itself which way text runs.
+    private static func read(_ handler: VNImageRequestHandler, roi: CGRect?, size: CGSize) -> [TextObservation] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
@@ -113,8 +115,10 @@ enum TextReader {
         let scale = Double(roi?.height ?? 1)
         return (request.results ?? []).flatMap { obs in
             let box = NumberExtractor.ocrBox(obs.boundingBox, roi: roi)
+            let sideways = box.width * size.width < box.height * size.height
             return obs.topCandidates(2).map {
-                TextObservation(text: $0.string, confidence: $0.confidence, height: Double(obs.boundingBox.height) * scale, box: box)
+                TextObservation(text: $0.string, confidence: $0.confidence, height: Double(obs.boundingBox.height) * scale, box: box,
+                                sideways: sideways)
             }
         }
     }
