@@ -1198,7 +1198,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "miejsc siedzących: %@"
+            "value": "%@ siedzących"
           }
         }
       }

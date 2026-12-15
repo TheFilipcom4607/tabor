@@ -340,7 +340,7 @@ struct ModelPageView: View {
             .map { Row(grid: Self.strays, index: $0 / Self.columns) }
     }
 
-    /// Length, drive and room, from the city's open data; each tile only if it's known. A model
+    /// Length, drive and room, from the city's open data; each column only if it's known. A model
     /// the city lists under several types shows each drive and the range of the rest.
     private func specsRow(_ s: SpecsSpread, kind: VehicleKind) -> some View {
         let drives = s.drives.isEmpty && kind == .tram ? [ModelSpecs.Drive.electric] : s.drives
@@ -351,19 +351,19 @@ struct ModelPageView: View {
         case nil: nil
         }
         let metres = FloatingPointFormatStyle<Double>(locale: .app).precision(.fractionLength(0...1))
-        return HStack(spacing: 9) {
+        return HStack(alignment: .top, spacing: 12) {
             if let m = s.metres {
-                StatTile(label: String(localized: "LENGTH"), value: "\(span(m) { $0.formatted(metres) }) M",
-                         valueSize: 17, caption: s.floor?.name, stretch: true)
+                StatTile(label: String(localized: "LENGTH"), value: "\(span(m) { $0.formatted(metres) }) m",
+                         valueSize: 17, caption: s.floor?.name, stretch: true).content
             }
             if !drives.isEmpty {
                 // One drive a line: "ELECTRIC / DIESEL" on one would shrink to fit a third of the screen.
-                StatTile(label: String(localized: "DRIVE"), value: drives.map(\.name).joined(separator: " /\n"),
-                         valueSize: 17, valueLines: drives.count, caption: airCon, stretch: true)
+                StatTile(label: String(localized: "DRIVE"), value: drives.map(\.name).joined(separator: "\n"),
+                         valueSize: 17, valueLines: drives.count, caption: airCon, stretch: true).content
             }
             if let places = s.places {
                 StatTile(label: String(localized: "PASSENGERS"), value: span(places) { "\($0)" }, valueSize: 17,
-                         caption: s.seats.map { String(localized: "\(span($0) { "\($0)" }) seated") }, stretch: true)
+                         caption: s.seats.map { String(localized: "\(span($0) { "\($0)" }) seated") }, stretch: true).content
             }
         }
         .fixedSize(horizontal: false, vertical: true)

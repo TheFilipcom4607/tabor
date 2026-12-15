@@ -194,6 +194,14 @@ struct StatTile: View {
     var stretch = false
 
     var body: some View {
+        content
+            .padding(.vertical, 12)
+            .padding(.horizontal, 13)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
+    }
+
+    var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             Mono(label, size: 10, spacing: 0.12)
             Text(value)
@@ -213,10 +221,6 @@ struct StatTile: View {
         // minWidth 0: a value or caption a hair too wide for its share ("siedzących: 25—29" on
         // a 390 pt phone) would otherwise widen the tile and the row past the screen (#55).
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: stretch ? .infinity : nil, alignment: .topLeading)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 13)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
     }
 }
 

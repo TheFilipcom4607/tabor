@@ -74,13 +74,7 @@ struct RevealView: View {
     private static let shotDate: DateFormatter = {
         let f = DateFormatter()
         f.locale = .app
-        f.setLocalizedDateFormatFromTemplate("dMMM")
-        return f
-    }()
-
-    private static let shotYear: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy"
+        f.setLocalizedDateFormatFromTemplate("dMMMy")
         return f
     }()
 
@@ -145,32 +139,29 @@ struct RevealView: View {
         .padding(.horizontal, 26)
         let details = Group {
             if ready, let model, let number {
-                HStack(spacing: 10) {
-                    let seen = (existing?.timesSeen ?? 0) + 1
-                    // YOUR 12th of 60 for a new vehicle, YOUR 3rd sighting for one you have:
-                    // its own "YOUR", since Polish says TWÓJ 12. but TWOJA 3. obserwacja.
-                    StatTile(label: isNewVehicle ? String(localized: "YOUR", comment: "Reveal tile: your Nth of this model")
-                                 : String(localized: "reveal.your.sighting", defaultValue: "YOUR",
-                                          comment: "Reveal tile: your Nth sighting of this vehicle"),
-                             value: Ordinal.string(isNewVehicle ? modelOwned + added : seen),
-                             valueColor: Palette.yellow,
-                             caption: !isNewVehicle ? String(localized: "caption.sighting", defaultValue: "sighting")
-                                 : countsHere ? String(localized: "of \(model.progressFleet)")
-                                 : String(localized: "of \(model.retired.count) retired"))
-                    let modelCount = countsHere ? modelOwned + added : stats.progress(model: model)
-                    StatTile(label: String(localized: "MODEL"), value: isNewModel ? String(localized: "NEW", comment: "Reveal tile: a model new to you") : "\(modelCount)",
-                             valueColor: isNewModel ? Palette.green : Palette.ink,
-                             caption: isNewModel ? String(localized: "species") : String(localized: "of \(model.progressFleet)"))
+                HStack(spacing: 12) {
+                    let total = countsHere ? model.progressFleet : model.retired.count
+                    let have = modelOwned + added
+                    ProgressBar(fraction: Double(have) / Double(max(total, 1)), color: tier.bar, height: 5)
+                    if countsHere {
+                        OwnedCount(owned: have, fleet: total, size: 15)
+                    } else {
+                        Text("\(have) ") + Text("of \(total) retired")
+                    }
                     if Calendar.current.isDateInToday(draft.date) {
                         let streak = draft.book.streak
-                        StatTile(label: String(localized: "STREAK"), value: "\(streak)",
-                                 caption: PluralCaption.days(streak))
+                        Label {
+                            Text(verbatim: "\(streak) \(PluralCaption.days(streak))")
+                        } icon: {
+                            Image(systemName: "flame.fill")
+                        }
+                        .accessibilityLabel(Text("STREAK") + Text(": \(streak)"))
                     } else {
-                        // Imported shot from another day: it doesn't touch today's streak.
-                        StatTile(label: String(localized: "SHOT", comment: "Reveal tile: the date an imported photo was taken"), value: Self.shotDate.string(from: draft.date).uppercased(),
-                                 valueSize: 18, caption: Self.shotYear.string(from: draft.date))
+                        Label(Self.shotDate.string(from: draft.date), systemImage: "calendar")
                     }
                 }
+                .font(.subheadline)
+                .foregroundStyle(Palette.routeInk)
                 .padding(.top, 14)
                 .padding(.horizontal, 26)
                 .opacity(landed ? 1 : 0)
@@ -219,14 +210,10 @@ struct RevealView: View {
                 Text(wrap.map { RevealHint.wrapped($0, isNewVehicle: isNewVehicle, newForm: newForm) }
                      ?? RevealHint.text(model: model, number: number, owned: owned, isNewVehicle: isNewVehicle,
                                         timesSeen: (existing?.timesSeen ?? 0) + 1, firstWorks: firstWorks))
-                    .font(TaborFont.grotesk(13))
-                    .foregroundStyle(Palette.greenInk)
+                    .font(TaborFont.grotesk(15))
+                    .foregroundStyle(Palette.routeInk)
                     .lineSpacing(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 13)
-                    .padding(.horizontal, 15)
-                    .background(Palette.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.green.opacity(0.28)))
                     .padding(.top, 14)
                     .padding(.horizontal, 26)
                     .opacity(landed ? 1 : 0)
@@ -356,7 +343,7 @@ struct RevealView: View {
                     stage(number: number, model: model, tier: tier, isNew: isNewVehicle && ready, foil: wrap != nil)
                         .scaleEffect(tall ? 1.3 : 1)
                         .frame(maxWidth: .infinity)
-                        .frame(height: tall ? 340 : 250)
+                        .frame(height: tall ? 340 : 280)
                         .padding(.top, 12)
                     shotStrip
                         .frame(maxWidth: .infinity)
@@ -854,7 +841,7 @@ struct RevealView: View {
                     Image(uiImage: img)
                         .resizable()
                         .scaledToFit()
-                        .frame(maxWidth: 330, maxHeight: 170)
+                        .frame(maxWidth: 330, maxHeight: 210)
                         .modifier(FoilIf(on: foil, image: Image(uiImage: img), width: 5, animated: true))
                         // Shadow before the sheen: under it, the blur was redrawn every frame.
                         .shadow(color: .black.opacity(0.6), radius: 14, y: 16)
