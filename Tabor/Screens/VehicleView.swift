@@ -43,11 +43,7 @@ struct VehicleView: View {
         return List {
             VStack(alignment: .leading, spacing: 0) {
                 TopBar {
-                    Button { dismiss() } label: {
-                        Mono("← \((model?.name ?? String(localized: "BACK")).uppercased())", size: 12, spacing: 0.16)
-                            .lineLimit(1)
-                    }
-                    .buttonStyle(.plain)
+                    BookBackButton(title: model?.name ?? String(localized: "BACK").capitalized)
                 } trailing: {
                     if let share = shares[shareStyle] ?? shares.values.first {
                         if canPickStyle { shareStylePicker }

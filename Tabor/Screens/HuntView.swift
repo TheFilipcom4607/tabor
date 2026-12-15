@@ -854,15 +854,13 @@ struct HuntView: View, Equatable {
                 }
                 queryFocused = true
             } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 10.5, weight: .bold))
-                    Mono("SEARCH", size: 10.5, weight: 600, spacing: 0.1, color: .white.opacity(0.85))
-                }
-                .foregroundStyle(.white.opacity(0.85))
-                .padding(.vertical, 6)
-                .padding(.horizontal, 10)
-                .glass(Capsule())
+                Label(String(localized: "SEARCH").capitalized, systemImage: "magnifyingglass")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .controlGlass()
+                    .hitArea(top: 4, bottom: 4, sides: 2)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Search for a fleet number or a line")
@@ -911,7 +909,7 @@ struct HuntView: View, Equatable {
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
-            .glass(Capsule())
+            .controlGlass()
             Button("Cancel") { endSearch() }
                 .font(TaborFont.grotesk(15, 600))
                 .foregroundStyle(Palette.radar)
@@ -927,43 +925,48 @@ struct HuntView: View, Equatable {
         // until a filter is on.
         let tight = !starred.isEmpty
         return HStack(spacing: tight ? 5 : 7) {
-            ForEach(HuntFilter.allCases.filter { $0 != .starred || !starred.isEmpty }, id: \.self) { f in
-                let on = f == filter
-                Button {
-                    guard !on else { return }
-                    Haptics.shared.tick()
-                    withAnimation(.snappy) {
-                        filter = f
-                        selectedId = nil
-                        openGroup = nil
-                    }
-                } label: {
-                    // A chip never wraps: a long translation shrinks a touch instead. The ★
-                    // view is just the star: the row is full on a 390 pt phone in Polish.
-                    Group {
-                        if f == .starred {
-                            Image(systemName: "star.fill")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(on ? Palette.bg : Palette.yellow)
-                                .padding(.horizontal, -2)
-                        } else {
-                            Mono(f.name, size: 11, weight: 600, spacing: 0.1, color: on ? Palette.bg : .white.opacity(0.75))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+            HStack(spacing: 0) {
+                ForEach(HuntFilter.allCases.filter { $0 != .starred || !starred.isEmpty }, id: \.self) { f in
+                    let on = f == filter
+                    Button {
+                        guard !on else { return }
+                        Haptics.shared.tick()
+                        withAnimation(.snappy) {
+                            filter = f
+                            selectedId = nil
+                            openGroup = nil
                         }
+                    } label: {
+                        // A chip never wraps: a long translation shrinks a touch instead. The ★
+                        // view is just the star: the row is full on a 390 pt phone in Polish.
+                        Group {
+                            if f == .starred {
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(on ? Palette.bg : Palette.yellow)
+                                    .padding(.horizontal, -2)
+                            } else {
+                                Text(f.name.capitalized)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(on ? Palette.bg : Palette.ink)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                            }
+                        }
+                        .padding(.vertical, 7)
+                        .padding(.horizontal, tight ? 9 : 12)
+                        .background(on ? Palette.ink : .clear, in: Capsule())
+                        // Taller to tap than they look, so a hurried thumb doesn't zoom the map
+                        // instead (#109): half the gap to the header, all of it to the chips below.
+                        .hitArea(top: 6, bottom: 8, sides: 0)
                     }
-                    .padding(.vertical, 7)
-                    .padding(.horizontal, tight ? 10 : 12)
-                    .background(on ? Palette.ink : .clear, in: Capsule())
-                    .glass(Capsule())
-                    // Taller to tap than they look, so a hurried thumb doesn't zoom the map
-                    // instead (#109): half the gap to the header, all of it to the chips below.
-                    .hitArea(top: 6, bottom: 8, sides: 3)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(f.name.capitalized)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(f.name.capitalized)
-                .accessibilityAddTraits(on ? .isSelected : [])
             }
+            .padding(3)
+            .controlGlass()
             Spacer(minLength: 0)
             filterButton(compact: tight)
         }
@@ -981,16 +984,16 @@ struct HuntView: View, Equatable {
                 Image(systemName: "line.3.horizontal.decrease")
                     .font(.system(size: 11, weight: .bold))
                 if on || !compact {
-                    Mono(on ? "\(targets.count)" : "FILTER", size: 11, weight: 600, spacing: 0.1,
-                         color: on ? Palette.bg : .white.opacity(0.75))
+                    Text(on ? String(targets.count) : String(localized: "FILTER").capitalized)
+                        .font(.system(size: 13, weight: .semibold))
                         .contentTransition(.numericText())
                 }
             }
             .foregroundStyle(on ? Palette.bg : .white.opacity(0.75))
-            .padding(.vertical, 7)
-            .padding(.horizontal, compact ? 10 : 11)
+            .frame(height: 36)
+            .padding(.horizontal, compact ? 12 : 11)
             .background(on ? Palette.radar : .clear, in: Capsule())
-            .glass(Capsule())
+            .controlGlass()
             // As the chips, and out towards the screen's edge too: people open their saved
             // filter in a hurry (#109).
             .hitArea(top: 6, bottom: 8, sides: 3, trailing: 14)

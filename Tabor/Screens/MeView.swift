@@ -59,7 +59,14 @@ struct MeView: View, Equatable {
                 } trailing: {
                     Button {
                         showSettings = true
-                    } label: { Mono("SETTINGS", size: 12) }
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 40, height: 40)
+                            .controlGlass()
+                    }
+                    .accessibilityLabel("Settings")
                     .buttonStyle(.plain)
                 }
 
@@ -152,12 +159,20 @@ struct MeView: View, Equatable {
     private func statsSection(_ stats: CollectionStats, streak: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "STATS"))
+                Text("Stats").font(TaborFont.grotesk(18, 650))
                 Spacer()
                 if !sightings.isEmpty {
                     Button {
                         showStats = true
-                    } label: { Mono("ALL STATS", size: 10.5, color: Palette.yellow) }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(String(localized: "ALL STATS").capitalized)
+                            Image(systemName: "chevron.forward").font(.caption.bold())
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.yellow)
+                        .hitArea(top: 10, bottom: 10, sides: 4)
+                    }
                     .buttonStyle(.plain)
                 }
             }
@@ -402,23 +417,22 @@ private struct StatsStrip: View {
             ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                 VStack(spacing: 3) {
                     Text(item.0)
-                        .font(TaborFont.mono(18, 700))
+                        .font(TaborFont.grotesk(22, 700))
                         .foregroundStyle(item.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Mono(item.1, size: 8.5, color: Palette.dim)
+                    Mono(item.1, size: 10, spacing: 0.03, color: Palette.sub)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .padding(.horizontal, 6)
+                .padding(.vertical, 7)
+                .padding(.horizontal, 3)
                 .overlay(alignment: .leading) {
                     if i > 0 { Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1) }
                 }
             }
         }
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.06)))
     }
 }
 

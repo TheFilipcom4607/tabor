@@ -25,7 +25,6 @@ struct ModelPageView: View {
     @State private var deleting: Int?
     /// The sticker just stuck in, bouncing once it's scrolled into view.
     @State private var landed: Int?
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(Router.self) private var router
     /// Beside the index on a wide screen, where there's nothing to go back to.
@@ -50,8 +49,7 @@ struct ModelPageView: View {
         VStack(alignment: .leading, spacing: 0) {
             TopBar {
                 if !wide {
-                    Button { dismiss() } label: { Mono("← BACK", size: 12, spacing: 0.16) }
-                        .buttonStyle(.plain)
+                    BookBackButton(title: String(localized: "BACK").capitalized)
                 }
             } trailing: { EmptyView() }
             ScreenTitle(text: String(localized: "Model not in the fleet data"))
@@ -78,8 +76,7 @@ struct ModelPageView: View {
         return VStack(alignment: .leading, spacing: 0) {
             TopBar {
                 if !wide {
-                    Button { dismiss() } label: { Mono("← ALL MODELS", size: 12, spacing: 0.16) }
-                        .buttonStyle(.plain)
+                    BookBackButton(title: String(localized: "All models"))
                 }
             } trailing: {
                 HStack(spacing: 14) {

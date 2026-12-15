@@ -25,13 +25,11 @@ enum AppTab: String, CaseIterable {
     }
 }
 
-/// Bottom bar: icon over a mono label, lit in the tab's accent, with a soft glow
-/// under the active icon and a bounce on switch.
+/// Bottom bar: icon over a mono label, lit in the tab's accent, with a bounce on switch.
 struct TabBar: View {
     @Binding var selection: AppTab
     /// Tapping the tab you're already on (e.g. BOOK pops back to the index).
     var onReselect: (AppTab) -> Void = { _ in }
-    @Namespace private var glow
     /// Bumped when a tab becomes active, so only that icon bounces (not the one left behind).
     @State private var bounces: [AppTab: Int] = [:]
     /// The tab just tapped, lit before the app has switched to it. A tab opened for the first
@@ -58,22 +56,14 @@ struct TabBar: View {
                     }
                 } label: {
                     VStack(spacing: 5) {
-                        ZStack {
-                            if on {
-                                Circle()
-                                    .fill(tab.accent.opacity(0.22))
-                                    .frame(width: 34, height: 34)
-                                    .blur(radius: 10)
-                                    .matchedGeometryEffect(id: "glow", in: glow)
-                            }
-                            Image(systemName: tab.symbol)
-                                .font(.system(size: 19, weight: .semibold))
-                                .foregroundStyle(on ? tab.accent : Color.white.opacity(0.3))
-                                .symbolEffect(.bounce.down, value: bounces[tab, default: 0])
-                        }
-                        .frame(height: 24)
-                        Mono(tab.rawValue, size: 10, weight: on ? 600 : 400, spacing: 0.1,
-                             color: on ? tab.accent : Palette.dim)
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(on ? tab.accent : Palette.sub)
+                            .symbolEffect(.bounce.down, value: bounces[tab, default: 0])
+                            .frame(height: 24)
+                        Text(tab.rawValue.capitalized)
+                            .font(.system(size: 11, weight: on ? .semibold : .medium))
+                            .foregroundStyle(on ? tab.accent : Palette.sub)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 9)

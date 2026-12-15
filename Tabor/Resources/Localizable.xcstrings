@@ -8072,22 +8072,12 @@
         }
       }
     },
-    "← ALL MODELS": {
+    "All models": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "← WSZYSTKIE MODELE"
-          }
-        }
-      }
-    },
-    "← BACK": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "← WSTECZ"
+            "value": "Wszystkie modele"
           }
         }
       }

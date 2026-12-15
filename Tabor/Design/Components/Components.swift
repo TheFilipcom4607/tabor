@@ -235,6 +235,34 @@ struct KindTag: View {
     }
 }
 
+extension View {
+    @ViewBuilder func controlGlass() -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(.regular, in: Capsule())
+        } else {
+            glass(Capsule())
+        }
+    }
+}
+
+struct BookBackButton: View {
+    let title: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button { dismiss() } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "chevron.backward").fontWeight(.semibold)
+                Text(title).lineLimit(1)
+            }
+            .font(.body)
+            .foregroundStyle(Palette.ink)
+            .hitArea(top: 11, bottom: 11, sides: 8)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// Top row of every inner screen: grey mono label on the left, action on the right.
 extension View {
     /// For a vertical ScrollView's content: never wider than the scroll view. Content even a third
