@@ -882,8 +882,9 @@ private struct StickerArt: View {
         if let sticker, let img = PhotoStore.thumbnail(sticker, maxPixel: 400) {
             Image(uiImage: img).resizable().scaledToFit()
                 .shadow(color: .black.opacity(0.5), radius: 3, y: 3)
-        } else if photo != nil {
-            CatchPhoto(file: photo, maxPixel: 400)
+        } else if photo != nil || sticker != nil {
+            let _ = sticker != nil ? MediaSync.shared.revision : 0
+            CatchPhoto(file: photo, maxPixel: 400, sticker: sticker)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .padding(4)
                 .background(Palette.paper, in: RoundedRectangle(cornerRadius: 9, style: .continuous))

@@ -1295,13 +1295,22 @@ struct RevealView: View {
         // PNG, for now): both off the main thread, then each sighting points at its own small
         // copies (HEIC, so new names), the book is saved once for the two, and the big ones go.
         let files = cars.map(\.photoFile)
+        let tempPhotos = files.compactMap { $0 }
+        let tempStickers = cars.compactMap(\.stickerFile).filter { $0.hasSuffix(".png") }
+        let tempFiles = tempPhotos + tempStickers
+        MediaSync.shared.beginCompaction(tempFiles)
         let original = draft.photo
         Task { @MainActor in
+            defer {
+                MediaSync.shared.endCompaction(tempFiles)
+                MediaSync.shared.reconcile()
+            }
             let shrinking = files.contains { $0 != nil }
                 ? Task.detached(priority: .utility) { PhotoStore.compact(original) } : nil
             let stickers = await TaborStore.StickerCopies(of: cars)
             let small = await shrinking?.value
             await BookQuiet.pass()
+            stickers?.skipped.forEach(MediaSync.shared.markUncompactable)
             var replaced = stickers?.swap() ?? []
             if let small {
                 for (car, file) in zip(cars, files) {
@@ -1311,10 +1320,17 @@ struct RevealView: View {
                     car.photoFile = smallFile
                     replaced.append(file)
                 }
+            } else {
+                for (car, file) in zip(cars, files) {
+                    guard let file, !car.isDeleted, car.modelContext != nil, car.photoFile == file else { continue }
+                    MediaSync.shared.markUncompactable(file)
+                }
             }
             guard !replaced.isEmpty else { return }
-            try? context.save()
-            replaced.forEach(PhotoStore.delete)
+            do {
+                try context.save()
+                replaced.forEach(PhotoStore.delete)
+            } catch {}
         }
         // After the reveal, never during it: the Photos permission prompt may appear here.
         if draft.fromCamera, saveToGallery {
@@ -1326,12 +1342,22 @@ struct RevealView: View {
         if s.stickerFile == nil, let stickerTask = draft.sticker {
             Task { @MainActor in
                 guard let png = await stickerTask.value?.png else { return }
+                let small = await Task.detached(priority: .utility) { PhotoStore.compactSticker(png) }.value
                 await BookQuiet.pass()
+                var changed = false
                 for car in shot where car.stickerFile == nil && !car.isDeleted && car.modelContext != nil {
-                    car.stickerFile = PhotoStore.save(png, ext: "png")
+                    if let small, let name = PhotoStore.save(small, ext: "heic") {
+                        car.stickerFile = name
+                        changed = true
+                    } else if let name = PhotoStore.save(png, ext: "png") {
+                        car.stickerFile = name
+                        MediaSync.shared.markUncompactable(name)
+                        changed = true
+                    }
                 }
+                guard changed else { return }
                 try? context.save()
-                await TaborStore.compactStickers(shot, in: context)
+                MediaSync.shared.reconcile()
             }
         }
         // The place wasn't known yet at the save (a quick shot, a slow fix): it follows.

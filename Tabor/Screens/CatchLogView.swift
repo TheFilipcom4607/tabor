@@ -187,8 +187,9 @@ private struct CatchLogRow: View {
         if let sticker = s.stickerFile, let img = PhotoStore.thumbnail(sticker, maxPixel: ThumbStore.logRow) {
             Image(uiImage: img).resizable().scaledToFit()
                 .modifier(FoilIf(on: s.wrap != nil, image: Image(uiImage: img), width: 2))
-        } else if s.photoFile != nil {
-            CatchPhoto(file: s.photoFile, maxPixel: ThumbStore.logRow)
+        } else if s.photoFile != nil || s.stickerFile != nil {
+            let _ = s.stickerFile != nil ? MediaSync.shared.revision : 0
+            CatchPhoto(file: s.photoFile, maxPixel: ThumbStore.logRow, sticker: s.stickerFile)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .modifier(FoilFrameIf(on: s.wrap != nil, cornerRadius: 6))
         }

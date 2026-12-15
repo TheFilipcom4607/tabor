@@ -14,6 +14,7 @@ enum WidgetBridge {
     /// What was last published and for which day (`publishedKey`), so a launch with nothing
     /// new skips the whole count.
     private static let publishedKey = "widgetPublished"
+    private static let completeKey = "widgetPublishedComplete"
 
     /// A catch copied out of the book, so the counting can leave the main thread.
     struct Row: PicturedCatch, Sendable {
@@ -37,26 +38,31 @@ enum WidgetBridge {
         let all = [key, String(day), catalog.fetched ?? "", version, Locale.app.identifier].joined(separator: "|")
         // The key lists every picked picture: kept as a digest (one that's the same next launch).
         let stamp = SHA256.hash(data: Data(all.utf8)).map { String(format: "%02x", $0) }.joined()
-        guard stamp != UserDefaults.standard.string(forKey: publishedKey), !Task.isCancelled else { return }
+        let alreadyPublished = stamp == UserDefaults.standard.string(forKey: publishedKey)
+            && UserDefaults.standard.bool(forKey: completeKey)
+            && MediaSync.shared.revision == 0
+        guard !alreadyPublished, !Task.isCancelled else { return }
         HangLog.mark("publish")
         // One pass over the book here; everything after it is off the main thread.
         let rows = sightings.map { Row(record: $0.record, photoFile: $0.photoFile, stickerFile: $0.stickerFile, cover: $0.cover) }
         let last = imageSource
-        let (snapshot, source) = await Task.detached(priority: .utility) {
+        let (snapshot, source, wrote, complete) = await Task.detached(priority: .utility) {
             build(rows, last: last, imageURL: imageURL, catalog: catalog)
         }.value
         guard !Task.isCancelled else { return }
-        imageSource = .some(source)
+        // A sticker still on its way from iCloud: try again next time.
+        if wrote || source == nil { imageSource = .some(source) }
         UserDefaults.standard.set(stamp, forKey: publishedKey)
+        UserDefaults.standard.set(complete, forKey: completeKey)
         guard let snapshot else { return }
         snapshot.save()
         WidgetSnapshot.bookKinds.forEach { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
     }
 
     /// The snapshot, with its pictures written; nil when it's the one already saved. Also
-    /// the latest catch's picture file, to tell next time whether it changed.
+    /// the latest catch's picture file, and whether every widget-visible picture is on disk.
     nonisolated private static func build(_ rows: [Row], last: String??, imageURL: URL,
-                                          catalog: FleetCatalog) -> (WidgetSnapshot?, String?) {
+                                          catalog: FleetCatalog) -> (WidgetSnapshot?, String?, Bool, Bool) {
         let latest = rows.max { $0.date < $1.date }
         let model = latest.flatMap { catalog.model(id: $0.modelId) }
         let sticker = latest.flatMap { rows.sticker(number: $0.number, modelId: $0.modelId) }
@@ -64,7 +70,7 @@ enum WidgetBridge {
 
         let imageChanged = last != .some(source)
         // Widgets have a tight memory budget: hand them a small PNG, not the full photo.
-        if imageChanged { writeImage(source, to: imageURL, maxPixel: 480) }
+        let wrote = imageChanged ? writeImage(source, to: imageURL, maxPixel: 480) : true
 
         let records = rows.map(\.record)
         let stats = CollectionStats(sightings: records)
@@ -89,7 +95,8 @@ enum WidgetBridge {
             modelsTotal: catalog.models.filter(\.regular).count,
             bestStreak: Streak.best(dates)?.days ?? 0,
             periods: periods, memories: memories)
-        return (imageChanged || snapshot != WidgetSnapshot.load() ? snapshot : nil, source)
+        let complete = (wrote || source == nil) && !deck.missingLocal
+        return (imageChanged || snapshot != WidgetSnapshot.load() ? snapshot : nil, source, wrote, complete)
     }
 
     /// Every caught vehicle that has a picture, as a card: the newest few, a pile that leans
@@ -100,6 +107,7 @@ enum WidgetBridge {
         var pile: [WidgetSnapshot.Card]
         var byKey: [String: WidgetSnapshot.Card]
         var files: [String: String]
+        var missingLocal = false
     }
 
     nonisolated private static func cards(_ sightings: [Row], stats: CollectionStats, catalog: FleetCatalog) -> Deck {
@@ -136,9 +144,14 @@ enum WidgetBridge {
 
         var files: [String: String] = [:]
         var all: [(card: WidgetSnapshot.Card, last: Date, fleet: Int)] = []
+        var missingLocal = false
         for e in byKey.values {
             guard let model = catalog.model(id: e.modelId),
-                  let source = e.v.sticker ?? e.v.photo, PhotoStore.exists(source) else { continue }
+                  let source = e.v.sticker ?? e.v.photo else { continue }
+            guard PhotoStore.exists(source) else {
+                missingLocal = true
+                continue
+            }
             let name = WidgetSnapshot.cardPrefix + (source as NSString).deletingPathExtension + ".png"
             files[name] = source
             all.append((WidgetSnapshot.Card(number: e.number, modelId: e.modelId, model: model.name(of: e.number),
@@ -157,7 +170,7 @@ enum WidgetBridge {
             .prefix(pileCount).map(\.card)
             .sorted { ($0.number &* 2_654_435_761) % 1_009 < ($1.number &* 2_654_435_761) % 1_009 }
         let byCard = Dictionary(all.map { ("\($0.card.modelId)#\($0.card.number)", $0.card) }, uniquingKeysWith: { a, _ in a })
-        return Deck(recent: Array(recent), pile: pile, byKey: byCard, files: files)
+        return Deck(recent: Array(recent), pile: pile, byKey: byCard, files: files, missingLocal: missingLocal)
     }
 
     typealias PeriodSummaryKind = WidgetSnapshot.PeriodSummary.Kind
@@ -283,13 +296,14 @@ enum WidgetBridge {
         }
     }
 
-    nonisolated private static func writeImage(_ source: String?, to url: URL, maxPixel: Int) {
+    @discardableResult
+    nonisolated private static func writeImage(_ source: String?, to url: URL, maxPixel: Int) -> Bool {
         if let source, let data = try? Data(contentsOf: PhotoStore.url(source)),
            let cg = PhotoStore.downsample(data, maxPixel: maxPixel),
            let png = UIImage(cgImage: cg).pngData() {
-            try? png.write(to: url, options: .atomic)
-        } else {
-            try? FileManager.default.removeItem(at: url)
+            return (try? png.write(to: url, options: .atomic)) != nil
         }
+        try? FileManager.default.removeItem(at: url)
+        return false
     }
 }

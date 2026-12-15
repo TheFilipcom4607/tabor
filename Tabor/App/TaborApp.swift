@@ -9,6 +9,8 @@ struct TaborApp: App {
         HangLog.start()
         // Every launch lands on CATCH: get the camera built while the first screen is.
         CameraModel.shared.prepare { LaunchTiming.mark("configured") }
+        CloudPrefs.shared.start()
+        CloudSync.shared.start()
     }
 
     var body: some Scene {
@@ -57,6 +59,9 @@ struct LaunchGate: View {
     static let onboardedKey = "onboarded"
     @AppStorage(Self.onboardedKey) private var onboarded = false
     @Query(Self.oneCatch) private var anyCatch: [Sighting]
+    /// Whether there were catches when the intro would have started. Kept, so a book syncing
+    /// in from iCloud halfway through doesn't cut the intro short before its permission pages.
+    @State private var hadCatches: Bool?
 
     private static var oneCatch: FetchDescriptor<Sighting> {
         var d = FetchDescriptor<Sighting>()
@@ -65,13 +70,16 @@ struct LaunchGate: View {
     }
 
     var body: some View {
-        if onboarded || !anyCatch.isEmpty {
-            RootView()
-                .transition(.opacity)
-        } else {
-            OnboardingView { withAnimation(.easeInOut(duration: 0.35)) { onboarded = true } }
-                .transition(.opacity)
+        Group {
+            if onboarded || (hadCatches ?? !anyCatch.isEmpty) {
+                RootView()
+                    .transition(.opacity)
+            } else {
+                OnboardingView { withAnimation(.easeInOut(duration: 0.35)) { onboarded = true } }
+                    .transition(.opacity)
+            }
         }
+        .onAppear { hadCatches = hadCatches ?? !anyCatch.isEmpty }
     }
 }
 
@@ -260,6 +268,7 @@ struct RootView: View {
                 if wasAway { LaunchTiming.warm() }
                 wasAway = false
                 LiveFleetService.shared.start(LiveFleetService.appClient)
+                CloudSync.shared.foregrounded()
                 // Shared while TABOR was closed, or the share sheet couldn't open it.
                 router.catchShared()
                 router.catchLocked()
@@ -270,6 +279,9 @@ struct RootView: View {
                 LiveFleetService.shared.stop(LiveFleetService.appClient)
                 undo.finish()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
+            undo.finish()
         }
         // The Lock Screen / Control Center control lands here.
         .onReceive(NotificationCenter.default.publisher(for: .taborOpenCatch)) { _ in
@@ -372,19 +384,25 @@ private struct BookChores: View {
 
     var body: some View {
         let records = sightings.map(\.record), widgetKey = widgetKey
+        let widgetTaskId = "\(widgetKey)|\(MediaSync.shared.revision)"
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
-            // Stickers from before they were kept as HEIC, or from a restored backup: once the
-            // first screen has settled.
+            // Stickers from before they were kept as HEIC, old uncompacted JPGs, or restored
+            // backups: compact once the first screen has settled, then sync media.
             .task {
                 try? await Task.sleep(for: .seconds(3))
-                await TaborStore.compactStickers(sightings, in: context)
+                let current = (try? context.fetch(FetchDescriptor<Sighting>())) ?? sightings
+                await TaborStore.compactStickers(current, in: context)
+                await TaborStore.compactPhotos(current, in: context)
+                MediaSync.shared.reconcile()
             }
-            // The lists' small pictures, made ahead of time and out of the way (`ThumbStore`).
+            // The lists' small pictures, made ahead of time and out of the way (`ThumbStore`),
+            // plus syncing any newly arrived/updated media.
             .task(id: pictureKey, priority: .utility) {
                 guard await settled() else { return }
                 await ThumbStore.fill(VehicleSightings(sightings).smallCopies)
+                MediaSync.shared.reconcile()
             }
             // Badges: celebrate anything newly earned, and fill in weather for the weather ones.
             // A catch saves more than once in its first seconds (pictures, place, weather): let
@@ -398,7 +416,7 @@ private struct BookChores: View {
                 await WeatherService.backfill(sightings, context: context)
             }
             // Refresh the Home / Lock Screen widgets whenever what they show could have changed.
-            .task(id: widgetKey) {
+            .task(id: widgetTaskId) {
                 guard await settled() else { return }
                 await WidgetBridge.publish(sightings, key: widgetKey)
                 // A tracked vehicle just went into the book: its Live Activity says so and ends.
@@ -412,9 +430,11 @@ private struct BookChores: View {
         (try? await Task.sleep(for: .seconds(2))) != nil
     }
 
-    /// Changes when any catch's picture does.
+    /// Changes when any catch's picture, count, or remote media arrival changes.
     private var pictureKey: Int {
         var hasher = Hasher()
+        hasher.combine(sightings.count)
+        hasher.combine(MediaSync.shared.revision)
         for s in sightings {
             hasher.combine(s.stickerFile)
             hasher.combine(s.photoFile)

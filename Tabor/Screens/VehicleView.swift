@@ -105,6 +105,11 @@ struct VehicleView: View {
                 .padding(.horizontal, 22)
 
                 let photo = mine.photo(number: number, modelId: modelId)
+                let photoAspect: Double? = photo.flatMap {
+                    if let a = PhotoStore.aspect($0) { return a }
+                    _ = MediaSync.shared.revision
+                    return nil
+                }
                 Group {
                     if photo == nil, let model {
                         WantedSlot(number: number, kind: model.kind, caught: !mine.isEmpty)
@@ -114,7 +119,7 @@ struct VehicleView: View {
                 }
                     // The photo's own shape, so a tall shot isn't cut to a strip (#27). Up to
                     // about half the screen for an upright one; panoramas no thinner than 150 pt.
-                    .aspectRatio(min(max(photo.flatMap(PhotoStore.aspect) ?? 2.4, 0.85), 2.4), contentMode: .fit)
+                    .aspectRatio(min(max(photoAspect ?? 2.4, 0.85), 2.4), contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
                     .padding(.top, 16)
@@ -288,18 +293,19 @@ struct VehicleView: View {
         }
         // Render the share card up front so SHARE opens instantly, again whenever another picture
         // is picked: the card shows the picked catch, its day and place with its sticker.
-        .task(id: [mine.first?.id, mine.cover(number: number, modelId: modelId)?.id]) {
+        .task(id: shareTaskKey(mine: mine)) {
             guard let shown = mine.cover(number: number, modelId: modelId) ?? mine.first else { return shares = [:] }
             // The second car added with it in the same catch, if any.
             let partner = shown.pairedWith ?? sightings.first {
                 isSecondCar($0) && abs($0.date.timeIntervalSince(shown.date)) < 1
             }?.number
-            let sticker = sightings.sticker(number: number, modelId: modelId)
-            let photo = sightings.photo(number: number, modelId: modelId)
+            let sticker = mine.sticker(number: number, modelId: modelId)
+            let photo = mine.photo(number: number, modelId: modelId)
+            let hasSticker = sticker.map(PhotoStore.exists) ?? false
+            let hasPhoto = photo.map(PhotoStore.exists) ?? false
             // Both up front, so flipping sticker / photo is instant; the one you share with goes
-            // first, so SHARE shows as soon as it did. Without a sticker the sticker card already
-            // shows the photo: no choice to offer.
-            let styles: [ShareCard.Style] = sticker != nil && photo != nil
+            // first, so SHARE shows as soon as it did. Without both on disk, offer only one card.
+            let styles: [ShareCard.Style] = hasSticker && hasPhoto
                 ? [shareStyle] + ShareCard.Style.allCases.filter { $0 != shareStyle } : [.sticker]
             canPickStyle = styles.count > 1
             var made: [ShareCard.Style: CatchShare] = [:]
@@ -336,6 +342,26 @@ struct VehicleView: View {
             }
         }
         .padding(.trailing, 8)
+    }
+
+    /// Re-renders share cards when the vehicle's latest/cover sighting changes or its remote
+    /// sticker/photo finishes downloading on this device.
+    private func shareTaskKey(mine: [Sighting]) -> String {
+        let sticker = mine.sticker(number: number, modelId: modelId)
+        let photo = mine.photo(number: number, modelId: modelId)
+        let hasSticker = sticker.map(PhotoStore.exists) ?? false
+        let hasPhoto = photo.map(PhotoStore.exists) ?? false
+        let waitingSticker = sticker.map { !hasSticker && !MediaSync.shared.isUnavailable($0) } ?? false
+        let waitingPhoto = photo.map { !hasPhoto && !MediaSync.shared.isUnavailable($0) } ?? false
+        if waitingSticker || waitingPhoto { _ = MediaSync.shared.revision }
+        return [
+            mine.first?.id.uuidString ?? "",
+            mine.cover(number: number, modelId: modelId)?.id.uuidString ?? "",
+            sticker ?? "",
+            photo ?? "",
+            hasSticker ? "1" : "0",
+            hasPhoto ? "1" : "0",
+        ].joined(separator: "|")
     }
 
     /// The car this one was last caught coupled to: the car it was added with, or the second
@@ -608,7 +634,8 @@ private struct SightingPicture: View {
                 .scaledToFit()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            CatchPhoto(file: sighting.photoFile, maxPixel: ThumbStore.logRow)
+            let _ = sighting.stickerFile != nil ? MediaSync.shared.revision : 0
+            CatchPhoto(file: sighting.photoFile, maxPixel: ThumbStore.logRow, sticker: sighting.stickerFile)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
     }
@@ -741,7 +768,8 @@ private struct WrapForms: View {
                             .modifier(FoilIf(on: wrap != nil, image: Image(uiImage: img), width: 3))
                             .shadow(color: .black.opacity(0.5), radius: 4, y: 3)
                     } else if let caught {
-                        CatchPhoto(file: caught.photoFile, maxPixel: 300)
+                        let _ = caught.stickerFile != nil ? MediaSync.shared.revision : 0
+                        CatchPhoto(file: caught.photoFile, maxPixel: 300, sticker: caught.stickerFile)
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .padding(3)
                             .background(wrap != nil ? AnyShapeStyle(LinearGradient(colors: Palette.foil, startPoint: .topLeading, endPoint: .bottomTrailing))

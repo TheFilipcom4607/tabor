@@ -8,6 +8,9 @@ struct CatchPhoto: View {
     let file: String?
     var maxPixel: Int = 600
     var placeholder: String? = nil
+    /// When standing in for a sticker not on disk yet, fetch the sticker first and only fall
+    /// back to fetching the full photo if the sticker is unavailable.
+    var sticker: String? = nil
 
     var body: some View {
         GeometryReader { geo in
@@ -22,10 +25,28 @@ struct CatchPhoto: View {
                         // Clipping only hides the overflow; without this a tall photo still takes
                         // taps meant for whatever sits above or below it (BACK and SHARE on a vehicle page).
                         .contentShape(Rectangle())
+                } else if file != nil || sticker != nil {
+                    let _ = MediaSync.shared.revision
+                    let loading = sticker.map(MediaSync.shared.isFetching) == true
+                        || file.map(MediaSync.shared.isFetching) == true
+                    if loading {
+                        ProgressView().controlSize(.small).tint(Palette.sub)
+                    } else if let placeholder {
+                        Mono(placeholder, size: 11, spacing: 0.04, color: Palette.stickerCount)
+                    }
                 } else if let placeholder {
                     Mono(placeholder, size: 11, spacing: 0.04, color: Palette.stickerCount)
                 }
             }
+        }
+        .task(id: "\(sticker ?? "")|\(file ?? "")") {
+            if let sticker, !PhotoStore.exists(sticker) {
+                let got = await MediaSync.shared.ensure(sticker)
+                if got { return }
+                guard MediaSync.shared.isUnavailable(sticker) else { return }
+            }
+            guard let file, !PhotoStore.exists(file) else { return }
+            await MediaSync.shared.ensure(file)
         }
     }
 }
@@ -337,7 +358,8 @@ struct DieCut<Badge: View>: View {
                     .shadow(color: .black.opacity(0.55), radius: height * 0.06, y: height * 0.06)
                     .padding(.bottom, tagSize * 0.7)
             } else {
-                CatchPhoto(file: photo, maxPixel: maxPixel)
+                let _ = sticker != nil ? MediaSync.shared.revision : 0
+                CatchPhoto(file: photo, maxPixel: maxPixel, sticker: sticker)
                     .frame(height: height * 0.78)
                     .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                     .padding(max(3, height * 0.05))

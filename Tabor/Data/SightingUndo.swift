@@ -60,7 +60,13 @@ final class SightingUndo {
         }
     }
 
-    private(set) var pending: Snapshot?
+    private(set) static var protectedFiles: Set<String> = []
+    private(set) var pending: Snapshot? {
+        didSet {
+            Self.protectedFiles = Set([pending?.photoFile, pending?.stickerFile].compactMap { $0 })
+        }
+    }
+    var pendingFiles: Set<String> { Set([pending?.photoFile, pending?.stickerFile].compactMap { $0 }) }
     /// Its vehicle page closed with it (it was the only sighting): UNDO opens it again.
     private(set) var closedPage = false
     private var expiry: Task<Void, Never>?
@@ -98,7 +104,8 @@ final class SightingUndo {
         expiry = nil
         guard let p = pending else { return }
         pending = nil
-        [p.photoFile, p.stickerFile].compactMap { $0 }.forEach(PhotoStore.delete)
+        let files = [p.photoFile, p.stickerFile].compactMap { $0 }
+        ModelContext(TaborStore.container).deleteUnreferencedFiles(files)
     }
 }
 

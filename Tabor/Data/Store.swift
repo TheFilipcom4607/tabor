@@ -30,9 +30,13 @@ final class Sighting {
     /// The event wrap it wore in the photo (`Wrap.id`): awarded on the photo's evidence or
     /// confirmed by hand on the reveal, and kept after the wrap comes off.
     var wrap: String?
+    /// Picks which copy stays when two phones hold the same sighting (see `SyncDedupe`).
+    /// Nil only on catches from before iCloud sync, until `TaborStore.tagOwnRows` runs.
+    var syncTag: UUID?
 
     init(id: UUID = UUID(), number: Int, modelId: String, date: Date = .now, line: String? = nil,
          photoFile: String? = nil, stickerFile: String? = nil) {
+        self.syncTag = UUID()
         self.id = id
         self.number = number
         self.modelId = modelId
@@ -58,8 +62,10 @@ final class Sighting {
 final class ManualAssignment {
     var number: Int = 0
     var modelId: String = ""
+    var syncTag: UUID?
 
     init(number: Int, modelId: String) {
+        self.syncTag = UUID()
         self.number = number
         self.modelId = modelId
     }
@@ -84,6 +90,9 @@ enum Fleet {
 enum TaborStore {
     static let models: [any PersistentModel.Type] = [Sighting.self, ManualAssignment.self]
 
+    /// False when the store couldn't open with CloudKit and stays on this phone.
+    private(set) static var syncs = false
+
     /// Syncs through iCloud when the app has the CloudKit entitlement and the user is signed
     /// in; otherwise (or if the CloudKit store can't open) the same store stays local.
     static let container: ModelContainer = {
@@ -97,6 +106,7 @@ enum TaborStore {
         let container: ModelContainer
         if let synced = try? open(.automatic) {
             container = synced
+            syncs = true
         } else {
             do {
                 container = try open(.none)
@@ -105,9 +115,48 @@ enum TaborStore {
             }
         }
         // Before any screen reads the book, so nothing shows a catch under a model it left.
-        followSplits(in: ModelContext(container), catalog: Fleet.catalog)
+        let context = ModelContext(container)
+        followSplits(in: context, catalog: Fleet.catalog)
+        tagOwnRows(in: context)
         return container
     }()
+
+    private static let taggedKey = "syncTagged"
+
+    /// Once, on the first launch with iCloud sync: tags the rows made before it. They can
+    /// only be this phone's own, so no other phone tags them too.
+    static func tagOwnRows(in context: ModelContext, defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: taggedKey) else { return }
+        do {
+            for s in try context.fetch(FetchDescriptor<Sighting>(predicate: #Predicate { $0.syncTag == nil })) {
+                s.syncTag = UUID()
+            }
+            for a in try context.fetch(FetchDescriptor<ManualAssignment>(predicate: #Predicate { $0.syncTag == nil })) {
+                a.syncTag = UUID()
+            }
+            try context.save()
+            defaults.set(true, forKey: taggedKey)
+        } catch {}
+    }
+
+    /// Drops the second copy of a sighting or assignment that two phones both had (one backup
+    /// imported on each). Duplicate rows share their files with the surviving copy unless both
+    /// compacted independently, so only files no longer referenced anywhere are cleaned up.
+    @MainActor
+    static func removeDuplicates(in context: ModelContext) {
+        let sightings = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
+        let manual = (try? context.fetch(FetchDescriptor<ManualAssignment>())) ?? []
+        let extraSightings = SyncDedupe.extras(sightings, key: \.id.uuidString, tag: \.syncTag)
+        let extraManual = SyncDedupe.extras(manual, key: { String($0.number) }, tag: \.syncTag)
+        guard !extraSightings.isEmpty || !extraManual.isEmpty else { return }
+        let candidateFiles = extraSightings.flatMap { [$0.photoFile, $0.stickerFile] }.compactMap { $0 }
+        extraSightings.forEach(context.delete)
+        extraManual.forEach(context.delete)
+        do {
+            try context.save()
+            context.deleteUnreferencedFiles(candidateFiles)
+        } catch {}
+    }
 
     static let splitsSeenKey = "huntSplitsSeen"
 
@@ -151,31 +200,49 @@ enum TaborStore {
     /// every save redraws whatever shows the book, and a first launch converting a few hundred
     /// stickers 25 at a time made ME lag for a minute.
     @MainActor static func compactStickers(_ sightings: [Sighting], in context: ModelContext) async {
+        let pngFiles = Array(Set(sightings.compactMap(\.stickerFile).filter {
+            $0.lowercased().hasSuffix(".png") && !MediaSync.shared.uncompactable.contains($0)
+        }))
+        guard !pngFiles.isEmpty else { return }
+        MediaSync.shared.beginCompaction(pngFiles)
+        defer { MediaSync.shared.endCompaction(pngFiles) }
         guard let copies = await StickerCopies(of: sightings) else { return }
+        copies.skipped.forEach(MediaSync.shared.markUncompactable)
         let replaced = copies.swap()
         guard !replaced.isEmpty else { return }
-        try? context.save()
-        replaced.forEach(PhotoStore.delete)
+        do {
+            try context.save()
+            replaced.forEach(PhotoStore.delete)
+        } catch {}
     }
 
     /// Stickers' HEIC copies, written and waiting to take the PNGs' place.
     @MainActor struct StickerCopies {
         private let due: [String: [Sighting]]
         private let made: [String: [String]]
+        let skipped: [String]
 
         /// Nil when none of them is still a PNG.
         init?(of sightings: [Sighting]) async {
-            due = Dictionary(grouping: sightings.filter { $0.stickerFile?.hasSuffix(".png") == true }) { $0.stickerFile! }
+            let uncompactable = MediaSync.shared.uncompactable
+            due = Dictionary(grouping: sightings.filter {
+                guard let file = $0.stickerFile else { return false }
+                return file.lowercased().hasSuffix(".png") && !uncompactable.contains(file)
+            }) { $0.stickerFile! }
             guard !due.isEmpty else { return nil }
             let counts = due.mapValues(\.count)
-            made = await Task.detached(priority: .utility) {
+            (made, skipped) = await Task.detached(priority: .utility) {
                 var made: [String: [String]] = [:]
+                var skipped: [String] = []
                 for (file, count) in counts {
-                    guard let png = try? Data(contentsOf: PhotoStore.url(file)),
-                          let small = PhotoStore.compactSticker(png) else { continue }
+                    guard let png = try? Data(contentsOf: PhotoStore.url(file)) else { continue }
+                    guard let small = PhotoStore.compactSticker(png) else {
+                        skipped.append(file)
+                        continue
+                    }
                     made[file] = (0..<count).compactMap { _ in PhotoStore.save(small, ext: "heic") }
                 }
-                return made
+                return (made, skipped)
             }.value
         }
 
@@ -191,6 +258,68 @@ enum TaborStore {
                 if !still.isEmpty, names.count >= still.count { replaced.append(file) }
             }
             return replaced
+        }
+    }
+
+    /// Retroactively shrinks older uncompacted photos (e.g. .jpg imports or oversized .heic) to
+    /// 1600 px HEIC in batches of 20 before `MediaSync` uploads them.
+    @MainActor static func compactPhotos(_ sightings: [Sighting], in context: ModelContext) async {
+        let uploaded = MediaSync.shared.uploaded
+        let uncompactable = MediaSync.shared.uncompactable
+        let inFlight = MediaSync.shared.inFlightCompaction
+        let candidates = Dictionary(grouping: sightings.filter {
+            guard let file = $0.photoFile,
+                  !uploaded.contains(file),
+                  !uncompactable.contains(file),
+                  !inFlight.contains(file)
+            else { return false }
+            return true
+        }) { $0.photoFile! }
+        guard !candidates.isEmpty else { return }
+
+        let candidateKeys = Array(candidates.keys)
+        let keys = await Task.detached(priority: .utility) {
+            candidateKeys.filter { PhotoStore.exists($0) && PhotoStore.needsPhotoCompaction($0) }
+        }.value
+        guard !keys.isEmpty else { return }
+
+        var offset = 0
+        while offset < keys.count {
+            let chunk = Array(keys[offset..<min(offset + 20, keys.count)])
+            offset += 20
+            let counts = Dictionary(uniqueKeysWithValues: chunk.map { ($0, candidates[$0, default: []].count) })
+            MediaSync.shared.beginCompaction(chunk)
+            defer { MediaSync.shared.endCompaction(chunk) }
+            let (made, skipped) = await Task.detached(priority: .utility) {
+                var made: [String: [String]] = [:]
+                var skipped: [String] = []
+                for (file, count) in counts {
+                    guard let data = try? Data(contentsOf: PhotoStore.url(file)) else { continue }
+                    guard let small = PhotoStore.compact(data) else {
+                        skipped.append(file)
+                        continue
+                    }
+                    made[file] = (0..<count).compactMap { _ in PhotoStore.save(small, ext: "heic") }
+                }
+                return (made, skipped)
+            }.value
+
+            for file in skipped { MediaSync.shared.markUncompactable(file) }
+            await BookQuiet.pass()
+
+            var replaced: [String] = []
+            for (file, names) in made {
+                let still = candidates[file, default: []].filter { !$0.isDeleted && $0.modelContext != nil && $0.photoFile == file }
+                for (s, name) in zip(still, names) { s.photoFile = name }
+                names.dropFirst(still.count).forEach(PhotoStore.delete)
+                if !still.isEmpty, names.count >= still.count { replaced.append(file) }
+            }
+            if !replaced.isEmpty {
+                do {
+                    try context.save()
+                    replaced.forEach(PhotoStore.delete)
+                } catch {}
+            }
         }
     }
 }
@@ -335,10 +464,35 @@ extension ModelContext {
         }
     }
 
-    /// Deletes a sighting with its photo and sticker files.
+    /// True if any sighting other than `excluding` points at `file`.
+    func isFileReferenced(_ file: String, excluding excludedId: UUID? = nil) -> Bool {
+        let target: String? = file
+        let rows = (try? fetch(FetchDescriptor<Sighting>(predicate: #Predicate {
+            $0.photoFile == target || $0.stickerFile == target
+        }))) ?? []
+        return rows.contains { !$0.isDeleted && $0.id != excludedId }
+    }
+
+    /// Removes files locally and queues remote deletion only when no surviving sighting points at them.
+    @MainActor
+    func deleteUnreferencedFiles(_ files: [String], excluding excludedId: UUID? = nil) {
+        var unique: [String] = []
+        var seen = Set<String>()
+        for file in files where !file.isEmpty && seen.insert(file).inserted {
+            if !isFileReferenced(file, excluding: excludedId) { unique.append(file) }
+        }
+        guard !unique.isEmpty else { return }
+        unique.forEach(PhotoStore.delete)
+        MediaSync.shared.deleteRemote(unique)
+    }
+
+    /// Deletes a sighting with its photo and sticker files if no other sighting shares them.
+    @MainActor
     func deleteSighting(_ s: Sighting) {
-        [s.photoFile, s.stickerFile].compactMap { $0 }.forEach(PhotoStore.delete)
+        let files = [s.photoFile, s.stickerFile].compactMap { $0 }
+        let id = s.id
         delete(s)
+        deleteUnreferencedFiles(files, excluding: id)
     }
 }
 

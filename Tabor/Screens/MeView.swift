@@ -674,6 +674,7 @@ struct SettingsSheet: View {
     @AppStorage(FleetUpdater.enabledKey) private var fleetUpdates = true
     @AppStorage(WeatherService.enabledKey) private var weatherLookup = true
     @AppStorage(LiveFleetService.keyOverrideKey) private var umKey = ""
+    @AppStorage(MediaSync.syncPhotosKey) private var syncPhotos = true
     @State private var fleetStatus: String?
     @State private var checkingFleet = false
     @State private var backingUp = false
@@ -754,6 +755,16 @@ struct SettingsSheet: View {
                     Text("HUNT and the camera use Warsaw's open-data feed of live bus and tram positions (dane.um.warszawa.pl) — only while they're on screen. Leave the key empty to go through TABOR's server, or get your own free key at dane.um.warszawa.pl.")
                 }
                 Section {
+                    LabeledContent("iCloud") {
+                        HStack(spacing: 6) {
+                            if CloudSync.shared.state == .syncing { ProgressView().controlSize(.small) }
+                            Text(cloudStatus.text).foregroundStyle(cloudStatus.color)
+                        }
+                    }
+                    if TaborStore.syncs {
+                        Toggle("Sync photos", isOn: $syncPhotos)
+                            .onChange(of: syncPhotos) { _, _ in MediaSync.shared.reconcile() }
+                    }
                     Button(backingUp ? "Packing…" : "Export catches") { exportBackup() }
                         .disabled(allSightings.isEmpty || backingUp)
                     Button("Export as spreadsheet (CSV)") { exportCSV() }
@@ -763,9 +774,16 @@ struct SettingsSheet: View {
                 } header: {
                     Text("Backup")
                 } footer: {
-                    // No iCloud entitlement in this build (personal teams can't sign it), so the
-                    // book only lives on this phone: don't promise sync or a restore on reinstall.
-                    Text("Your book lives on this phone — deleting TABOR deletes it. Export a ZIP now and then: it keeps every sighting, photo and sticker. Importing only adds what's missing.")
+                    // Only promise a restore on reinstall while iCloud is actually carrying the book.
+                    if CloudSync.shared.state.carriesBook {
+                        if syncPhotos {
+                            Text("Your book syncs through iCloud to your other devices, and comes back if you reinstall TABOR. Full photos on other devices download when you open them. Export a ZIP for a copy of your own: it keeps every sighting, photo and sticker. Importing only adds what's missing.")
+                        } else {
+                            Text("Your catches and stickers sync through iCloud to your other devices; full photos stay on the device that took them. Export a ZIP for a copy of your own: it keeps every sighting, photo and sticker. Importing only adds what's missing.")
+                        }
+                    } else {
+                        Text("Your book lives on this phone — deleting TABOR deletes it. Export a ZIP now and then: it keeps every sighting, photo and sticker. Importing only adds what's missing.")
+                    }
                 }
                 Section {
                     if let storage {
@@ -822,7 +840,10 @@ struct SettingsSheet: View {
         }
         .tint(Palette.yellow)
         .presentationDetents([.medium, .large])
-        .onAppear { debugCount = DebugRecord.count }
+        .onAppear {
+            debugCount = DebugRecord.count
+            if CloudSync.shared.state == .failed { CloudSync.shared.foregrounded() }
+        }
         .task { await measureStorage() }
         .sheet(item: $exportURL) { url in
             // The ZIP or CSV is only for handing over; wherever it went keeps its own copy.
@@ -872,6 +893,26 @@ extension SettingsSheet {
         }
     }
 
+    var cloudStatus: (text: String, color: Color) {
+        switch CloudSync.shared.state {
+        case .checking: (String(localized: "Checking…"), Palette.sub)
+        case .local: (String(localized: "Not syncing"), Palette.red)
+        case .signedOut: (String(localized: "Signed out"), Palette.yellow)
+        case .unavailable: (String(localized: "Off for TABOR"), Palette.yellow)
+        case .syncing:
+            if MediaSync.shared.pendingDownloads > 0 {
+                (String(localized: "Downloading \(MediaSync.shared.pendingDownloads)…"), Palette.sub)
+            } else if MediaSync.shared.pendingUploads > 0 {
+                (String(localized: "Uploading \(MediaSync.shared.pendingUploads)…"), Palette.sub)
+            } else {
+                (String(localized: "Syncing…"), Palette.sub)
+            }
+        case .synced(let date): (String(localized: "Synced \(date.formatted(date: .omitted, time: .shortened))"), Palette.green)
+        case .full: (String(localized: "iCloud storage full"), Palette.red)
+        case .failed: (String(localized: "Waiting to sync"), Palette.yellow)
+        }
+    }
+
     /// Which key is in use, without showing all of it.
     var keySource: String {
         if let own = LiveFleetService.overrideKey { return String(localized: "Your own · …\(String(own.suffix(4)))") }
@@ -887,6 +928,7 @@ extension SettingsSheet {
         try? context.delete(model: ManualAssignment.self)
         try? context.save()
         PhotoStore.deleteAll()
+        MediaSync.shared.wipeRemote()
         Haptics.shared.nope()
         Task { await measureStorage() }
     }
@@ -952,7 +994,10 @@ extension SettingsSheet {
     func exportBackup() {
         backingUp = true
         let manifest = BackupService.manifest(sightings: allSightings, manual: manual)
+        let missing = (TaborStore.syncs && CloudSync.shared.account == .available)
+            ? manifest.files.filter { !PhotoStore.exists($0) } : []
         Task {
+            if !missing.isEmpty { await MediaSync.shared.fetchAll(missing) }
             let result = await Task.detached { Result { try BackupService.export(manifest) } }.value
             backingUp = false
             switch result {
@@ -980,17 +1025,27 @@ extension SettingsSheet {
 
     func importBackup(_ url: URL) {
         backingUp = true
+        MediaSync.shared.beginImport()
         Task {
             // Unzipping and writing photos happens off the main thread; inserting records on it.
             let result = await Task.detached { Result { try BackupService.read(url) } }.value
             backingUp = false
             do {
-                let added = try context.restore(try result.get(), into: allSightings, manual: manual)
+                let existingSightings = (try? context.fetch(FetchDescriptor<Sighting>())) ?? allSightings
+                let existingManual = (try? context.fetch(FetchDescriptor<ManualAssignment>())) ?? manual
+                let added = try context.restore(try result.get(), into: existingSightings, manual: existingManual)
+                MediaSync.shared.endImport()
                 Haptics.shared.completed()
                 backupMessage = added == 0 ? String(localized: "Everything in that backup is already in your book.")
                     : String(localized: "Added \(added) sightings to your book.")
+                let current = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
+                await TaborStore.compactStickers(current, in: context)
+                await TaborStore.compactPhotos(current, in: context)
+                MediaSync.shared.reconcile()
                 await measureStorage()
             } catch {
+                MediaSync.shared.endImport()
+                MediaSync.shared.reconcile()
                 backupMessage = String(localized: "Couldn't import: \(error.localizedDescription)")
             }
         }

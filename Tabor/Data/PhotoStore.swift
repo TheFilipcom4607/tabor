@@ -54,11 +54,13 @@ enum PhotoStore {
         cache.removeAllObjects()
     }
 
+    static let compactedMaxPixel = 1600
+
     /// The book's own copy of a catch: the app never shows it bigger than a screen, so it keeps
     /// 1600 px on the long side as HEIC, 300–400 KB instead of 1–2 MB of JPEG (JPEG at the same
     /// size would need to look visibly worse). Upright, with its metadata. The shot saved to
     /// Photos stays full size. Nil if it can't be re-encoded or wouldn't be smaller.
-    static func compact(_ data: Data, maxPixel: Int = 1600, quality: Double = 0.6) -> Data? {
+    static func compact(_ data: Data, maxPixel: Int = compactedMaxPixel, quality: Double = 0.6) -> Data? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               var props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
         else { return nil }
@@ -166,6 +168,24 @@ enum PhotoStore {
             kCGImageSourceThumbnailMaxPixelSize: maxPixel,
         ]
         return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+    }
+
+    /// Pixel dimensions from the image header alone (no pixel decode).
+    static func pixelSize(_ file: String) -> (width: Int, height: Int)? {
+        guard let src = CGImageSourceCreateWithURL(url(file) as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = props[kCGImagePropertyPixelWidth] as? Int,
+              let h = props[kCGImagePropertyPixelHeight] as? Int,
+              w > 0, h > 0
+        else { return nil }
+        return (w, h)
+    }
+
+    /// True if a photo still needs shrinking (non-HEIC, or an uncompacted HEIC > 1600 px).
+    static func needsPhotoCompaction(_ file: String) -> Bool {
+        if !file.lowercased().hasSuffix(".heic") { return true }
+        guard let size = pixelSize(file) else { return false }
+        return max(size.width, size.height) > compactedMaxPixel
     }
 
     /// Width over height as the photo is seen (EXIF rotation applied), from its header alone.

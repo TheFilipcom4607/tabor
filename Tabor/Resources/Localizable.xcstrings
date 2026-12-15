@@ -11607,6 +11607,136 @@
           }
         }
       }
+    },
+    "Downloading %lld…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie (%lld)…"
+          }
+        }
+      }
+    },
+    "iCloud": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud"
+          }
+        }
+      }
+    },
+    "iCloud storage full": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak miejsca w iCloud"
+          }
+        }
+      }
+    },
+    "Not syncing": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez synchronizacji"
+          }
+        }
+      }
+    },
+    "Off for TABOR": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyłączone dla TABORU"
+          }
+        }
+      }
+    },
+    "Signed out": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niezalogowano"
+          }
+        }
+      }
+    },
+    "Sync photos": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronizuj zdjęcia"
+          }
+        }
+      }
+    },
+    "Synced %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zsynchronizowano %@"
+          }
+        }
+      }
+    },
+    "Syncing…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronizacja…"
+          }
+        }
+      }
+    },
+    "Uploading %lld…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyłanie (%lld)…"
+          }
+        }
+      }
+    },
+    "Waiting to sync": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czeka na synchronizację"
+          }
+        }
+      }
+    },
+    "Your book syncs through iCloud to your other devices, and comes back if you reinstall TABOR. Full photos on other devices download when you open them. Export a ZIP for a copy of your own: it keeps every sighting, photo and sticker. Importing only adds what's missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój album synchronizuje się przez iCloud z innymi urządzeniami i wraca po ponownej instalacji TABORU. Pełne zdjęcia na innych urządzeniach pobierają się po ich otwarciu. Eksportuj ZIP, jeśli chcesz mieć własną kopię: zachowa każdą obserwację, zdjęcie i naklejkę. Import dodaje tylko to, czego brakuje."
+          }
+        }
+      }
+    },
+    "Your catches and stickers sync through iCloud to your other devices; full photos stay on the device that took them. Export a ZIP for a copy of your own: it keeps every sighting, photo and sticker. Importing only adds what's missing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje złapane pojazdy i naklejki synchronizują się przez iCloud z innymi urządzeniami; pełne zdjęcia zostają na urządzeniu, które je zrobiło. Eksportuj ZIP, jeśli chcesz mieć własną kopię: zachowa każdą obserwację, zdjęcie i naklejkę. Import dodaje tylko to, czego brakuje."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
