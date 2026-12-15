@@ -15,11 +15,19 @@ struct CatchLogSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "CATCH LOG"))
+                Text("Catch log").font(TaborFont.grotesk(18, 650))
                 Spacer()
                 Button {
                     showAll = true
-                } label: { Mono("FULL LOG", size: 10.5, color: Palette.yellow) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Full log")
+                        Image(systemName: "chevron.forward").font(.caption.bold())
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.yellow)
+                    .hitArea(top: 10, bottom: 10, sides: 4)
+                }
                 .buttonStyle(.plain)
             }
             .padding(.bottom, 4)

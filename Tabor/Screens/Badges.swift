@@ -239,7 +239,7 @@ struct BadgeShelf: View {
                 Mono("\(earned)/\(badges.count)", size: 13, weight: 600, spacing: 0, color: earned > 0 ? Palette.yellow : Palette.faint)
             }
             ProgressBar(fraction: Double(earned) / Double(max(badges.count, 1)), height: 3)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 16) {
                 ForEach(shown) { badge in
                     Button {
                         if badge.earned { Haptics.shared.medalTick() } else { Haptics.shared.locked() }

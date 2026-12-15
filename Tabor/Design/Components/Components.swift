@@ -236,9 +236,9 @@ struct KindTag: View {
 }
 
 extension View {
-    @ViewBuilder func controlGlass() -> some View {
+    @ViewBuilder func controlGlass(interactive: Bool = false) -> some View {
         if #available(iOS 26, *) {
-            glassEffect(.regular, in: Capsule())
+            glassEffect(interactive ? .regular.interactive() : .regular, in: Capsule())
         } else {
             glass(Capsule())
         }

@@ -25,7 +25,7 @@ enum AppTab: String, CaseIterable {
     }
 }
 
-/// Bottom bar: icon over a mono label, lit in the tab's accent, with a bounce on switch.
+/// Bottom bar: icon over a label, lit in the tab's accent, with a bounce on switch.
 struct TabBar: View {
     @Binding var selection: AppTab
     /// Tapping the tab you're already on (e.g. BOOK pops back to the index).

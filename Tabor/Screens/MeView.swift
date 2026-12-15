@@ -64,7 +64,7 @@ struct MeView: View, Equatable {
                             .font(.system(size: 18, weight: .medium))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 40, height: 40)
-                            .controlGlass()
+                            .controlGlass(interactive: true)
                     }
                     .accessibilityLabel("Settings")
                     .buttonStyle(.plain)
@@ -166,7 +166,7 @@ struct MeView: View, Equatable {
                         showStats = true
                     } label: {
                         HStack(spacing: 4) {
-                            Text(String(localized: "ALL STATS").capitalized)
+                            Text("All stats")
                             Image(systemName: "chevron.forward").font(.caption.bold())
                         }
                         .font(.subheadline)
@@ -238,11 +238,19 @@ struct MeView: View, Equatable {
     private var spotMap: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "WHERE YOU SPOT"))
+                Text("Where you spot").font(TaborFont.grotesk(18, 650))
                 Spacer()
                 Button {
                     showMap = true
-                } label: { Mono("OPEN MAP", size: 10.5, color: Palette.yellow) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Open map")
+                        Image(systemName: "chevron.forward").font(.caption.bold())
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.yellow)
+                    .hitArea(top: 10, bottom: 10, sides: 4)
+                }
                 .buttonStyle(.plain)
             }
             .padding(.top, 16)

@@ -253,8 +253,12 @@ struct HuntView: View, Equatable {
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { mapBottom = $0 }
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxX } action: { mapRight = $0 }
 
-            LinearGradient(colors: [Palette.bg.opacity(0.85), Palette.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: picked.isEmpty ? 150 : 196)
+            LinearGradient(stops: [
+                .init(color: Palette.bg.opacity(0.94), location: 0),
+                .init(color: Palette.bg.opacity(0.78), location: 0.48),
+                .init(color: Palette.bg.opacity(0), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+                .frame(height: picked.isEmpty ? 168 : 212)
                 .ignoresSafeArea(edges: [.top, .horizontal])
                 .allowsHitTesting(false)
 
@@ -804,17 +808,18 @@ struct HuntView: View, Equatable {
             Haptics.shared.wrapAdded()
             focus(on: pin.id)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: pin.wrap?.symbol ?? "sparkles").font(.system(size: 12, weight: .bold))
                 Mono(String(localized: "\(pin.wrap?.nameDisplay ?? "") IS OUT", comment: "HUNT banner: a vehicle in an event wrap is running"),
-                     size: 11, weight: 700, spacing: 0.1, color: Palette.foilDeep)
+                     size: 11, weight: 700, spacing: 0.05, color: Palette.foilDeep)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .layoutPriority(1)
                 Spacer(minLength: 4)
                 // What gives way on a narrow phone: the name of the wrap stays whole.
                 Mono([String(localized: "LINE \(pin.vehicle.line)"), hasFix ? HuntDistance.text(pin.distance) : nil,
                       more > 0 ? "+\(more)" : nil].compactMap { $0 }.joined(separator: " · "),
-                     size: 10.5, weight: 600, color: Palette.foilDeep.opacity(0.75))
+                     size: 10.5, weight: 600, spacing: 0.03, color: Palette.foilDeep.opacity(0.75))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
@@ -859,7 +864,7 @@ struct HuntView: View, Equatable {
                     .foregroundStyle(Palette.ink)
                     .padding(.horizontal, 12)
                     .frame(height: 36)
-                    .controlGlass()
+                    .controlGlass(interactive: true)
                     .hitArea(top: 4, bottom: 4, sides: 2)
             }
             .buttonStyle(.plain)
@@ -871,10 +876,12 @@ struct HuntView: View, Equatable {
                 LiveDot(color: UIColor(statusColor), glows: isLive, breathing: isLive && onScreen)
                     .frame(width: 6, height: 6)
                 Mono(statusText, size: 10.5, weight: 600, spacing: 0.1, color: .white.opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .padding(.vertical, 6)
-            .padding(.horizontal, 10)
-            .glass(Capsule())
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .controlGlass()
         }
         .padding(.top, 6)
         .padding(.horizontal, 20)
@@ -993,7 +1000,7 @@ struct HuntView: View, Equatable {
             .frame(height: 36)
             .padding(.horizontal, compact ? 12 : 11)
             .background(on ? Palette.radar : .clear, in: Capsule())
-            .controlGlass()
+            .controlGlass(interactive: true)
             // As the chips, and out towards the screen's edge too: people open their saved
             // filter in a hurry (#109).
             .hitArea(top: 6, bottom: 8, sides: 3, trailing: 14)
