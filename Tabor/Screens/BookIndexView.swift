@@ -49,6 +49,22 @@ struct BookIndexView: View {
                 ScreenTitle(text: String(localized: "Warsaw rolling stock"))
                     .padding(.top, 14)
                     .padding(.horizontal, 22)
+                HStack(spacing: 8) {
+                    if #available(iOS 26, *) {
+                        filters
+                            .controlSize(.large)
+                            .padding(3)
+                            .glassEffect(.regular, in: Capsule())
+                        orderMenu
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    } else {
+                        filters
+                        orderMenu
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 2)
             }
             .wideColumn(tall, width: Self.tallColumn)
 
@@ -110,29 +126,6 @@ struct BookIndexView: View {
             }
             .scrollIndicators(.hidden)
             .softTopEdge()
-            .safeAreaInset(edge: .top, spacing: 0) {
-                HStack(spacing: 8) {
-                    if #available(iOS 26, *) {
-                        filters
-                            .controlSize(.large)
-                            .padding(3)
-                            .glassEffect(.regular, in: Capsule())
-                        orderMenu
-                            .glassEffect(.regular.interactive(), in: Circle())
-                    } else {
-                        filters
-                        orderMenu
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 2)
-                .wideColumn(tall, width: Self.tallColumn)
-                .background {
-                    LinearGradient(colors: [Palette.bg, Palette.bg.opacity(0.65), .clear],
-                                   startPoint: .top, endPoint: .bottom)
-                }
-            }
         }
         .taborScreen()
     }
