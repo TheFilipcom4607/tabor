@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-09",
+"fetched": "2026-12-15",
 "source": "https://dane.um.warszawa.pl/api/action/get_ztm_pojazdy",
 "vehicles": [
 {
@@ -1516,7 +1516,142 @@
 },
 {
 "kind": "BUS",
+"number": "1700",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1701",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1702",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1703",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1704",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
 "number": "1705",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1706",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1707",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1708",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1709",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1710",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1711",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1712",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1713",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1714",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1715",
 "idMarki": 5956,
 "year": 2026,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
@@ -1534,6 +1669,24 @@
 },
 {
 "kind": "BUS",
+"number": "1717",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1718",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
 "number": "1719",
 "idMarki": 5956,
 "year": 2026,
@@ -1543,7 +1696,79 @@
 },
 {
 "kind": "BUS",
+"number": "1720",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1721",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1722",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1723",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1724",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
 "number": "1725",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1726",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1727",
+"idMarki": 5956,
+"year": 2026,
+"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
+"depot": "R-4 \"Stalowa\" (R-13)",
+"colour": "RAL 1004+3020"
+},
+{
+"kind": "BUS",
+"number": "1728",
 "idMarki": 5956,
 "year": 2026,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
@@ -13985,7 +14210,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14003,7 +14228,7 @@
 "idMarki": 35,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-1 \"Woronicza\" (R-07)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14584,6 +14809,15 @@
 },
 {
 "kind": "BUS",
+"number": "9002",
+"idMarki": 5909,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "9003",
 "idMarki": 5909,
 "year": 2026,
@@ -14666,6 +14900,15 @@
 {
 "kind": "BUS",
 "number": "9013",
+"idMarki": 5909,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9014",
 "idMarki": 5909,
 "year": 2026,
 "carrier": "ReloBus Transport Polska Sp. z o.o.",
@@ -15853,15 +16096,6 @@
 },
 {
 "kind": "BUS",
-"number": "9643",
-"idMarki": 5810,
-"year": 2026,
-"carrier": "Mobilis Sp. z o.o.",
-"depot": "Posag 7 Panien MOB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9644",
 "idMarki": 5810,
 "year": 2026,
@@ -15988,7 +16222,34 @@
 },
 {
 "kind": "BUS",
+"number": "9706",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "9708",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9709",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9710",
 "idMarki": 5958,
 "year": 2026,
 "carrier": "ReloBus Transport Polska Sp. z o.o.",
@@ -16024,7 +16285,52 @@
 },
 {
 "kind": "BUS",
+"number": "9717",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9718",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9720",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9721",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "9723",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9728",
 "idMarki": 5958,
 "year": 2026,
 "carrier": "ReloBus Transport Polska Sp. z o.o.",
@@ -16042,7 +16348,34 @@
 },
 {
 "kind": "BUS",
+"number": "9731",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "9734",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9735",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9736",
 "idMarki": 5958,
 "year": 2026,
 "carrier": "ReloBus Transport Polska Sp. z o.o.",
@@ -16060,6 +16393,33 @@
 },
 {
 "kind": "BUS",
+"number": "9738",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9739",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9740",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "9741",
 "idMarki": 5958,
 "year": 2026,
@@ -16069,7 +16429,61 @@
 },
 {
 "kind": "BUS",
+"number": "9742",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9743",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9745",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9746",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
 "number": "9748",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9749",
+"idMarki": 5958,
+"year": 2026,
+"carrier": "ReloBus Transport Polska Sp. z o.o.",
+"depot": "Estrady RLB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9754",
 "idMarki": 5958,
 "year": 2026,
 "carrier": "ReloBus Transport Polska Sp. z o.o.",
@@ -16564,33 +16978,6 @@
 },
 {
 "kind": "BUS",
-"number": "9905",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9906",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9909",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9910",
 "idMarki": 251,
 "year": 2019,
@@ -16627,24 +17014,6 @@
 },
 {
 "kind": "BUS",
-"number": "9914",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9915",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9916",
 "idMarki": 251,
 "year": 2019,
@@ -16664,33 +17033,6 @@
 {
 "kind": "BUS",
 "number": "9919",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9920",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9921",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9922",
 "idMarki": 251,
 "year": 2019,
 "carrier": "ReloBus Transport Polska Sp. z o.o.",
@@ -16744,15 +17086,6 @@
 },
 {
 "kind": "BUS",
-"number": "9930",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9932",
 "idMarki": 251,
 "year": 2019,
@@ -16789,33 +17122,6 @@
 },
 {
 "kind": "BUS",
-"number": "9938",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9939",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9940",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9941",
 "idMarki": 251,
 "year": 2019,
@@ -16843,33 +17149,6 @@
 },
 {
 "kind": "BUS",
-"number": "9944",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9945",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9946",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9947",
 "idMarki": 251,
 "year": 2019,
@@ -16888,15 +17167,6 @@
 },
 {
 "kind": "BUS",
-"number": "9949",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9950",
 "idMarki": 251,
 "year": 2019,
@@ -16906,25 +17176,7 @@
 },
 {
 "kind": "BUS",
-"number": "9951",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
 "number": "9952",
-"idMarki": 251,
-"year": 2019,
-"carrier": "ReloBus Transport Polska Sp. z o.o.",
-"depot": "Estrady RLB",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "9953",
 "idMarki": 251,
 "year": 2019,
 "carrier": "ReloBus Transport Polska Sp. z o.o.",
@@ -27161,6 +27413,30 @@
 "zasilanie": "EV",
 "liczMiejscSiedzacychTab": 29,
 "liczMiejscTab": 85,
+"klimatyzacja": true,
+"podloga": "LF"
+},
+{
+"idMarki": 6114,
+"marka": "Irizar",
+"typ": "ie bus 10",
+"dlugosc": 10620,
+"rodzajZasilania": "EV",
+"zasilanie": "EV",
+"liczMiejscSiedzacychTab": 23,
+"liczMiejscTab": 73,
+"klimatyzacja": true,
+"podloga": "LF"
+},
+{
+"idMarki": 6115,
+"marka": "Solaris",
+"typ": "Urbino 18E",
+"dlugosc": 18000,
+"rodzajZasilania": "EV",
+"zasilanie": "EV",
+"liczMiejscSiedzacychTab": 43,
+"liczMiejscTab": 109,
 "klimatyzacja": true,
 "podloga": "LF"
 }

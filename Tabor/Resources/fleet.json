@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-09), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-09), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-12 17:39 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-15), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-15), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-15 20:14 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -142,7 +142,7 @@
       8540, 8541, 8542, 8543, 8544, 8545, 8546, 8547, 8548, 8549,
       8550, 8551, 8552, 8553, 8554, 8555, 8556, 8557, 8558, 8559,
       8560, 8561, 8563, 8564, 8565, 8566, 8569,
-      8570, 8571, 8573, 8574, 8576, 8579
+      8570, 8571, 8573, 8574, 8575, 8576, 8577, 8579
      ]
     },
     {
@@ -172,7 +172,7 @@
      "operator": "MZA",
      "numbers": [
       8562, 8567, 8568,
-      8572, 8575, 8577, 8578
+      8572, 8578
      ]
     },
     {
@@ -1914,141 +1914,6 @@
    ]
   },
   {
-   "id": "bus-solaris-urbino-18cng",
-   "name": "Solaris Urbino 18 CNG",
-   "make": "Solaris",
-   "code": "Solaris Urbino 18CNG",
-   "kind": "BUS",
-   "operators": ["MZA", "ReloBus"],
-   "fleet": 104,
-   "firstYear": 2019,
-   "lastYear": 2021,
-   "batches": [
-    {
-     "year": 2021,
-     "depotCode": "R-3",
-     "depotName": "Ostrobramska",
-     "operator": "MZA",
-     "numbers": [
-      7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708,
-      7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
-      7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
-      7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759
-     ]
-    },
-    {
-     "year": 2021,
-     "depotCode": "R-6",
-     "depotName": "Płochocińska",
-     "operator": "MZA",
-     "numbers": [
-      7709,
-      7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719,
-      7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729
-     ]
-    },
-    {
-     "year": 2021,
-     "depotCode": "",
-     "depotName": "Estrady RLB",
-     "operator": "ReloBus",
-     "numbers": [9955]
-    },
-    {
-     "year": 2019,
-     "depotCode": "",
-     "depotName": "Estrady RLB",
-     "operator": "ReloBus",
-     "numbers": [
-      9902, 9904, 9905, 9906, 9909,
-      9910, 9911, 9912, 9913, 9914, 9915, 9916, 9918, 9919,
-      9920, 9921, 9922, 9923, 9925, 9926, 9927, 9928,
-      9930, 9932, 9934, 9935, 9937, 9938, 9939,
-      9940, 9941, 9942, 9943, 9944, 9945, 9946, 9947, 9948, 9949,
-      9950, 9951, 9952, 9953
-     ]
-    }
-   ],
-   "vintage": false,
-   "onTest": false,
-   "specs": {
-    "length": 18000,
-    "drive": "cng",
-    "seats": 39,
-    "places": 142,
-    "airCon": true,
-    "floor": "LF"
-   },
-   "variants": [
-    {
-     "specs": {
-      "airCon": true,
-      "drive": "cng",
-      "floor": "LF",
-      "length": 18000,
-      "places": 135,
-      "seats": 39
-     },
-     "numbers": [
-      7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708, 7709,
-      7710, 7711, 7712, 7713, 7714, 7715, 7716, 7718, 7719,
-      7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729,
-      7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
-      7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
-      7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759
-     ]
-    }
-   ],
-   "generations": {
-    "4": [
-     7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708, 7709,
-     7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719,
-     7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729,
-     7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
-     7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
-     7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759,
-     9901, 9902, 9903, 9904, 9905, 9906, 9907, 9908, 9909,
-     9910, 9911, 9912, 9913, 9914, 9915, 9916, 9917, 9918, 9919,
-     9920, 9921, 9922, 9923, 9924, 9925, 9926, 9927, 9928, 9929,
-     9930, 9932, 9933, 9934, 9935, 9936, 9937, 9938, 9939,
-     9940, 9941, 9942, 9943, 9944, 9945, 9946, 9947, 9948, 9949,
-     9950, 9951, 9952, 9953, 9954, 9955
-    ]
-   },
-   "retiredBatches": [
-    {
-     "year": 2019,
-     "depotCode": "",
-     "depotName": "Estrady RLB",
-     "operator": "ReloBus",
-     "numbers": [
-      9901, 9903, 9907, 9908,
-      9917,
-      9924, 9929,
-      9933, 9936,
-      9954
-     ]
-    }
-   ],
-   "leaving": [
-    {
-     "until": "2026-11-30",
-     "numbers": [
-      9902, 9904, 9905, 9906, 9909,
-      9910, 9911, 9912, 9913, 9914, 9915, 9916, 9918, 9919,
-      9920, 9921, 9922, 9923, 9925, 9926, 9927, 9928,
-      9930, 9932, 9934, 9935, 9937, 9938, 9939,
-      9940, 9941, 9942, 9943, 9944, 9945, 9946, 9947, 9948, 9949,
-      9950, 9951, 9952, 9953, 9955
-     ],
-     "operator": "ReloBus",
-     "about": "ReloBus's contract for its articulated buses ends on 30 November 2026. MAN Lion's City 18 hybrids #9701–9754 take over, and these Urbinos are up for sale.",
-     "aboutPl": "Umowa ReloBusu na autobusy przegubowe kończy się 30 listopada 2026. Zastąpią je hybrydowe MAN-y Lion's City 18 #9701–9754, a te Urbino idą na sprzedaż.",
-     "source": "Warszawikia, phototrans.eu"
-    }
-   ]
-  },
-  {
    "id": "bus-mercedes-benz-628b02",
    "name": "Mercedes-Benz Conecto G",
    "make": "Mercedes-Benz",
@@ -2736,6 +2601,142 @@
    }
   },
   {
+   "id": "bus-solaris-urbino-18cng",
+   "name": "Solaris Urbino 18 CNG",
+   "make": "Solaris",
+   "code": "Solaris Urbino 18CNG",
+   "kind": "BUS",
+   "operators": ["MZA", "ReloBus"],
+   "fleet": 86,
+   "firstYear": 2019,
+   "lastYear": 2021,
+   "batches": [
+    {
+     "year": 2021,
+     "depotCode": "R-3",
+     "depotName": "Ostrobramska",
+     "operator": "MZA",
+     "numbers": [
+      7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708,
+      7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
+      7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
+      7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759
+     ]
+    },
+    {
+     "year": 2021,
+     "depotCode": "R-6",
+     "depotName": "Płochocińska",
+     "operator": "MZA",
+     "numbers": [
+      7709,
+      7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719,
+      7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729
+     ]
+    },
+    {
+     "year": 2021,
+     "depotCode": "",
+     "depotName": "Estrady RLB",
+     "operator": "ReloBus",
+     "numbers": [9955]
+    },
+    {
+     "year": 2019,
+     "depotCode": "",
+     "depotName": "Estrady RLB",
+     "operator": "ReloBus",
+     "numbers": [
+      9902, 9904,
+      9910, 9911, 9912, 9913, 9916, 9918, 9919,
+      9923, 9925, 9926, 9927, 9928,
+      9932, 9934, 9935, 9937,
+      9941, 9942, 9943, 9947, 9948,
+      9950, 9952
+     ]
+    }
+   ],
+   "vintage": false,
+   "onTest": false,
+   "specs": {
+    "length": 18000,
+    "drive": "cng",
+    "seats": 39,
+    "places": 142,
+    "airCon": true,
+    "floor": "LF"
+   },
+   "variants": [
+    {
+     "specs": {
+      "airCon": true,
+      "drive": "cng",
+      "floor": "LF",
+      "length": 18000,
+      "places": 135,
+      "seats": 39
+     },
+     "numbers": [
+      7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708, 7709,
+      7710, 7711, 7712, 7713, 7714, 7715, 7716, 7718, 7719,
+      7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729,
+      7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
+      7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
+      7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759
+     ]
+    }
+   ],
+   "generations": {
+    "4": [
+     7700, 7701, 7702, 7703, 7704, 7705, 7706, 7707, 7708, 7709,
+     7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719,
+     7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729,
+     7730, 7731, 7732, 7733, 7734, 7735, 7736, 7737, 7738, 7739,
+     7740, 7741, 7742, 7743, 7744, 7745, 7746, 7747, 7748, 7749,
+     7750, 7751, 7752, 7753, 7754, 7755, 7756, 7757, 7758, 7759,
+     9901, 9902, 9903, 9904, 9905, 9906, 9907, 9908, 9909,
+     9910, 9911, 9912, 9913, 9914, 9915, 9916, 9917, 9918, 9919,
+     9920, 9921, 9922, 9923, 9924, 9925, 9926, 9927, 9928, 9929,
+     9930, 9932, 9933, 9934, 9935, 9936, 9937, 9938, 9939,
+     9940, 9941, 9942, 9943, 9944, 9945, 9946, 9947, 9948, 9949,
+     9950, 9951, 9952, 9953, 9954, 9955
+    ]
+   },
+   "retiredBatches": [
+    {
+     "year": 2019,
+     "depotCode": "",
+     "depotName": "Estrady RLB",
+     "operator": "ReloBus",
+     "numbers": [
+      9901, 9903, 9905, 9906, 9907, 9908, 9909,
+      9914, 9915, 9917,
+      9920, 9921, 9922, 9924, 9929,
+      9930, 9933, 9936, 9938, 9939,
+      9940, 9944, 9945, 9946, 9949,
+      9951, 9953, 9954
+     ]
+    }
+   ],
+   "leaving": [
+    {
+     "until": "2026-11-30",
+     "numbers": [
+      9902, 9904,
+      9910, 9911, 9912, 9913, 9916, 9918, 9919,
+      9923, 9925, 9926, 9927, 9928,
+      9932, 9934, 9935, 9937,
+      9941, 9942, 9943, 9947, 9948,
+      9950, 9952, 9955
+     ],
+     "operator": "ReloBus",
+     "about": "ReloBus's contract for its articulated buses ends on 30 November 2026. MAN Lion's City 18 hybrids #9701–9754 take over, and these Urbinos are up for sale.",
+     "aboutPl": "Umowa ReloBusu na autobusy przegubowe kończy się 30 listopada 2026. Zastąpią je hybrydowe MAN-y Lion's City 18 #9701–9754, a te Urbino idą na sprzedaż.",
+     "source": "Warszawikia, phototrans.eu"
+    }
+   ]
+  },
+  {
    "id": "bus-solbus-sm18",
    "name": "Solbus Solcity 18",
    "make": "Solbus",
@@ -2919,28 +2920,12 @@
    "specs": {
     "length": 12000,
     "drive": "electric",
-    "seats": 27,
-    "places": 70,
+    "seats": 31,
+    "places": 72,
     "airCon": true,
     "floor": "LF"
    },
    "variants": [
-    {
-     "specs": {
-      "airCon": true,
-      "drive": "electric",
-      "floor": "LF",
-      "length": 12000,
-      "places": 72,
-      "seats": 31
-     },
-     "numbers": [
-      725, 726, 727, 728,
-      1705,
-      1716, 1719,
-      1725
-     ]
-    },
     {
      "specs": {
       "airCon": true,
@@ -2978,6 +2963,20 @@
      "numbers": [
       1911, 1912, 1913, 1914, 1915, 1916, 1917, 1918, 1919,
       1920
+     ]
+    },
+    {
+     "specs": {
+      "airCon": true,
+      "drive": "electric",
+      "floor": "LF",
+      "length": 12000,
+      "places": 70,
+      "seats": 27
+     },
+     "numbers": [
+      1921, 1922, 1923, 1924, 1925, 1926, 1927, 1928, 1929,
+      1930, 1931, 1932
      ]
     }
    ],
