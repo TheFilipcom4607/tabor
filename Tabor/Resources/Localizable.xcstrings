@@ -10609,12 +10609,12 @@
         }
       }
     },
-    "EACH ONE OUT FOR A FEW WEEKS": {
+    "Event wraps": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "KAŻDE JEŹDZI TYLKO KILKA TYGODNI"
+            "value": "Oklejenia okolicznościowe"
           }
         }
       }

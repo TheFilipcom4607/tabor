@@ -49,19 +49,6 @@ struct BookIndexView: View {
                 ScreenTitle(text: String(localized: "Warsaw rolling stock"))
                     .padding(.top, 14)
                     .padding(.horizontal, 22)
-                HStack(spacing: 10) {
-                    Picker("YOUR BOOK", selection: $filter) {
-                        ForEach(DexFilter.allCases, id: \.self) { f in
-                            Text(f.name.capitalized).tag(f)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .onChange(of: filter) { Haptics.shared.tick() }
-                    orderMenu
-                }
-                .padding(.top, 14)
-                .padding(.bottom, 2)
-                .padding(.horizontal, 22)
             }
             .wideColumn(tall, width: Self.tallColumn)
 
@@ -123,11 +110,44 @@ struct BookIndexView: View {
             }
             .scrollIndicators(.hidden)
             .softTopEdge()
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(spacing: 8) {
+                    if #available(iOS 26, *) {
+                        filters
+                            .controlSize(.large)
+                            .padding(3)
+                            .glassEffect(.regular, in: Capsule())
+                        orderMenu
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    } else {
+                        filters
+                        orderMenu
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 2)
+                .wideColumn(tall, width: Self.tallColumn)
+                .background {
+                    LinearGradient(colors: [Palette.bg, Palette.bg.opacity(0.65), .clear],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+            }
         }
         .taborScreen()
     }
 
     private static let tallColumn: CGFloat = 560
+
+    private var filters: some View {
+        Picker("YOUR BOOK", selection: $filter) {
+            ForEach(DexFilter.allCases, id: \.self) { f in
+                Text(f.name.capitalized).tag(f)
+            }
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: filter) { Haptics.shared.tick() }
+    }
 
     private var orderMenu: some View {
         Menu {
@@ -139,7 +159,8 @@ struct BookIndexView: View {
             Image(systemName: "arrow.up.arrow.down")
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(order == .progress ? Palette.ink : Palette.yellow)
-                .frame(width: 32, height: 32)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
         .accessibilityLabel(String(localized: "Order"))
         .onChange(of: order) { Haptics.shared.tick() }
@@ -297,12 +318,11 @@ private struct WrapShelf: View {
         let caught = Dictionary(sightings.compactMap { s in s.wrap.map { ($0, s) } }) { a, b in a.date > b.date ? a : b }
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Mono("EVENT WRAPS", size: 10.5, weight: 700, spacing: 0.14, color: Palette.foilInk)
-                    Mono("EACH ONE OUT FOR A FEW WEEKS", size: 9.5, color: Palette.faint)
-                }
+                Text("Event wraps")
+                    .font(TaborFont.grotesk(18, 650))
+                    .foregroundStyle(Palette.ink)
                 Spacer()
-                Mono("\(wraps.filter { caught[$0.id] != nil }.count)/\(wraps.count)", size: 12, weight: 700, color: Palette.foilInk)
+                Mono("\(wraps.filter { caught[$0.id] != nil }.count)/\(wraps.count)", size: 13, weight: 600, spacing: 0, color: Palette.foilInk)
             }
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
@@ -319,10 +339,10 @@ private struct WrapShelf: View {
     @ViewBuilder
     private func card(_ w: Wrap, caught: Sighting?) -> some View {
         let modelId = caught?.modelId ?? catalog.match(number: w.number, kind: w.kind).suggested?.id
-        let label = VStack(alignment: .leading, spacing: 6) {
+        let label = VStack(spacing: 8) {
             ZStack {
                 if let caught {
-                    DieCut(number: w.number, sticker: caught.stickerFile, photo: caught.photoFile, height: 62, tagSize: 10,
+                    DieCut(number: w.number, sticker: caught.stickerFile, photo: caught.photoFile, height: 66, tagSize: 11,
                            maxPixel: 300, foil: true)
                 } else {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -331,17 +351,18 @@ private struct WrapShelf: View {
                         .overlay {
                             VStack(spacing: 4) {
                                 Image(systemName: w.symbol).font(.system(size: 17, weight: .bold))
-                                Mono(FleetNumber.label(w.number), size: 11, color: Palette.ghost)
+                                Mono(FleetNumber.label(w.number), size: 13, weight: 600, spacing: 0, color: Palette.routeInk)
                             }
-                            .foregroundStyle(Palette.foilInk.opacity(0.55))
+                            .foregroundStyle(Palette.foilInk)
                         }
                 }
             }
-            .frame(width: 118, height: 72)
-            Mono(w.nameDisplay, size: 9.5, weight: 700, spacing: 0.1, color: caught == nil ? Palette.sub : Palette.foilInk)
-                .lineLimit(1)
+            .frame(height: 76)
+            Mono(w.nameDisplay, size: 11, weight: 600, spacing: 0, color: caught == nil ? Palette.routeInk : Palette.foilInk)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
         }
-        .frame(width: 118, alignment: .leading)
+        .frame(width: 128)
         if let modelId {
             BookLink(route: .vehicle(modelId: modelId, number: w.number)) { label }
                 .buttonStyle(StickerPressStyle(tilt: stickerTilt(w.number)))
