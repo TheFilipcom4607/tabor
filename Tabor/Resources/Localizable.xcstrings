@@ -1198,7 +1198,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "miejsc siedzących: %@"
+            "value": "%@ siedzących"
           }
         }
       }
@@ -1943,16 +1943,6 @@
         }
       }
     },
-    "CATCH LOG": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DZIENNIK ZŁAPAŃ"
-          }
-        }
-      }
-    },
     "Catch log": {
       "localizations": {
         "pl": {
@@ -2053,12 +2043,12 @@
         }
       }
     },
-    "FULL LOG": {
+    "Full log": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "CAŁY DZIENNIK"
+            "value": "Cały dziennik"
           }
         }
       }
@@ -5337,12 +5327,12 @@
         }
       }
     },
-    "OPEN MAP": {
+    "Open map": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "OTWÓRZ MAPĘ"
+            "value": "Otwórz mapę"
           }
         }
       }
@@ -7233,12 +7223,12 @@
         }
       }
     },
-    "WHERE YOU SPOT": {
+    "Where you spot": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "GDZIE ŁAPIESZ"
+            "value": "Gdzie łapiesz"
           }
         }
       }
@@ -8072,22 +8062,12 @@
         }
       }
     },
-    "← ALL MODELS": {
+    "All models": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "← WSZYSTKIE MODELE"
-          }
-        }
-      }
-    },
-    "← BACK": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "← WSTECZ"
+            "value": "Wszystkie modele"
           }
         }
       }
@@ -8774,12 +8754,12 @@
         }
       }
     },
-    "ALL STATS": {
+    "All stats": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "WSZYSTKIE STATYSTYKI"
+            "value": "Wszystkie statystyki"
           }
         }
       }
@@ -10609,12 +10589,12 @@
         }
       }
     },
-    "EACH ONE OUT FOR A FEW WEEKS": {
+    "Event wraps": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "KAŻDE JEŹDZI TYLKO KILKA TYGODNI"
+            "value": "Oklejenia okolicznościowe"
           }
         }
       }

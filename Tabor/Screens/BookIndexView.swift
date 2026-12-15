@@ -49,24 +49,22 @@ struct BookIndexView: View {
                 ScreenTitle(text: String(localized: "Warsaw rolling stock"))
                     .padding(.top, 14)
                     .padding(.horizontal, 22)
-                // "WSZYSTKIE" and "AUTOBUSY" broke in two mid-word on a 6.3" phone (#49): chips
-                // never wrap, they tighten up first and scroll sideways only if that's not enough.
-                // The order menu (#99) stays put at the end; the chips get what's left.
-                HStack(spacing: 7) {
-                    ViewThatFits(in: .horizontal) {
-                        filterChips(padding: 12)
-                        filterChips(padding: 9)
-                        filterChips(padding: 7)
-                        ScrollView(.horizontal) { filterChips(padding: 7) }
-                            .scrollIndicators(.hidden)
-                            .scrollClipDisabled()
+                HStack(spacing: 8) {
+                    if #available(iOS 26, *) {
+                        filters
+                            .controlSize(.large)
+                            .padding(3)
+                            .glassEffect(.regular, in: Capsule())
+                        orderMenu
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    } else {
+                        filters
+                        orderMenu
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    orderMenu
                 }
+                .padding(.horizontal, 16)
                 .padding(.top, 14)
                 .padding(.bottom, 2)
-                .padding(.horizontal, 22)
             }
             .wideColumn(tall, width: Self.tallColumn)
 
@@ -134,25 +132,14 @@ struct BookIndexView: View {
 
     private static let tallColumn: CGFloat = 560
 
-    private func filterChips(padding: CGFloat) -> some View {
-        HStack(spacing: 7) {
+    private var filters: some View {
+        Picker("YOUR BOOK", selection: $filter) {
             ForEach(DexFilter.allCases, id: \.self) { f in
-                Button {
-                    guard f != filter else { return }
-                    Haptics.shared.tick()
-                    withAnimation(.snappy) { filter = f }
-                } label: {
-                    Mono(f.name, size: 11.5, weight: 600, spacing: 0.1,
-                         color: f == filter ? Palette.bg : Palette.sub)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, padding)
-                        .background(f == filter ? Palette.ink : Palette.chip, in: Capsule())
-                }
-                .buttonStyle(.plain)
+                Text(f.name.capitalized).tag(f)
             }
         }
+        .pickerStyle(.segmented)
+        .onChange(of: filter) { Haptics.shared.tick() }
     }
 
     private var orderMenu: some View {
@@ -163,10 +150,10 @@ struct BookIndexView: View {
         } label: {
             // Lit up while it isn't the usual order, so a reordered book doesn't look broken.
             Image(systemName: "arrow.up.arrow.down")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(order == .progress ? Palette.sub : Palette.bg)
-                .frame(width: 33, height: 31)
-                .background(order == .progress ? Palette.chip : Palette.ink, in: Capsule())
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(order == .progress ? Palette.ink : Palette.yellow)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
         .accessibilityLabel(String(localized: "Order"))
         .onChange(of: order) { Haptics.shared.tick() }
@@ -212,51 +199,46 @@ struct DexRow: View {
     private var inset: Bool { wide }
 
     var body: some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 10) {
-                KindTag(kind: model.kind)
-                // One line, shrinking a little if it must; a name too long even then (the works
-                // cars: "Konstal 13N overhead line measuring car") wraps instead of losing its end.
-                ViewThatFits(in: .horizontal) {
-                    name(15).lineLimit(1)
-                    name(12).lineLimit(1)
-                    name(15).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                OwnedCount(owned: owned, fleet: model.progressFleet, size: 13)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.name)
+                .font(TaborFont.grotesk(18, 650))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 4) {
+                Image(systemName: model.kind == .bus ? "bus.fill" : "tram.fill")
+                    .font(.system(size: 11))
+                    .accessibilityLabel(model.kind.name)
+                Mono(detail, size: 10.5, spacing: 0, color: Palette.sub)
+                Spacer(minLength: 0)
+                Mono(model.tier.name, size: 10, weight: 700, spacing: 0.04, color: model.tier.bar)
+                    .fixedSize()
             }
-            ProgressBar(fraction: Double(owned) / Double(max(model.progressFleet, 1)), color: model.tier.bar, height: 5)
-            HStack {
-                Mono(detail, size: 10.5, spacing: 0.1)
-                Spacer()
-                Mono(model.tier.name, size: 10, weight: 700, spacing: 0.12, color: model.tier.color)
+            .foregroundStyle(Palette.sub)
+            HStack(spacing: 10) {
+                ProgressBar(fraction: Double(owned) / Double(max(model.progressFleet, 1)), color: model.tier.bar, height: 4)
+                OwnedCount(owned: owned, fleet: model.progressFleet, size: 13)
             }
         }
         .padding(.vertical, 13)
         .padding(.horizontal, 15)
         // Room for the sticker: more where it sits inside the edge.
-        .padding(.trailing, latest == nil ? 0 : inset ? 76 : 64)
+        .padding(.trailing, latest == nil ? 0 : inset ? 98 : 86)
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         // Under the sticker, which peeks over the edge.
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(selected ? model.tier.color : Color.white.opacity(0.06), lineWidth: selected ? 1.5 : 1))
+            .stroke(selected ? model.tier.color : .clear, lineWidth: 1.5))
         // Your latest catch of this model, peeking off the edge of the row.
         .overlay(alignment: .trailing) {
             if let latest {
-                DieCut(number: latest.number, sticker: latest.sticker, photo: latest.photo, height: 44, tagSize: 9, maxPixel: ThumbStore.indexRow)
-                    .frame(width: 74)
+                DieCut(number: latest.number, sticker: latest.sticker, photo: latest.photo, height: 62, tagSize: 11, maxPixel: ThumbStore.indexRow)
+                    .frame(width: 96)
                     .rotationEffect(.degrees(stickerTilt(latest.number, range: 6)))
                     .offset(x: inset ? -8 : 6)
             }
         }
         .contentShape(Rectangle())
-    }
-
-    private func name(_ size: CGFloat) -> some View {
-        Text(model.name)
-            .font(TaborFont.grotesk(size, 600))
-            .em(-0.015, size: size)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// "2005—2016 · 9 BATCHES", or the number span for single-batch models.
@@ -329,12 +311,11 @@ private struct WrapShelf: View {
         let caught = Dictionary(sightings.compactMap { s in s.wrap.map { ($0, s) } }) { a, b in a.date > b.date ? a : b }
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Mono("EVENT WRAPS", size: 10.5, weight: 700, spacing: 0.14, color: Palette.foilInk)
-                    Mono("EACH ONE OUT FOR A FEW WEEKS", size: 9.5, color: Palette.faint)
-                }
+                Text("Event wraps")
+                    .font(TaborFont.grotesk(18, 650))
+                    .foregroundStyle(Palette.ink)
                 Spacer()
-                Mono("\(wraps.filter { caught[$0.id] != nil }.count)/\(wraps.count)", size: 12, weight: 700, color: Palette.foilInk)
+                Mono("\(wraps.filter { caught[$0.id] != nil }.count)/\(wraps.count)", size: 13, weight: 600, spacing: 0, color: Palette.foilInk)
             }
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
@@ -351,10 +332,10 @@ private struct WrapShelf: View {
     @ViewBuilder
     private func card(_ w: Wrap, caught: Sighting?) -> some View {
         let modelId = caught?.modelId ?? catalog.match(number: w.number, kind: w.kind).suggested?.id
-        let label = VStack(alignment: .leading, spacing: 6) {
+        let label = VStack(spacing: 8) {
             ZStack {
                 if let caught {
-                    DieCut(number: w.number, sticker: caught.stickerFile, photo: caught.photoFile, height: 62, tagSize: 10,
+                    DieCut(number: w.number, sticker: caught.stickerFile, photo: caught.photoFile, height: 66, tagSize: 11,
                            maxPixel: 300, foil: true)
                 } else {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -363,17 +344,18 @@ private struct WrapShelf: View {
                         .overlay {
                             VStack(spacing: 4) {
                                 Image(systemName: w.symbol).font(.system(size: 17, weight: .bold))
-                                Mono(FleetNumber.label(w.number), size: 11, color: Palette.ghost)
+                                Mono(FleetNumber.label(w.number), size: 13, weight: 600, spacing: 0, color: Palette.routeInk)
                             }
-                            .foregroundStyle(Palette.foilInk.opacity(0.55))
+                            .foregroundStyle(Palette.foilInk)
                         }
                 }
             }
-            .frame(width: 118, height: 72)
-            Mono(w.nameDisplay, size: 9.5, weight: 700, spacing: 0.1, color: caught == nil ? Palette.sub : Palette.foilInk)
-                .lineLimit(1)
+            .frame(height: 76)
+            Mono(w.nameDisplay, size: 11, weight: 600, spacing: 0, color: caught == nil ? Palette.routeInk : Palette.foilInk)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
         }
-        .frame(width: 118, alignment: .leading)
+        .frame(width: 128)
         if let modelId {
             BookLink(route: .vehicle(modelId: modelId, number: w.number)) { label }
                 .buttonStyle(StickerPressStyle(tilt: stickerTilt(w.number)))

@@ -234,12 +234,12 @@ struct BadgeShelf: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "BADGES"))
+                Text(String(localized: "BADGES").capitalized).font(TaborFont.grotesk(18, 650))
                 Spacer()
-                Mono("\(earned) OF \(badges.count)", size: 10.5, color: earned > 0 ? Palette.yellow : Palette.faint)
+                Mono("\(earned)/\(badges.count)", size: 13, weight: 600, spacing: 0, color: earned > 0 ? Palette.yellow : Palette.faint)
             }
             ProgressBar(fraction: Double(earned) / Double(max(badges.count, 1)), height: 3)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 16) {
                 ForEach(shown) { badge in
                     Button {
                         if badge.earned { Haptics.shared.medalTick() } else { Haptics.shared.locked() }
@@ -280,8 +280,10 @@ private struct BadgeCell: View {
                 .foregroundStyle(badge.earned ? Palette.ink : Palette.sub)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Mono(caption, size: 9, weight: 600, spacing: 0.06, color: badge.earned ? badge.medal.ink : Palette.faint)
-                .lineLimit(1)
+            if !badge.maxed {
+                Mono(caption, size: 10, weight: 600, spacing: 0.04, color: badge.earned ? badge.medal.ink : Palette.sub)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
@@ -293,7 +295,6 @@ private struct BadgeCell: View {
 
     private var caption: String {
         if badge.secret && !badge.earned { return "???" }
-        if badge.maxed { return badge.tiered ? String(localized: "MAXED") : String(localized: "EARNED") }
         return "\(badge.progress)/\(badge.goal)"
     }
 }

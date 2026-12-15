@@ -74,13 +74,7 @@ struct RevealView: View {
     private static let shotDate: DateFormatter = {
         let f = DateFormatter()
         f.locale = .app
-        f.setLocalizedDateFormatFromTemplate("dMMM")
-        return f
-    }()
-
-    private static let shotYear: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy"
+        f.setLocalizedDateFormatFromTemplate("dMMMy")
         return f
     }()
 
@@ -124,15 +118,33 @@ struct RevealView: View {
         let header = VStack(alignment: .leading, spacing: 7) {
             Mono(newForm && landed ? String(localized: "NEW EDITION · SIGHTING #\((existing?.timesSeen ?? 0) + 1)")
                  : kicker(isNewVehicle: isNewVehicle, isNewModel: isNewModel, modelOwned: modelOwned, added: added, existing: existing),
-                 size: 12, spacing: 0.16, color: accent)
+                 size: 12, weight: 600, spacing: 0.08, color: accent)
             Text(model.map { m in number.map(m.name(of:)) ?? m.name } ?? (number == nil ? String(localized: "What did you catch?")
                 : choices.isEmpty ? String(localized: "Which model is it?") : String(localized: "Which one is it?")))
-                .font(TaborFont.grotesk(30, 700))
-                .em(-0.03, size: 30)
+                .font(TaborFont.grotesk(27, 700))
+                .em(-0.03, size: 27)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
-            if let line = draft.line?.nonEmpty {
-                Mono("LINE \(line.uppercased())", size: 11, weight: 600, spacing: 0.12, color: Palette.sub)
+            if let model, let number {
+                let batch = model.batch(containing: number)
+                let place = [batch?.placeDisplay.nonEmpty, batch?.year.map(String.init)].compactMap { $0 }
+                HStack(spacing: 10) {
+                    if let line = draft.line?.nonEmpty {
+                        Label(line.uppercased(), systemImage: model.kind == .bus ? "bus.fill" : "tram.fill")
+                            .foregroundStyle(Palette.ink)
+                            .accessibilityLabel(Text("LINE \(line.uppercased())"))
+                    }
+                    Text(place.joined(separator: " · "))
+                        .foregroundStyle(Palette.routeInk)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    Mono(model.tier.name, size: 11, weight: 700, spacing: 0.06, color: model.tier.bar)
+                        .fixedSize()
+                }
+                .font(TaborFont.mono(12, 500))
+            } else if number != nil {
+                Mono(choices.isEmpty ? "NOT IN THE DATABASE" : "PICK ONE BELOW", size: 11, color: Palette.sub)
             }
             // A wrap taken from the chip shows as the chip itself.
             if let wrap, landed, draft.wrapFinding?.verdict != .unsure {
@@ -145,32 +157,29 @@ struct RevealView: View {
         .padding(.horizontal, 26)
         let details = Group {
             if ready, let model, let number {
-                HStack(spacing: 10) {
-                    let seen = (existing?.timesSeen ?? 0) + 1
-                    // YOUR 12th of 60 for a new vehicle, YOUR 3rd sighting for one you have:
-                    // its own "YOUR", since Polish says TWÓJ 12. but TWOJA 3. obserwacja.
-                    StatTile(label: isNewVehicle ? String(localized: "YOUR", comment: "Reveal tile: your Nth of this model")
-                                 : String(localized: "reveal.your.sighting", defaultValue: "YOUR",
-                                          comment: "Reveal tile: your Nth sighting of this vehicle"),
-                             value: Ordinal.string(isNewVehicle ? modelOwned + added : seen),
-                             valueColor: Palette.yellow,
-                             caption: !isNewVehicle ? String(localized: "caption.sighting", defaultValue: "sighting")
-                                 : countsHere ? String(localized: "of \(model.progressFleet)")
-                                 : String(localized: "of \(model.retired.count) retired"))
-                    let modelCount = countsHere ? modelOwned + added : stats.progress(model: model)
-                    StatTile(label: String(localized: "MODEL"), value: isNewModel ? String(localized: "NEW", comment: "Reveal tile: a model new to you") : "\(modelCount)",
-                             valueColor: isNewModel ? Palette.green : Palette.ink,
-                             caption: isNewModel ? String(localized: "species") : String(localized: "of \(model.progressFleet)"))
+                HStack(spacing: 12) {
+                    let total = countsHere ? model.progressFleet : model.retired.count
+                    let have = modelOwned + added
+                    ProgressBar(fraction: Double(have) / Double(max(total, 1)), color: tier.bar, height: 5)
+                    if countsHere {
+                        OwnedCount(owned: have, fleet: total, size: 15)
+                    } else {
+                        Text("\(have) ") + Text("of \(total) retired")
+                    }
                     if Calendar.current.isDateInToday(draft.date) {
                         let streak = draft.book.streak
-                        StatTile(label: String(localized: "STREAK"), value: "\(streak)",
-                                 caption: PluralCaption.days(streak))
+                        Label {
+                            Text(verbatim: "\(streak) \(PluralCaption.days(streak))")
+                        } icon: {
+                            Image(systemName: "flame.fill")
+                        }
+                        .accessibilityLabel(Text("STREAK") + Text(": \(streak)"))
                     } else {
-                        // Imported shot from another day: it doesn't touch today's streak.
-                        StatTile(label: String(localized: "SHOT", comment: "Reveal tile: the date an imported photo was taken"), value: Self.shotDate.string(from: draft.date).uppercased(),
-                                 valueSize: 18, caption: Self.shotYear.string(from: draft.date))
+                        Label(Self.shotDate.string(from: draft.date), systemImage: "calendar")
                     }
                 }
+                .font(.subheadline)
+                .foregroundStyle(Palette.routeInk)
                 .padding(.top, 14)
                 .padding(.horizontal, 26)
                 .opacity(landed ? 1 : 0)
@@ -219,14 +228,10 @@ struct RevealView: View {
                 Text(wrap.map { RevealHint.wrapped($0, isNewVehicle: isNewVehicle, newForm: newForm) }
                      ?? RevealHint.text(model: model, number: number, owned: owned, isNewVehicle: isNewVehicle,
                                         timesSeen: (existing?.timesSeen ?? 0) + 1, firstWorks: firstWorks))
-                    .font(TaborFont.grotesk(13))
-                    .foregroundStyle(Palette.greenInk)
+                    .font(TaborFont.grotesk(15))
+                    .foregroundStyle(Palette.routeInk)
                     .lineSpacing(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 13)
-                    .padding(.horizontal, 15)
-                    .background(Palette.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.green.opacity(0.28)))
                     .padding(.top, 14)
                     .padding(.horizontal, 26)
                     .opacity(landed ? 1 : 0)
@@ -285,8 +290,8 @@ struct RevealView: View {
 
         ZStack {
             Palette.bg.ignoresSafeArea()
-            RadialGradient(colors: [accent.opacity(0.08 + 0.34 * charge), .clear],
-                           center: wide ? .init(x: 0.3, y: 0.5) : .init(x: 0.5, y: 0.34), startRadius: 10, endRadius: 340)
+            RadialGradient(colors: [accent.opacity(0.04 + 0.18 * charge), .clear],
+                           center: wide ? .init(x: 0.3, y: 0.5) : .init(x: 0.5, y: 0.26), startRadius: 10, endRadius: 340)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
@@ -298,15 +303,13 @@ struct RevealView: View {
                         Haptics.shared.tick()
                         cropping = true
                     } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "crop").font(.system(size: 12, weight: .semibold))
-                            Mono("CROP", size: 12)
-                        }
-                        .foregroundStyle(Palette.dim)
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, 22)
-                        .contentShape(Rectangle())
-                        .opacity(rereading ? 0.4 : 1)
+                        Label(String(localized: "CROP").capitalized, systemImage: "crop")
+                            .font(.body)
+                            .foregroundStyle(Palette.ink)
+                            .frame(minHeight: 44)
+                            .padding(.horizontal, 22)
+                            .contentShape(Rectangle())
+                            .opacity(rereading ? 0.4 : 1)
                     }
                     .buttonStyle(.plain)
                     .disabled(rereading || sticking)
@@ -320,8 +323,10 @@ struct RevealView: View {
                         draft.debug?.log(step == nil ? "retake" : "skip", number: draft.number, modelId: draft.modelId)
                         if let step { step.done(nil) } else { dismiss() }
                     } label: {
-                        Mono(step != nil ? "SKIP" : draft.fromCamera ? "RETAKE" : "CANCEL", size: 12)
-                            .padding(.vertical, 12)
+                        Text((step != nil ? String(localized: "SKIP") : draft.fromCamera ? String(localized: "RETAKE") : String(localized: "CANCEL")).capitalized)
+                            .font(.body)
+                            .foregroundStyle(Palette.ink)
+                            .frame(minHeight: 44)
                             .padding(.horizontal, 22)
                             .contentShape(Rectangle())
                     }
@@ -336,7 +341,7 @@ struct RevealView: View {
                     // with it in a phone's column on the right.
                     HStack(spacing: 0) {
                         VStack(spacing: 22) {
-                            stage(number: number, model: model, tier: tier, isNew: isNewVehicle && ready, foil: wrap != nil)
+                            stage(number: number, tier: tier, isNew: isNewVehicle && ready, foil: wrap != nil)
                                 .scaleEffect(1.2)
                             shotStrip
                         }
@@ -351,16 +356,16 @@ struct RevealView: View {
                         .frame(width: 440)
                     }
                 } else {
-                    header
                     // Upright or half folded there's height to spare: a bigger sticker.
-                    stage(number: number, model: model, tier: tier, isNew: isNewVehicle && ready, foil: wrap != nil)
+                    stage(number: number, tier: tier, isNew: isNewVehicle && ready, foil: wrap != nil)
                         .scaleEffect(tall ? 1.3 : 1)
                         .frame(maxWidth: .infinity)
-                        .frame(height: tall ? 340 : 250)
+                        .frame(minHeight: 150, idealHeight: tall ? 340 : 258, maxHeight: tall ? 340 : 280)
                         .padding(.top, 12)
                     shotStrip
                         .frame(maxWidth: .infinity)
                         .padding(.top, 6)
+                    header
                     details
                     Spacer(minLength: 16)
                     actions
@@ -795,14 +800,13 @@ struct RevealView: View {
     }
 
     private func secondaryLabel(_ text: String) -> some View {
-        Mono(text, size: 12.5, color: Palette.sub)
+        Text(String(text.prefix(1)) + text.dropFirst().lowercased())
+            .font(.body)
+            .foregroundStyle(Palette.routeInk)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity)
-            .padding(14)
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.14)))
-            // A plain button only takes taps on what's drawn: make the whole box count.
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
     }
 
     /// The lifter found more than one object and kept the wrong one: cut the next instead.
@@ -829,49 +833,50 @@ struct RevealView: View {
 
     /// Photo while developing, die-cut sticker once landed.
     @ViewBuilder
-    private func stage(number: Int?, model: VehicleModel?, tier: Tier, isNew: Bool, foil: Bool) -> some View {
-        let batch = number.flatMap { model?.batch(containing: $0) }
+    private func stage(number: Int?, tier: Tier, isNew: Bool, foil: Bool) -> some View {
         ZStack {
             // 1. The raw photo, washed out and pulsing while the cut-out is made.
             //    If no subject could be lifted, the photo card itself becomes the sticker.
             if !landed || stickerImage == nil {
-                VStack(spacing: 10) {
-                    photoCard
-                        .background {
-                            if landed && foil {
-                                Foil(animated: true).clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-                                    .padding(-3)
-                            }
+                photoCard
+                    .background {
+                        if landed && foil {
+                            Foil(animated: true).clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                                .padding(-3)
                         }
-                    if landed { stickerCaption(number: number, model: model, tier: tier, batch: batch) }
-                }
-                .transition(.scale(scale: 0.92).combined(with: .opacity))
+                    }
+                    .transition(.scale(scale: 0.92).combined(with: .opacity))
             }
 
             // 2. The sticker.
             if landed, let img = stickerImage {
-                VStack(spacing: 10) {
-                    Image(uiImage: img)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 330, maxHeight: 170)
-                        .modifier(FoilIf(on: foil, image: Image(uiImage: img), width: 5, animated: true))
-                        // Shadow before the sheen: under it, the blur was redrawn every frame.
-                        .shadow(color: .black.opacity(0.6), radius: 14, y: 16)
-                        .overlay {
-                            GlossSweep()
-                                .mask(Image(uiImage: img).resizable().scaledToFit())
-                        }
-                        .overlay(alignment: .topTrailing) {
-                            if isNew { newBadge }
-                        }
-                    stickerCaption(number: number, model: model, tier: tier, batch: batch)
-                }
-                // A re-cut or another shot slaps down like the first one did.
-                .id("\(shown)/\(cut?.index ?? 0)")
-                .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFit()
+                    .modifier(FoilIf(on: foil, image: Image(uiImage: img), width: 5, animated: true))
+                    // Shadow before the sheen: under it, the blur was redrawn every frame.
+                    .shadow(color: .black.opacity(0.6), radius: 14, y: 16)
+                    .overlay {
+                        GlossSweep()
+                            .mask(Image(uiImage: img).resizable().scaledToFit())
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if isNew { newBadge }
+                    }
+                    // A re-cut or another shot slaps down like the first one did.
+                    .id("\(shown)/\(cut?.index ?? 0)")
+                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
             }
         }
+        .overlay(alignment: .bottomLeading) {
+            if landed, let number {
+                NumberTag(number: number, size: 25) { EmptyView() }
+                    .offset(x: 6, y: 12)
+            }
+        }
+        .frame(maxWidth: wide || tall ? 330 : 380, maxHeight: 232)
+        .padding(.horizontal, 19)
+        .padding(.bottom, 14)
         .overlay { if sparkle { SparkleBurst(color: tier == .common ? Palette.yellow : tier.color) } }
         // The wrap's own: foil-coloured, again whenever the chip adds it.
         .overlay { if foilBurst > 0 { SparkleBurst(color: Palette.foilInk, colors: Palette.foil, reach: 1.15).id(foilBurst) } }
@@ -1004,33 +1009,6 @@ struct RevealView: View {
             .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
             .offset(x: 4, y: -6)
             .transition(.scale(scale: 0.2).combined(with: .opacity))
-    }
-
-    private func stickerCaption(number: Int?, model: VehicleModel?, tier: Tier, batch: Batch?) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(number.map(FleetNumber.label) ?? "????")
-                .font(TaborFont.mono(30, 700))
-                .em(0.02, size: 30)
-                .foregroundStyle(Palette.stickerInk)
-                .padding(.vertical, 2)
-                .padding(.horizontal, 10)
-                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .rotationEffect(.degrees(-2))
-                .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
-            VStack(alignment: .leading, spacing: 4) {
-                Mono([batch?.placeDisplay.nonEmpty, batch?.year.map(String.init)].compactMap { $0 }.joined(separator: " · ")
-                     .nonEmpty ?? model?.kind.name ?? missingCaption(number: number), size: 10.5, spacing: 0.12, color: Palette.sub)
-                    .lineLimit(1)
-                if let model { TierPill(tier: tier, fleet: model.fleet, solid: false) }
-            }
-        }
-    }
-
-    /// Under the number tag while there's no model: a number read but shared, or not listed,
-    /// isn't "not read".
-    private func missingCaption(number: Int?) -> String {
-        guard number != nil else { return String(localized: "NUMBER NOT READ") }
-        return choices.isEmpty ? String(localized: "NOT IN THE DATABASE") : String(localized: "PICK ONE BELOW")
     }
 
     // MARK: - Hold to stick
