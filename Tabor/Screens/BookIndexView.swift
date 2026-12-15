@@ -49,19 +49,14 @@ struct BookIndexView: View {
                 ScreenTitle(text: String(localized: "Warsaw rolling stock"))
                     .padding(.top, 14)
                     .padding(.horizontal, 22)
-                // "WSZYSTKIE" and "AUTOBUSY" broke in two mid-word on a 6.3" phone (#49): chips
-                // never wrap, they tighten up first and scroll sideways only if that's not enough.
-                // The order menu (#99) stays put at the end; the chips get what's left.
-                HStack(spacing: 7) {
-                    ViewThatFits(in: .horizontal) {
-                        filterChips(padding: 12)
-                        filterChips(padding: 9)
-                        filterChips(padding: 7)
-                        ScrollView(.horizontal) { filterChips(padding: 7) }
-                            .scrollIndicators(.hidden)
-                            .scrollClipDisabled()
+                HStack(spacing: 10) {
+                    Picker("YOUR BOOK", selection: $filter) {
+                        ForEach(DexFilter.allCases, id: \.self) { f in
+                            Text(f.name.capitalized).tag(f)
+                        }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .pickerStyle(.segmented)
+                    .onChange(of: filter) { Haptics.shared.tick() }
                     orderMenu
                 }
                 .padding(.top, 14)
@@ -134,27 +129,6 @@ struct BookIndexView: View {
 
     private static let tallColumn: CGFloat = 560
 
-    private func filterChips(padding: CGFloat) -> some View {
-        HStack(spacing: 7) {
-            ForEach(DexFilter.allCases, id: \.self) { f in
-                Button {
-                    guard f != filter else { return }
-                    Haptics.shared.tick()
-                    withAnimation(.snappy) { filter = f }
-                } label: {
-                    Mono(f.name, size: 11.5, weight: 600, spacing: 0.1,
-                         color: f == filter ? Palette.bg : Palette.sub)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, padding)
-                        .background(f == filter ? Palette.ink : Palette.chip, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
     private var orderMenu: some View {
         Menu {
             Picker(String(localized: "Order"), selection: $order) {
@@ -163,10 +137,9 @@ struct BookIndexView: View {
         } label: {
             // Lit up while it isn't the usual order, so a reordered book doesn't look broken.
             Image(systemName: "arrow.up.arrow.down")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(order == .progress ? Palette.sub : Palette.bg)
-                .frame(width: 33, height: 31)
-                .background(order == .progress ? Palette.chip : Palette.ink, in: Capsule())
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(order == .progress ? Palette.ink : Palette.yellow)
+                .frame(width: 32, height: 32)
         }
         .accessibilityLabel(String(localized: "Order"))
         .onChange(of: order) { Haptics.shared.tick() }
@@ -212,51 +185,46 @@ struct DexRow: View {
     private var inset: Bool { wide }
 
     var body: some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 10) {
-                KindTag(kind: model.kind)
-                // One line, shrinking a little if it must; a name too long even then (the works
-                // cars: "Konstal 13N overhead line measuring car") wraps instead of losing its end.
-                ViewThatFits(in: .horizontal) {
-                    name(15).lineLimit(1)
-                    name(12).lineLimit(1)
-                    name(15).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                OwnedCount(owned: owned, fleet: model.progressFleet, size: 13)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.name)
+                .font(TaborFont.grotesk(18, 650))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 4) {
+                Image(systemName: model.kind == .bus ? "bus.fill" : "tram.fill")
+                    .font(.system(size: 11))
+                    .accessibilityLabel(model.kind.name)
+                Mono(detail, size: 10.5, spacing: 0, color: Palette.sub)
+                Spacer(minLength: 0)
+                Mono(model.tier.name, size: 10, weight: 700, spacing: 0.04, color: model.tier.bar)
+                    .fixedSize()
             }
-            ProgressBar(fraction: Double(owned) / Double(max(model.progressFleet, 1)), color: model.tier.bar, height: 5)
-            HStack {
-                Mono(detail, size: 10.5, spacing: 0.1)
-                Spacer()
-                Mono(model.tier.name, size: 10, weight: 700, spacing: 0.12, color: model.tier.color)
+            .foregroundStyle(Palette.sub)
+            HStack(spacing: 10) {
+                ProgressBar(fraction: Double(owned) / Double(max(model.progressFleet, 1)), color: model.tier.bar, height: 4)
+                OwnedCount(owned: owned, fleet: model.progressFleet, size: 13)
             }
         }
         .padding(.vertical, 13)
         .padding(.horizontal, 15)
         // Room for the sticker: more where it sits inside the edge.
-        .padding(.trailing, latest == nil ? 0 : inset ? 76 : 64)
+        .padding(.trailing, latest == nil ? 0 : inset ? 98 : 86)
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         // Under the sticker, which peeks over the edge.
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(selected ? model.tier.color : Color.white.opacity(0.06), lineWidth: selected ? 1.5 : 1))
+            .stroke(selected ? model.tier.color : .clear, lineWidth: 1.5))
         // Your latest catch of this model, peeking off the edge of the row.
         .overlay(alignment: .trailing) {
             if let latest {
-                DieCut(number: latest.number, sticker: latest.sticker, photo: latest.photo, height: 44, tagSize: 9, maxPixel: ThumbStore.indexRow)
-                    .frame(width: 74)
+                DieCut(number: latest.number, sticker: latest.sticker, photo: latest.photo, height: 62, tagSize: 11, maxPixel: ThumbStore.indexRow)
+                    .frame(width: 96)
                     .rotationEffect(.degrees(stickerTilt(latest.number, range: 6)))
                     .offset(x: inset ? -8 : 6)
             }
         }
         .contentShape(Rectangle())
-    }
-
-    private func name(_ size: CGFloat) -> some View {
-        Text(model.name)
-            .font(TaborFont.grotesk(size, 600))
-            .em(-0.015, size: size)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// "2005—2016 · 9 BATCHES", or the number span for single-batch models.
