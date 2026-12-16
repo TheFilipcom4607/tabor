@@ -960,34 +960,44 @@ struct RevealView: View {
     @ViewBuilder
     private var shotStrip: some View {
         if let shots = step?.shots, shots.count > 1 {
-            HStack(spacing: 7) {
-                ForEach(shots.indices, id: \.self) { i in
-                    let on = i == shown
-                    Button { showShot(i) } label: {
-                        Group {
-                            if let img = shots[i].preview {
-                                Image(uiImage: img).resizable().scaledToFill()
-                            } else {
-                                Palette.photoWell
+            // A long row mustn't widen the reveal and make it switch layouts.
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 7) {
+                        ForEach(shots.indices, id: \.self) { i in
+                            let on = i == shown
+                            Button { showShot(i) } label: {
+                                Group {
+                                    if let img = shots[i].preview {
+                                        Image(uiImage: img).resizable().scaledToFill()
+                                    } else {
+                                        Palette.photoWell
+                                    }
+                                }
+                                .frame(width: 46, height: 32)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .stroke(on ? Palette.yellow : Color.white.opacity(0.14), lineWidth: on ? 2 : 1))
+                                .opacity(on ? 1 : 0.55)
+                                .scaleEffect(on ? 1.06 : 1)
+                                // The thumbnails are small: the tap reaches past them.
+                                .padding(4)
+                                .contentShape(Rectangle())
                             }
+                            .id(i)
+                            .buttonStyle(.plain)
+                            .disabled(switchingShot || sticking)
+                            .accessibilityLabel(String(localized: "Shot \(i + 1) of \(shots.count)",
+                                                       comment: "A burst card's thumbnail of one of the vehicle's shots"))
+                            .accessibilityAddTraits(on ? .isSelected : [])
                         }
-                        .frame(width: 46, height: 32)
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .stroke(on ? Palette.yellow : Color.white.opacity(0.14), lineWidth: on ? 2 : 1))
-                        .opacity(on ? 1 : 0.55)
-                        .scaleEffect(on ? 1.06 : 1)
-                        // The thumbnails are small: the tap reaches past them.
-                        .padding(4)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .disabled(switchingShot || sticking)
-                    .accessibilityLabel(String(localized: "Shot \(i + 1) of \(shots.count)",
-                                               comment: "A burst card's thumbnail of one of the vehicle's shots"))
-                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
+                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(.center, for: .alignment)
+                .onAppear { proxy.scrollTo(shown, anchor: .center) }
             }
+            .frame(height: 40)
             .padding(.vertical, -4)
             .opacity(landed ? 1 : 0)
             .animation(.spring(response: 0.35, dampingFraction: 0.7), value: shown)
