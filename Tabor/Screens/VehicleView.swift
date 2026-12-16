@@ -876,7 +876,7 @@ private struct WrapForms: View {
                     if let wrap, caught == nil, let from = Wrap.parse(wrap.from), let to = wrap.until {
                         Mono("\(Self.span.string(from: from)) – \(Self.span.string(from: to))".uppercased(), size: 9, color: Palette.faint)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.65)
                             .multilineTextAlignment(.center)
                     } else {
                         Mono(caught == nil ? String(localized: "NOT CAUGHT YET") : String(localized: "CAUGHT"), size: 9,
@@ -885,7 +885,7 @@ private struct WrapForms: View {
                     }
                 }
             }
-            .frame(width: 128)
+            .frame(width: 136)
             .contentShape(Rectangle())
         }
         .buttonStyle(StickerPressStyle())

@@ -49,7 +49,7 @@ struct TabBar: View {
             if #available(iOS 26, *) {
                 tabRow(floating: true)
                     .padding(4)
-                    .glassEffect(.regular.tint(Palette.bg.opacity(0.16)).interactive(), in: Capsule())
+                    .glassEffect(.regular.tint(Palette.bg.opacity(0.32)).interactive(), in: Capsule())
                     .padding(.horizontal, 20)
                     .wideColumn(wide || tall)
                     .padding(.top, 2)
@@ -57,11 +57,11 @@ struct TabBar: View {
                     .background {
                         LinearGradient(stops: [
                             .init(color: Palette.bg.opacity(0), location: 0),
-                            .init(color: Palette.bg.opacity(0.30), location: 0.45),
-                            .init(color: Palette.bg.opacity(0.65), location: 0.78),
-                            .init(color: Palette.bg.opacity(0.86), location: 1),
+                            .init(color: Palette.bg.opacity(0.50), location: 0.38),
+                            .init(color: Palette.bg.opacity(0.85), location: 0.68),
+                            .init(color: Palette.bg.opacity(0.95), location: 1),
                         ], startPoint: .top, endPoint: .bottom)
-                        .padding(.top, -8)
+                        .padding(.top, -12)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
                         .allowsHitTesting(false)
                     }
@@ -130,7 +130,7 @@ struct TabBar: View {
                         if floating {
                             if on {
                                 Capsule()
-                                    .fill(Color.white.opacity(0.14))
+                                    .fill(Color.white.opacity(0.11))
                                     .matchedGeometryEffect(id: "tabPill", in: pill)
                             }
                         } else {

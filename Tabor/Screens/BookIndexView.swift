@@ -58,9 +58,8 @@ struct BookIndexView: View {
                 ScreenTitle(text: String(localized: "Warsaw rolling stock"))
                     .padding(.top, 14)
                     .padding(.horizontal, 22)
-                HStack(spacing: 0) {
+                HStack(spacing: 10) {
                     filters
-                    Spacer(minLength: 8)
                     orderMenu
                 }
                 .padding(.horizontal, 22)
@@ -151,8 +150,9 @@ struct BookIndexView: View {
                         .foregroundStyle(on ? Palette.bg : Palette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .padding(.vertical, 7)
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
                         .background {
                             if on {
                                 Capsule()

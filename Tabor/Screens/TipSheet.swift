@@ -7,6 +7,7 @@ struct TipSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var checkout = TipCheckout()
     @State private var height: CGFloat = 480
+    @State private var footerHeight: CGFloat = 68
 
     @Environment(\.openURL) private var openURL
 
@@ -61,56 +62,61 @@ struct TipSheet: View {
                 .background(Palette.slot, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
                 .padding(.top, 14)
-
-                HStack(spacing: 10) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Not now")
-                            .font(.body)
-                            .foregroundStyle(Palette.routeInk)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(RowPressStyle())
-
-                    Button {
-                        // Apple's own write-review page: a tap the user chose, so no custom rating prompt.
-                        openURL(URL(string: "https://apps.apple.com/app/id6816408610?action=write-review")!)
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "star.fill")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Palette.yellow)
-                            Text("Write a review")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Palette.ink)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        .padding(.horizontal, 14)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .controlGlass(Capsule(), interactive: true)
-                        .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 14)
             }
             .padding(.horizontal, 22)
             .padding(.top, 26)
-            .padding(.bottom, 18)
+            .padding(.bottom, 10)
             .fitScrollWidth()
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 10) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Not now")
+                        .font(.body)
+                        .foregroundStyle(Palette.routeInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(RowPressStyle())
+
+                Button {
+                    // Apple's own write-review page: a tap the user chose, so no custom rating prompt.
+                    openURL(URL(string: "https://apps.apple.com/app/id6816408610?action=write-review")!)
+                    dismiss()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Palette.yellow)
+                        Text("Write a review")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .controlGlass(Capsule(), interactive: true)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 10)
+            .padding(.bottom, 16)
+            .background(Palette.bg)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
+        }
         // As tall as it needs: half a screen in English, a little more in Polish, capped cleanly
-        // so Polish copy and large Dynamic Type scroll rather than clip.
-        .presentationDetents([.height(min(height, Self.screenHeight * 0.85))])
+        // so Polish copy and large Dynamic Type scroll rather than clip, with actions pinned.
+        .presentationDetents([.height(min(height + footerHeight, Self.screenHeight * 0.88))])
         .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .environment(\.colorScheme, .dark)
