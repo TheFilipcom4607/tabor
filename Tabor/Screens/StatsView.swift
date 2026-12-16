@@ -1121,19 +1121,13 @@ private struct StatsShareCard: View {
         let s = stats
         let rarest = s.records.rarest.flatMap { r in catalog.model(id: r.modelId).map { (r, $0) } }
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text("TABOR")
-                    .font(TaborFont.grotesk(15, 700))
-                    .em(0.02, size: 15)
-                    .foregroundStyle(Palette.ink)
-                SupporterMark()
-                Spacer()
+            ShareHeader {
                 Mono(dateLine, size: 10.5, color: Palette.sub)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Mono(Self.heading(period), size: 11, weight: 600, spacing: 0.14, color: Palette.yellow)
                 Text(s.catches.formatted())
-                    .font(TaborFont.grotesk(92, 500))
+                    .font(TaborFont.grotesk(92, 700))
                     .em(-0.045, size: 92)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -1155,13 +1149,14 @@ private struct StatsShareCard: View {
                 .padding(.top, 12)
                 .padding(.bottom, 10)
 
-            // The rarest catch beside the QR code, wrapping to two lines rather than pushing the
+            // The rarest catch beside the QR code, wrapping within its height rather than pushing the
             // code off the bottom of the story.
             HStack(alignment: .bottom, spacing: 12) {
                 if let rarest {
                     Mono([String(localized: "RAREST: \(rarest.1.name.uppercased(with: .app))"), rarest.0.line.map { String(localized: "LINE \($0)") }]
                         .compactMap { $0 }.joined(separator: " · "), size: 10, color: Palette.sub)
-                        .lineLimit(2)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
                         .lineSpacing(3)
                 }
                 Spacer(minLength: 0)
@@ -1232,7 +1227,7 @@ private struct StatsShareCard: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: 3), spacing: 1) {
             ForEach(items.indices, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(items[i].0).font(TaborFont.mono(20, 700)).foregroundStyle(items[i].2)
+                    Text(items[i].0).font(TaborFont.grotesk(21, 700)).foregroundStyle(items[i].2)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Mono(items[i].1, size: 9, color: Palette.sub).lineLimit(1).minimumScaleFactor(0.8)
                 }

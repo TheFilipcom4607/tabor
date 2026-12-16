@@ -5,12 +5,8 @@ import WidgetKit
 // The Stats and Memories widgets' faces: big numbers first, small mono labels, like a
 // flight log. Compiled into the app too, like WidgetViews.swift.
 
-private func mono(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-    .system(size: size, weight: weight, design: .monospaced)
-}
-
 /// The headline number: big, tight, not monospaced.
-private func big(_ size: CGFloat) -> Font { .system(size: size, weight: .medium) }
+private func big(_ size: CGFloat) -> Font { TaborFont.grotesk(size, 700) }
 
 /// A small caps label in the widgets' grey.
 struct WidgetKey: View {
@@ -20,7 +16,7 @@ struct WidgetKey: View {
 
     var body: some View {
         // Shrinks a touch rather than cut a long translation ("NAJLEPSZA SERIA").
-        Text(text).font(mono(size, .medium)).tracking(size * 0.08).foregroundStyle(color).lineLimit(1)
+        Text(text).font(TaborFont.mono(size, 500)).tracking(size * 0.08).foregroundStyle(color).lineLimit(1)
             .minimumScaleFactor(0.75)
     }
 }
@@ -67,15 +63,15 @@ struct WidgetPicture: View {
             if cutout {
                 pic.scaledToFit()
                     .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+                    .overlay(alignment: .bottomLeading) { if tag > 0 { WidgetNumberTag(number: number, tier: tier, size: tag) } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .bottomTrailing) { if tag > 0 { WidgetNumberTag(number: number, tier: tier, size: tag) } }
             } else {
                 // Filled inside a box of its own: a flexible frame grows to the filled
                 // picture, and a tall photo spilled out of its slot (#86).
                 Color.clear
                     .overlay { pic.scaledToFill() }
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(alignment: .bottomTrailing) { if tag > 0 { WidgetNumberTag(number: number, tier: tier, size: tag).padding(4) } }
+                    .overlay(alignment: .bottomLeading) { if tag > 0 { WidgetNumberTag(number: number, tier: tier, size: tag).padding(4) } }
             }
         }
     }
@@ -153,7 +149,7 @@ struct StatsWidgetView: View {
                     .stroke(WidgetPalette.yellow, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 1) {
-                    Text(sharePercent(s.fleetShare)).font(mono(18, .bold)).foregroundStyle(WidgetPalette.yellow)
+                    Text(sharePercent(s.fleetShare)).font(TaborFont.mono(18, 700)).foregroundStyle(WidgetPalette.yellow)
                         .minimumScaleFactor(0.6).lineLimit(1)
                     WidgetKey(text: String(localized: "OF FLEET"), size: 8)
                 }
@@ -163,7 +159,7 @@ struct StatsWidgetView: View {
             Spacer(minLength: 4)
             (Text(snapshot.caught.formatted()).foregroundStyle(WidgetPalette.ink)
                 + Text(" / \(snapshot.fleet.formatted())").foregroundStyle(WidgetPalette.sub))
-                .font(mono(11, .bold))
+                .font(TaborFont.mono(11, 700))
         }
     }
 
@@ -187,11 +183,12 @@ struct StatsWidgetView: View {
                     WidgetKey(text: String(localized: "CATCHES"), color: WidgetPalette.ink)
                 }
                 .frame(width: 116, alignment: .leading)
-                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                Grid(horizontalSpacing: 1, verticalSpacing: 1) {
                     GridRow { tile(tiles[0]); tile(tiles[1]) }
                     GridRow { tile(tiles[2]); tile(tiles[3]) }
                 }
-                .padding(.top, 4)
+                .background(Color.white.opacity(0.07))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
@@ -201,16 +198,19 @@ struct StatsWidgetView: View {
 
     private func tile(_ t: (String, String, Color)) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(t.0).font(mono(16, .bold)).foregroundStyle(t.2).lineLimit(1).minimumScaleFactor(0.7)
+            Text(t.0).font(TaborFont.mono(16, 700)).foregroundStyle(t.2).lineLimit(1).minimumScaleFactor(0.7)
             WidgetKey(text: t.1, size: 8.5)
         }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(WidgetPalette.card)
     }
 
     private var large: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("TABOR").font(mono(11, .bold)).tracking(2).foregroundStyle(WidgetPalette.ink)
+                Text("TABOR").font(TaborFont.mono(11, 700)).tracking(2).foregroundStyle(WidgetPalette.ink)
                 Spacer()
                 WidgetKey(text: s.label)
             }
@@ -222,7 +222,7 @@ struct StatsWidgetView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text(sharePercent(s.fleetShare, signed: !isAll)).font(mono(22, .bold)).foregroundStyle(WidgetPalette.yellow)
+                    Text(sharePercent(s.fleetShare, signed: !isAll)).font(TaborFont.mono(22, 700)).foregroundStyle(WidgetPalette.yellow)
                     WidgetKey(text: String(localized: "OF THE FLEET"))
                 }
             }
@@ -240,10 +240,10 @@ struct StatsWidgetView: View {
                     // each row needs an id of its own.
                     ForEach(Array(s.topModels.enumerated()), id: \.offset) { _, m in
                         HStack(spacing: 8) {
-                            Text(m.name).font(.system(size: 12.5, weight: .medium)).foregroundStyle(WidgetPalette.ink)
-                                .lineLimit(1).frame(width: 138, alignment: .leading)
+                            Text(m.name).font(TaborFont.grotesk(12.5, 700)).foregroundStyle(WidgetPalette.ink)
+                                .lineLimit(1).minimumScaleFactor(0.75).frame(width: 148, alignment: .leading)
                             bar(Double(m.count) / Double(max(s.topModels[0].count, 1)), color: WidgetPalette.tier(m.tier))
-                            Text("\(m.count)").font(mono(11, .bold)).foregroundStyle(WidgetPalette.ink)
+                            Text("\(m.count)").font(TaborFont.mono(11, 700)).foregroundStyle(WidgetPalette.ink)
                                 .frame(width: 24, alignment: .trailing)
                         }
                     }
@@ -258,12 +258,12 @@ struct StatsWidgetView: View {
                         .frame(width: 62, height: 40)
                     VStack(alignment: .leading, spacing: 1) {
                         WidgetKey(text: String(localized: "RAREST · \(WidgetPalette.tierName(r.tier))"), color: WidgetPalette.tier(r.tier))
-                        Text("#\(FleetNumber.label(r.number)) \(r.model)").font(.system(size: 13, weight: .medium))
+                        Text("#\(FleetNumber.label(r.number)) \(r.model)").font(TaborFont.grotesk(13, 700))
                             .foregroundStyle(WidgetPalette.ink).lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     if let owned = r.owned, let fleet = r.fleet {
-                        Text("\(owned)/\(fleet)").font(mono(11, .bold)).foregroundStyle(WidgetPalette.tier(r.tier))
+                        Text("\(owned)/\(fleet)").font(TaborFont.mono(11, 700)).foregroundStyle(WidgetPalette.tier(r.tier))
                     }
                 }
             }
@@ -272,7 +272,7 @@ struct StatsWidgetView: View {
 
     private func box(_ value: Int, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(value.formatted()).font(mono(15, .bold)).foregroundStyle(WidgetPalette.ink)
+            Text(value.formatted()).font(TaborFont.mono(15, 700)).foregroundStyle(WidgetPalette.ink)
             WidgetKey(text: label, size: 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -330,7 +330,7 @@ struct MemoryWidgetView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("#\(FleetNumber.label(m.number))").font(big(size)).tracking(-1).foregroundStyle(WidgetPalette.ink)
                 .minimumScaleFactor(0.6).lineLimit(1)
-            Text(m.model).font(.system(size: 13, weight: .medium)).foregroundStyle(WidgetPalette.ink).lineLimit(2)
+            Text(m.model).font(TaborFont.grotesk(13, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -341,7 +341,7 @@ struct MemoryWidgetView: View {
             if m.image != nil {
                 WidgetPicture(image: m.image, cutout: m.cutout, number: m.number, tier: m.tier, tag: 9)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(m.model).font(.system(size: 13, weight: .medium)).foregroundStyle(WidgetPalette.ink).lineLimit(1)
+                    Text(m.model).font(TaborFont.grotesk(13, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1)
                     WidgetKey(text: [day(m.date), m.line.map { String(localized: "LINE \($0)") }].compactMap { $0 }.joined(separator: " · "))
                 }
             } else {
@@ -364,10 +364,11 @@ struct MemoryWidgetView: View {
             .frame(width: 150)
             VStack(alignment: .leading, spacing: 3) {
                 WidgetKey(text: Self.headline(m.kind, short: false), color: WidgetPalette.yellow)
-                Text(m.model).font(.system(size: 16, weight: .medium)).foregroundStyle(WidgetPalette.ink)
+                Text(m.model).font(TaborFont.grotesk(16, 700)).foregroundStyle(WidgetPalette.ink)
                     .lineLimit(2).minimumScaleFactor(0.85).padding(.top, 3)
-                Text("\(day(m.date)) · \(time(m.date))").font(mono(10.5, .medium)).foregroundStyle(WidgetPalette.routeInk)
+                Text("\(day(m.date)) · \(time(m.date))").font(TaborFont.mono(10.5, 500)).foregroundStyle(WidgetPalette.routeInk)
                 Spacer(minLength: 4)
+                if let line = m.line { WidgetKey(text: String(localized: "LINE \(line)"), color: WidgetPalette.routeInk) }
                 if let place = placeLine(m) { iconLine("mappin.and.ellipse", place) }
                 if let weather = weatherLine(m) { iconLine(WidgetWeather.symbol(m.weatherCode), weather) }
             }
@@ -394,7 +395,7 @@ struct MemoryWidgetView: View {
             .frame(minHeight: 90, maxHeight: .infinity)
             .padding(.top, 8)
             .layoutPriority(-1)
-            Text(m.model).font(.system(size: 20, weight: .medium)).foregroundStyle(WidgetPalette.ink)
+            Text(m.model).font(TaborFont.grotesk(20, 700)).foregroundStyle(WidgetPalette.ink)
                 .lineLimit(1).minimumScaleFactor(0.8).padding(.top, 8)
             HStack(spacing: 1) {
                 box(time(m.date), String(localized: "TIME"))
@@ -410,7 +411,7 @@ struct MemoryWidgetView: View {
             }
             Divider().overlay(Color.white.opacity(0.07)).padding(.top, 10)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(m.dayCount)").font(mono(15, .bold)).foregroundStyle(WidgetPalette.ink)
+                Text("\(m.dayCount)").font(TaborFont.mono(15, 700)).foregroundStyle(WidgetPalette.ink)
                 WidgetKey(text: m.dayCount == 1 ? String(localized: "CATCH THAT DAY") : String(localized: "CATCHES THAT DAY"))
                 Spacer()
                 if m.bestDay { WidgetKey(text: String(localized: "YOUR BEST DAY"), color: WidgetPalette.yellow) }
@@ -421,7 +422,7 @@ struct MemoryWidgetView: View {
 
     private func box(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(value).font(mono(14, .bold)).foregroundStyle(WidgetPalette.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(TaborFont.mono(14, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1).minimumScaleFactor(0.7)
             WidgetKey(text: label, size: 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -435,15 +436,14 @@ struct MemoryWidgetView: View {
     }
 
     private func weatherLine(_ m: WidgetSnapshot.MemoryCard) -> String? {
-        let parts = [m.temperature.map { "\(Int($0.rounded()))°" }, WidgetWeather.word(m.weatherCode),
-                     m.line.map { String(localized: "LINE \($0)") }].compactMap { $0 }
+        let parts = [m.temperature.map { "\(Int($0.rounded()))°" }, WidgetWeather.word(m.weatherCode)].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func iconLine(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).frame(width: 12)
-            Text(text).font(mono(10, .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(text).font(TaborFont.mono(10, 500)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(WidgetPalette.sub)
     }

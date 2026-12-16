@@ -111,6 +111,12 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Core/FleetNumber.swift,
+				Design/TaborFont.swift,
+				Resources/Fonts/IBMPlexMono-Bold.ttf,
+				Resources/Fonts/IBMPlexMono-Medium.ttf,
+				Resources/Fonts/IBMPlexMono-Regular.ttf,
+				Resources/Fonts/IBMPlexMono-SemiBold.ttf,
+				Resources/Fonts/SpaceGrotesk-Variable.ttf,
 			);
 			target = A10000000000000000000050 /* TaborControls */;
 		};

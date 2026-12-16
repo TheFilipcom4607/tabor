@@ -79,60 +79,61 @@ struct ShareCard: View {
         let accent = wrap != nil ? Palette.foilInk : tier == .common ? Palette.yellow : tier.color
 
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text("TABOR")
-                    .font(TaborFont.grotesk(15, 700))
-                    .em(0.02, size: 15)
-                    .foregroundStyle(Palette.ink)
-                SupporterMark()
-                Spacer()
-                Mono("CAUGHT · \(Self.day.string(from: sighting.date).uppercased())", size: 9.5, spacing: 0.14,
-                     color: accent)
+            ShareHeader {
+                Mono("CAUGHT · \(Self.day.string(from: sighting.date).uppercased())", size: 10, weight: 600,
+                     spacing: 0.06, color: accent)
             }
 
-            Spacer(minLength: 0)
-
             artwork
-                .rotationEffect(.degrees(stickerTilt(number, range: style == .photo ? 2.5 : 4)))
-                .frame(maxWidth: .infinity)
+                .rotationEffect(.degrees(stickerTilt(number, range: style == .photo ? 2 : 4)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.vertical, 16)
+                .layoutPriority(-1)
 
-            Spacer(minLength: 0)
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 7) {
-                    if let model {
-                        KindTag(kind: model.kind)
-                        if let wrap {
-                            WrapTag(wrap: wrap, animated: false)
-                        } else {
-                            TierPill(tier: model.tier, fleet: model.fleet)
-                        }
-                    }
-                }
+            VStack(alignment: .leading, spacing: 6) {
+                if let wrap { WrapTag(wrap: wrap, size: 10) }
                 Text(model?.name(of: number) ?? String(localized: "Unknown model"))
                     .font(TaborFont.grotesk(28, 700))
                     .em(-0.03, size: 28)
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
-                if let where_ = whereLine {
-                    Mono(where_, size: 10.5, spacing: 0.1, color: Palette.sub)
-                        .lineLimit(1)
+                HStack(spacing: 7) {
+                    if let model {
+                        Image(systemName: model.kind == .bus ? "bus.fill" : "tram.fill")
+                    }
+                    if let line = sighting.line?.nonEmpty {
+                        Text(line.uppercased()).fixedSize()
+                    }
+                    Text([sighting.district, sighting.street].compactMap { $0 }.joined(separator: " · "))
+                        .foregroundStyle(Palette.routeInk)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    if let model {
+                        Mono(model.tier.name, size: 11, weight: 700, spacing: 0.06, color: tier.bar)
+                            .fixedSize()
+                    }
                 }
+                .font(TaborFont.mono(12, 500))
+                .foregroundStyle(Palette.ink)
             }
 
             Rectangle().fill(Palette.hairline).frame(height: 1)
-                .padding(.top, 16)
-                .padding(.bottom, 12)
+                .padding(.vertical, 14)
 
-            HStack(alignment: .center) {
+            HStack(spacing: 16) {
                 if let model {
-                    (Text("\(owned)").foregroundStyle(Palette.ink)
-                        + Text(" / \(model.counts(number) ? model.progressFleet : model.fleet) IN MY BOOK").foregroundStyle(Palette.faint))
-                        .font(TaborFont.mono(10, 600))
-                        .em(0.08, size: 10)
+                    let total = model.counts(number) ? model.progressFleet : model.fleet
+                    VStack(alignment: .leading, spacing: 8) {
+                        (Text("\(owned)").foregroundStyle(Palette.ink)
+                            + Text(" / \(total) IN MY BOOK").foregroundStyle(Palette.routeInk))
+                            .font(TaborFont.mono(11, 600))
+                            .lineLimit(1).minimumScaleFactor(0.75)
+                        ProgressBar(fraction: Double(owned) / Double(max(total, 1)), color: accent, height: 5)
+                    }
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 ShareQR()
             }
         }
@@ -169,55 +170,36 @@ struct ShareCard: View {
         }
     }
 
-    /// The die-cut sticker when there is one; otherwise the photo on white card stock.
+    /// The die-cut sticker when there is one; otherwise the whole photo, including upright imports (#68).
     @ViewBuilder private var artwork: some View {
-        ZStack(alignment: .bottomLeading) {
+        Group {
             if style == .sticker, let sticker, let img = PhotoStore.thumbnail(sticker, maxPixel: 1400) {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 312, maxHeight: 200)
                     .modifier(FoilIf(on: wrap != nil, image: Image(uiImage: img), width: 5, animated: false))
-                    .shadow(color: .black.opacity(0.6), radius: 14, y: 12)
-                    .padding(.bottom, 16)
             } else if let photo, let img = PhotoStore.thumbnail(photo, maxPixel: 1400) {
-                // The photo's own shape, so an upright import isn't cut in half (#68). A photo of its own
-                // gets the bigger box; standing in for a missing sticker, it stays smaller.
-                let box = style == .photo ? CGSize(width: 298, height: 224) : CGSize(width: 292, height: 184)
-                let size = Self.fit(aspect: PhotoStore.aspect(photo) ?? 4 / 3, in: box)
                 Image(uiImage: img)
                     .resizable()
-                    .scaledToFill()
-                    .frame(width: size.width, height: size.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    .padding(6)
-                    .background(wrap != nil ? AnyShapeStyle(LinearGradient(colors: Palette.foil, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                            : AnyShapeStyle(Palette.paper),
-                                in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .shadow(color: .black.opacity(0.6), radius: 14, y: 12)
-                    .padding(.bottom, 16)
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(wrap == nil ? 0 : 4)
+                    .background {
+                        if wrap != nil {
+                            LinearGradient(colors: Palette.foil, startPoint: .topLeading, endPoint: .bottomTrailing)
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        }
+                    }
+            } else {
+                Color.clear
             }
-            // Tucked up onto the art, like a label slapped over the sticker's edge.
-            NumberTag(number: number, size: 24) { EmptyView() }
-                .offset(x: -6, y: -12)
         }
-    }
-
-    /// The biggest frame of the photo's shape that fits `box`. Panoramas are held to 2.4:1 (trimmed at the
-    /// sides) so they don't shrink to a strip.
-    private static func fit(aspect: Double, in box: CGSize) -> CGSize {
-        let a = min(aspect, 2.4)
-        return a > box.width / box.height
-            ? CGSize(width: box.width, height: box.width / a)
-            : CGSize(width: box.height * a, height: box.height)
-    }
-
-    /// "MOKOTÓW · RAKOWIECKA · LINE 117", whatever we know.
-    private var whereLine: String? {
-        [sighting.district, sighting.street, sighting.line.map { String(localized: "LINE \($0)") }]
-            .compactMap { $0?.uppercased() }
-            .joined(separator: " · ")
-            .nonEmpty
+        .shadow(color: .black.opacity(0.5), radius: 10, y: 7)
+        .overlay(alignment: .bottomLeading) {
+            NumberTag(number: number, size: 24) { EmptyView() }
+                .offset(x: 4, y: 9)
+        }
+        .padding(.bottom, 10)
     }
 
     static let day: DateFormatter = {
@@ -309,13 +291,7 @@ struct BadgeShareCard: View {
         let medal = badge.medal
 
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text("TABOR")
-                    .font(TaborFont.grotesk(15, 700))
-                    .em(0.02, size: 15)
-                    .foregroundStyle(Palette.ink)
-                SupporterMark()
-                Spacer()
+            ShareHeader {
                 Mono(badge.kicker, size: 9.5, spacing: 0.14, color: medal.ink)
             }
 
@@ -344,6 +320,9 @@ struct BadgeShareCard: View {
 
             Spacer(minLength: 6)
             stickers
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
             Spacer(minLength: 6)
 
             Rectangle().fill(Palette.hairline).frame(height: 1)
@@ -352,7 +331,7 @@ struct BadgeShareCard: View {
                 if more > 0 {
                     Mono("+\(more) MORE", size: 10, weight: 600, spacing: 0.08, color: medal.ink)
                 } else if fromBook && !picks.isEmpty {
-                    Mono("FROM MY BOOK", size: 9, spacing: 0.12, color: Palette.faint)
+                    Mono("FROM MY BOOK", size: 9, spacing: 0.12, color: Palette.sub)
                 }
                 Spacer()
                 ShareQR()
@@ -403,6 +382,24 @@ struct BadgeShareCard: View {
     }
 }
 
+struct ShareHeader<Label: View>: View {
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("TABOR")
+                .font(TaborFont.grotesk(17, 700))
+                .em(0.02, size: 17)
+                .foregroundStyle(Palette.ink)
+            SupporterMark()
+            Spacer()
+            label()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+    }
+}
+
 /// A QR code on every share card, for when the caption gets dropped (Instagram stories, a
 /// forwarded picture). It opens thefilip.com/q, which sends iPhones to the App Store and
 /// everyone else to TABOR's page. The short link keeps the code coarse, so a camera reads it
@@ -414,7 +411,7 @@ struct ShareQR: View {
         HStack(spacing: 9) {
             VStack(alignment: .trailing, spacing: 3) {
                 Mono("GET TABOR", size: 9, weight: 700, spacing: 0.12, color: Palette.sub)
-                Mono("THEFILIP.COM/Q", size: 8.5, spacing: 0.08, color: Palette.faint)
+                Mono("THEFILIP.COM/Q", size: 8.5, spacing: 0.08, color: Palette.sub)
             }
             if let code = Self.code {
                 Image(uiImage: code)
