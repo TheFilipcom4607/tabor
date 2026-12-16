@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 import UIKit
 
@@ -52,6 +53,33 @@ extension Locale {
     }
 }
 
+extension String {
+    /// Uppercases only the first character and lowercases the rest using `Locale.app`,
+    /// avoiding `.capitalized` Title Case bugs on multi-word Polish strings (e.g. `"Nie Masz"`).
+    var sentenceCased: String {
+        guard let first else { return "" }
+        return String(first).uppercased(with: .app) + dropFirst().lowercased(with: .app)
+    }
+}
+
+/// Thread-safe cached number formatting so views don't allocate a `NumberFormatter` per render.
+enum TaborFormat {
+    private static let formatterLock = OSAllocatedUnfairLock<NumberFormatter>(uncheckedState: {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        // No-break, so "2 673" never splits across a line end.
+        f.groupingSeparator = "\u{00A0}"
+        return f
+    }())
+
+    /// "2 836" — thin non-breaking grouping matching the design.
+    static func grouped(_ value: Int) -> String {
+        formatterLock.withLock { f in
+            f.string(from: NSNumber(value: value)) ?? String(value)
+        }
+    }
+}
+
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
         self.init(.sRGB,
@@ -99,14 +127,30 @@ extension Tier {
 // MARK: - Type
 
 enum TaborFont {
+    private struct GroteskKey: Hashable {
+        let size: CGFloat
+        let weight: CGFloat
+    }
+
+    private static let groteskCache = OSAllocatedUnfairLock<[GroteskKey: Font]>(uncheckedState: [:])
+
     /// Space Grotesk ships as a variable font (wght 300–700); pin the axis explicitly.
     static func grotesk(_ size: CGFloat, _ weight: CGFloat = 400) -> Font {
+        let key = GroteskKey(size: size, weight: weight)
+        if let cached = groteskCache.withLock({ $0[key] }) {
+            return cached
+        }
         let base = UIFontDescriptor(fontAttributes: [.name: "SpaceGrotesk-Light"])
         let wghtTag = 0x7767_6874 // 'wght'
         let desc = base.addingAttributes([
             UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [wghtTag: weight],
         ])
-        return Font(UIFont(descriptor: desc, size: size) as CTFont)
+        let font = Font(UIFont(descriptor: desc, size: size) as CTFont)
+        return groteskCache.withLock { cache in
+            if let existing = cache[key] { return existing }
+            cache[key] = font
+            return font
+        }
     }
 
     static func mono(_ size: CGFloat, _ weight: CGFloat = 400) -> Font {

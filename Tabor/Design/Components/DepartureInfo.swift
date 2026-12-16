@@ -9,19 +9,21 @@ struct DepartureInfo: View {
     var source: String? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 9) {
             Mono(title, size: 11, weight: 700, spacing: 0.12, color: color)
             ForEach(paragraphs, id: \.self) { p in
                 Text(p)
                     .font(TaborFont.grotesk(14))
                     .foregroundStyle(Palette.ink)
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let source {
-                Mono(String(localized: "SOURCE: \(source.uppercased(with: .app))"), size: 9.5, spacing: 0.08, color: Palette.faint)
+                Mono(String(localized: "SOURCE: \(source.uppercased(with: .app))"), size: 10, spacing: 0.06, color: Palette.sub)
+                    .padding(.top, 2)
             }
         }
-        .padding(18)
+        .padding(16)
         .frame(width: 300, alignment: .leading)
         .presentationCompactAdaptation(.popover)
         .presentationBackground(Palette.card)
