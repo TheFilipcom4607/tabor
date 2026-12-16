@@ -121,6 +121,9 @@ struct CatchView: View, Equatable {
     /// SPOTTING's width (RAPID's, with DEBUG beside it): on its side, the hint only shares its
     /// row when it fits beside it.
     @State private var spottingWidth: CGFloat = 80
+    /// CATCH's pieces are mid-turn with the phone: their glass waits it out (`glassPaused`).
+    @State private var turning = false
+    @State private var turningTask: Task<Void, Never>?
     /// Brief confirmation in the hint pill ("GEOTAG OFF").
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
@@ -220,6 +223,7 @@ struct CatchView: View, Equatable {
             } else {
                 VStack(spacing: 0) {
                     upper
+                        .environment(\.glassPaused, turning)
 
                     // Fixed slot, so the brackets don't jump when the tip comes and goes. A
                     // card the width of the screen can't turn where it is: it waits out a
@@ -244,6 +248,16 @@ struct CatchView: View, Equatable {
         .background(Palette.bg.ignoresSafeArea())
         .background { if onScreen { LocationTap(live: live) } }
         .environment(\.overCamera, true)
+        .onChange(of: turn) {
+            // Plain backs for the turn's spring (about 0.7 s, with a margin), then the glass again.
+            turning = true
+            turningTask?.cancel()
+            turningTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                turning = false
+            }
+        }
         .onChange(of: onScreen, initial: true) { _, on in
             if on {
                 LaunchTiming.mark("catch")
@@ -576,6 +590,7 @@ struct CatchView: View, Equatable {
                     FoldSplit { noCamera } bottom: { Color.clear }
                 } else {
                     noCamera
+                        .environment(\.glassPaused, turning)
                         .rotationEffect(.degrees(turn))
                         .animation(.spring(response: 0.45, dampingFraction: 0.86), value: turn)
                         .padding(.top, portraitOverlayTopPadding)
