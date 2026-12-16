@@ -110,7 +110,7 @@ private struct TrackLockScreen: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(TrackText.title(a, s)).font(.system(size: 15, weight: .semibold)).foregroundStyle(WidgetPalette.ink)
-                    WidgetKey(text: TrackText.status(a, s), color: TrackText.color(s))
+                    WidgetKey(text: TrackText.status(a, s), color: TrackText.color(s), size: 9)
                 }
                 Spacer(minLength: 4)
                 if s.phase == .passed { CatchButton() }
@@ -130,7 +130,7 @@ private struct TrackLockScreen: View {
                                     .padding(.horizontal, 5).padding(.vertical, 2)
                                     .background(WidgetPalette.ink, in: RoundedRectangle(cornerRadius: 4))
                             }
-                            WidgetKey(text: TrackText.kind(a), color: WidgetPalette.tier(a.tier))
+                            WidgetKey(text: TrackText.kind(a), color: WidgetPalette.tier(a.tier), size: 9)
                         }
                         Text(a.model).font(.system(size: 16, weight: .medium)).foregroundStyle(WidgetPalette.ink)
                             .lineLimit(1).minimumScaleFactor(0.7)
@@ -141,7 +141,7 @@ private struct TrackLockScreen: View {
                             .font(.system(size: 24, weight: .bold, design: .monospaced))
                             .foregroundStyle(WidgetPalette.ink)
                             .contentTransition(.numericText())
-                        WidgetKey(text: TrackText.status(a, s), color: TrackText.color(s))
+                        WidgetKey(text: TrackText.status(a, s), color: TrackText.color(s), size: 9)
                     }
                     // Its own width first: the model name has room to shrink, and was cut
                     // instead when the distance ran long ("1,1 km").
@@ -156,11 +156,11 @@ private struct TrackLockScreen: View {
                 } else {
                     TrackProgress(s: s, tier: a.tier, tram: a.tram)
                     HStack {
-                        WidgetKey(text: s.at?.uppercased() ?? "")
+                        WidgetKey(text: s.at?.uppercased() ?? "", size: 9)
                         Spacer()
-                        WidgetKey(text: s.stops == 1 ? String(localized: "1 STOP") : String(localized: "\(s.stops) STOPS"))
+                        WidgetKey(text: s.stops == 1 ? String(localized: "1 STOP") : String(localized: "\(s.stops) STOPS"), size: 9)
                         Spacer()
-                        WidgetKey(text: TrackText.yours(a), color: WidgetPalette.yellow)
+                        WidgetKey(text: TrackText.yours(a), color: WidgetPalette.yellow, size: 9)
                     }
                 }
             }

@@ -231,13 +231,13 @@ struct ProgressWidgetView: View {
             WidgetKey(text: String(localized: "STREAK AT RISK"), color: WidgetPalette.red)
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Image(systemName: "flame.fill").font(.system(size: 18)).foregroundStyle(WidgetPalette.yellow)
-                Text("\(entry.streak)").font(TaborFont.grotesk(40, 700)).tracking(-1.5).foregroundStyle(WidgetPalette.ink)
+                Text("\(entry.streak)").font(TaborFont.grotesk(38, 700)).tracking(-1.5).foregroundStyle(WidgetPalette.ink)
                 WidgetKey(text: String(localized: "DAYS"), color: WidgetPalette.ink)
             }
             .padding(.top, 4)
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
             WeekStrip(today: today, streak: entry.streak)
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
             HStack(alignment: .firstTextBaseline) {
                 Text(timerInterval: entry.date...midnight, countsDown: true)
                     .font(TaborFont.mono(17, 700))
@@ -291,14 +291,14 @@ struct ProgressWidgetView: View {
         return String(localized: "LINE \(line)")
     }
 
-    private func row(_ label: String, _ value: Text, size: CGFloat = 11.5, last: Bool = false) -> some View {
+    private func row(_ label: String, _ value: Text, size: CGFloat = 12.5, last: Bool = false) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 WidgetKey(text: label)
                 Spacer(minLength: 4)
                 value.font(TaborFont.mono(size, 700)).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .padding(.vertical, size > 12 ? 7 : 4)
+            .padding(.vertical, size > 13 ? 7 : 3)
             if !last { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
         }
     }
@@ -370,7 +370,7 @@ private struct WeekStrip: View {
                     }
                     .frame(height: 14)
                     Text(symbols[cal.component(.weekday, from: day) - 1].uppercased())
-                        .font(TaborFont.mono(8, 500))
+                        .font(TaborFont.mono(9, 500))
                         .foregroundStyle(WidgetPalette.sub)
                 }
             }
@@ -393,7 +393,7 @@ struct RecentWidgetView: View {
                 WidgetKey(text: String(localized: "LATEST CATCHES"))
                 Spacer()
                 Text("\(snapshot.caught.formatted()) / \(snapshot.fleet.formatted())")
-                    .font(TaborFont.mono(10, 700)).foregroundStyle(WidgetPalette.ink)
+                    .font(TaborFont.mono(11, 700)).foregroundStyle(WidgetPalette.ink)
             }
             if cards.isEmpty {
                 WidgetEmptySlot(text: String(localized: "Your catches land here"))
@@ -423,9 +423,9 @@ struct RecentWidgetView: View {
 
     private func column(_ card: WidgetSnapshot.Card) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            CardPicture(card: card, tag: 9)
-            Text(card.model).font(TaborFont.grotesk(11, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1).minimumScaleFactor(0.8)
-            WidgetKey(text: when(card), size: 8.5)
+            CardPicture(card: card, tag: 10)
+            Text(card.model).font(TaborFont.grotesk(12, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1).minimumScaleFactor(0.8)
+            WidgetKey(text: when(card), size: 9.5)
         }
     }
 
@@ -435,7 +435,7 @@ struct RecentWidgetView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     WidgetNumberTag(number: card.number, tier: card.tier, size: 10)
-                    Text(card.model).font(TaborFont.grotesk(13, 700)).foregroundStyle(WidgetPalette.ink)
+                    Text(card.model).font(TaborFont.grotesk(14, 700)).foregroundStyle(WidgetPalette.ink)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 WidgetKey(text: [card.place?.uppercased(), card.line.map { String(localized: "LINE \($0)") }]
@@ -444,7 +444,7 @@ struct RecentWidgetView: View {
             Spacer(minLength: 4)
             if let seen = card.lastSeen {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(seen.formatted(.dateTime.hour().minute())).font(TaborFont.mono(12, 700))
+                    Text(seen.formatted(.dateTime.hour().minute())).font(TaborFont.mono(13, 700))
                         .foregroundStyle(WidgetPalette.ink)
                     WidgetKey(text: seen.formatted(.dateTime.day().month(.abbreviated)).uppercased())
                 }
@@ -474,7 +474,7 @@ struct RarityWidgetView: View {
                     WidgetKey(text: String(localized: "RARITY SETS"))
                     Spacer()
                     Text(fleetPercent(snapshot.caught, of: snapshot.fleet))
-                        .font(TaborFont.mono(10, 700)).foregroundStyle(WidgetPalette.yellow)
+                        .font(TaborFont.mono(11, 700)).foregroundStyle(WidgetPalette.yellow)
                 }
                 HStack(spacing: 1) {
                     ForEach(tiers, id: \.tier) { column($0) }
@@ -488,18 +488,18 @@ struct RarityWidgetView: View {
                     WidgetKey(text: String(localized: "SETS"))
                     Spacer()
                     Text(fleetPercent(snapshot.caught, of: snapshot.fleet))
-                        .font(TaborFont.mono(10, 700)).foregroundStyle(WidgetPalette.yellow)
+                        .font(TaborFont.mono(11, 700)).foregroundStyle(WidgetPalette.yellow)
                 }
-                Spacer(minLength: 8)
-                VStack(alignment: .leading, spacing: 8) {
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 6) {
                     ForEach(tiers, id: \.tier) { t in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 3) {
                             HStack(alignment: .firstTextBaseline) {
-                                Text(WidgetPalette.tierName(t.tier)).font(TaborFont.mono(9.5, 700))
+                                Text(WidgetPalette.tierName(t.tier)).font(TaborFont.mono(10.5, 700))
                                     .foregroundStyle(WidgetPalette.tier(t.tier))
                                     .lineLimit(1).minimumScaleFactor(0.8)
                                 Spacer(minLength: 4)
-                                Text("\(t.caught.formatted())/\(t.fleet.formatted())").font(TaborFont.mono(9.5, 600))
+                                Text("\(t.caught.formatted())/\(t.fleet.formatted())").font(TaborFont.mono(10.5, 600))
                                     .foregroundStyle(t.caught > 0 ? WidgetPalette.ink : WidgetPalette.dim)
                                     .lineLimit(1)
                             }
@@ -507,6 +507,7 @@ struct RarityWidgetView: View {
                         }
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -515,14 +516,14 @@ struct RarityWidgetView: View {
     private func column(_ t: WidgetSnapshot.TierCount) -> some View {
         let share = t.fleet > 0 ? Double(t.caught) / Double(t.fleet) : 0
         return VStack(alignment: .leading, spacing: 3) {
-            Text(WidgetPalette.tierName(t.tier)).font(TaborFont.mono(9, 700)).foregroundStyle(WidgetPalette.tier(t.tier))
+            Text(WidgetPalette.tierName(t.tier)).font(TaborFont.mono(10, 700)).foregroundStyle(WidgetPalette.tier(t.tier))
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(t.caught.formatted()).font(TaborFont.grotesk(21, 700)).foregroundStyle(t.caught > 0 ? WidgetPalette.ink : WidgetPalette.dim)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            WidgetKey(text: String(localized: "OF \(t.fleet.formatted())"), size: 8.5)
+            WidgetKey(text: String(localized: "OF \(t.fleet.formatted())"), size: 9.5)
             Spacer(minLength: 2)
             WidgetMeter(share: share, color: WidgetPalette.tier(t.tier))
-            WidgetKey(text: sharePercent(share), size: 8.5)
+            WidgetKey(text: sharePercent(share), size: 9.5)
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -551,11 +552,10 @@ struct ShuffleWidgetView: View {
                         tierLabel(card)
                         Text(card.model).font(TaborFont.grotesk(16, 700)).foregroundStyle(WidgetPalette.ink)
                             .lineLimit(2).minimumScaleFactor(0.85).padding(.top, 3)
-                        Spacer(minLength: 4)
+                        Spacer(minLength: 2)
                         row(String(localized: "FIRST"), card.firstSeen.formatted(.dateTime.day().month(.abbreviated)).uppercased())
-                        row(String(localized: "SEEN"), "\(card.times)×")
-                        if let line = card.line { row(String(localized: "LINE"), line) }
-                        if let owned = card.owned, let fleet = card.fleet { row(String(localized: "MODEL"), "\(owned) / \(fleet)", last: true) }
+                        row(String(localized: "SEEN"), "\(card.times)×", last: card.line == nil)
+                        if let line = card.line { row(String(localized: "LINE"), line, last: true) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -563,7 +563,7 @@ struct ShuffleWidgetView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     tierLabel(card)
                     CardPicture(card: card, tag: 10)
-                    Text(card.model).font(TaborFont.grotesk(12.5, 700)).foregroundStyle(WidgetPalette.ink)
+                    Text(card.model).font(TaborFont.grotesk(13.5, 700)).foregroundStyle(WidgetPalette.ink)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     WidgetKey(text: [card.times == 1 ? String(localized: "SEEN ONCE") : String(localized: "SEEN \(card.times)×"),
                                      card.line.map { String(localized: "LINE \($0)") }].compactMap { $0 }.joined(separator: " · "))
@@ -577,7 +577,7 @@ struct ShuffleWidgetView: View {
     /// "GOLD · 1/34": its rarity and how many of its model you have.
     private func tierLabel(_ card: WidgetSnapshot.Card) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(WidgetPalette.tierName(card.tier)).font(TaborFont.mono(9.5, 700)).foregroundStyle(WidgetPalette.tier(card.tier))
+            Text(WidgetPalette.tierName(card.tier)).font(TaborFont.mono(10.5, 700)).foregroundStyle(WidgetPalette.tier(card.tier))
             Spacer(minLength: 4)
             if let owned = card.owned, let fleet = card.fleet { WidgetKey(text: "\(owned)/\(fleet)") }
         }
@@ -588,11 +588,12 @@ struct ShuffleWidgetView: View {
             HStack(alignment: .firstTextBaseline) {
                 WidgetKey(text: label)
                 Spacer(minLength: 4)
-                Text(value).font(TaborFont.mono(11, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1)
+                Text(value).font(TaborFont.mono(12, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 3)
             if !last { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

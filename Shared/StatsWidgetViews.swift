@@ -12,7 +12,7 @@ private func big(_ size: CGFloat) -> Font { TaborFont.grotesk(size, 700) }
 struct WidgetKey: View {
     let text: String
     var color: Color = WidgetPalette.sub
-    var size: CGFloat = 9
+    var size: CGFloat = 10
 
     var body: some View {
         // Shrinks a touch rather than cut a long translation ("NAJLEPSZA SERIA").
@@ -151,7 +151,7 @@ struct StatsWidgetView: View {
                 VStack(spacing: 1) {
                     Text(sharePercent(s.fleetShare)).font(TaborFont.mono(18, 700)).foregroundStyle(WidgetPalette.yellow)
                         .minimumScaleFactor(0.6).lineLimit(1)
-                    WidgetKey(text: String(localized: "OF FLEET"), size: 8)
+                    WidgetKey(text: String(localized: "OF FLEET"), size: 9)
                 }
                 .padding(.horizontal, 10)
             }
@@ -159,7 +159,7 @@ struct StatsWidgetView: View {
             Spacer(minLength: 4)
             (Text(snapshot.caught.formatted()).foregroundStyle(WidgetPalette.ink)
                 + Text(" / \(snapshot.fleet.formatted())").foregroundStyle(WidgetPalette.sub))
-                .font(TaborFont.mono(11, 700))
+                .font(TaborFont.mono(12, 700))
         }
     }
 
@@ -182,7 +182,7 @@ struct StatsWidgetView: View {
                         .padding(.top, 6)
                     WidgetKey(text: String(localized: "CATCHES"), color: WidgetPalette.ink)
                 }
-                .frame(width: 116, alignment: .leading)
+                .frame(width: 106, alignment: .leading)
                 Grid(horizontalSpacing: 1, verticalSpacing: 1) {
                     GridRow { tile(tiles[0]); tile(tiles[1]) }
                     GridRow { tile(tiles[2]); tile(tiles[3]) }
@@ -199,7 +199,7 @@ struct StatsWidgetView: View {
     private func tile(_ t: (String, String, Color)) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(t.0).font(TaborFont.mono(16, 700)).foregroundStyle(t.2).lineLimit(1).minimumScaleFactor(0.7)
-            WidgetKey(text: t.1, size: 8.5)
+            WidgetKey(text: t.1, size: 9.5)
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 6)
@@ -345,10 +345,12 @@ struct MemoryWidgetView: View {
         VStack(alignment: .leading, spacing: 4) {
             WidgetKey(text: Self.headline(m.kind, short: true), color: WidgetPalette.yellow)
             if m.image != nil {
-                WidgetPicture(image: m.image, cutout: m.cutout, number: m.number, tier: m.tier, tag: 9)
+                WidgetPicture(image: m.image, cutout: m.cutout, number: m.number, tier: m.tier, tag: 10)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(m.model).font(TaborFont.grotesk(13, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1)
-                    WidgetKey(text: [day(m.date), m.line.map { String(localized: "LINE \($0)") }].compactMap { $0 }.joined(separator: " · "))
+                    Text(m.model).font(TaborFont.grotesk(13, 700)).foregroundStyle(WidgetPalette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    // No weekday: with one, "PON., 16 LIS · LINIA 217" is cut on a 390 pt phone.
+                    WidgetKey(text: [m.date.formatted(.dateTime.day().month(.abbreviated)).uppercased(), m.line.map { String(localized: "LINE \($0)") }].compactMap { $0 }.joined(separator: " · "))
                 }
             } else {
                 numberArt(m, size: 36)
@@ -372,7 +374,7 @@ struct MemoryWidgetView: View {
                 WidgetKey(text: Self.headline(m.kind, short: false), color: WidgetPalette.yellow)
                 Text(m.model).font(TaborFont.grotesk(16, 700)).foregroundStyle(WidgetPalette.ink)
                     .lineLimit(2).minimumScaleFactor(0.85).padding(.top, 3)
-                Text("\(day(m.date)) · \(time(m.date))").font(TaborFont.mono(10.5, 500)).foregroundStyle(WidgetPalette.routeInk)
+                Text("\(day(m.date)) · \(time(m.date))").font(TaborFont.mono(11, 500)).foregroundStyle(WidgetPalette.routeInk)
                 Spacer(minLength: 4)
                 if let line = m.line { WidgetKey(text: String(localized: "LINE \(line)"), color: WidgetPalette.routeInk) }
                 if let place = placeLine(m) { iconLine("mappin.and.ellipse", place) }
@@ -428,8 +430,8 @@ struct MemoryWidgetView: View {
 
     private func box(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(value).font(TaborFont.mono(14, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1).minimumScaleFactor(0.7)
-            WidgetKey(text: label, size: 8)
+            Text(value).font(TaborFont.mono(17, 700)).foregroundStyle(WidgetPalette.ink).lineLimit(1).minimumScaleFactor(0.7)
+            WidgetKey(text: label, size: 9)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
@@ -448,8 +450,8 @@ struct MemoryWidgetView: View {
 
     private func iconLine(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).frame(width: 12)
-            Text(text).font(TaborFont.mono(10, 500)).lineLimit(1).minimumScaleFactor(0.8)
+            Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).frame(width: 13)
+            Text(text).font(TaborFont.mono(11, 500)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(WidgetPalette.sub)
     }
