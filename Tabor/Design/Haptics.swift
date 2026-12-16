@@ -218,32 +218,6 @@ final class Haptics {
         play(events, fallback: .heavy)
     }
 
-    /// Sticking a rapid fire card in. There's no hold before it (one tap deals the next card),
-    /// so the plain `stick()` felt over almost before it began. This one fills the whole flight:
-    /// a longer, denser peel over the 240 ms lift, a swell as the sticker flies down that cuts
-    /// out just before the slap (so nothing masks it), the same slap at 0.52 s, then the bounce
-    /// and two fading pats, done by ~0.7 s, before the next card's reveal starts its own.
-    func stickRapid() {
-        play([
-            tap(0.0, 0.5, 0.95),
-            tap(0.025, 0.6, 0.95),
-            tap(0.05, 0.55, 0.95),
-            tap(0.075, 0.65, 0.95),
-            tap(0.1, 0.55, 0.95),
-            tap(0.13, 0.6, 0.95),
-            tap(0.16, 0.5, 0.95),
-            tap(0.19, 0.55, 0.95),
-            tap(0.22, 0.45, 0.95),
-            hum(0.24, 0.075, intensity: 0.35, sharpness: 0.3),
-            hum(0.315, 0.075, intensity: 0.5, sharpness: 0.3),
-            hum(0.39, 0.075, intensity: 0.65, sharpness: 0.3),
-            tap(0.52, 1.0, 0.2),
-            tap(0.58, 0.709, 0.15),
-            tap(0.625, 0.51, 0.5),
-            tap(0.67, 0.348, 0.5),
-        ], fallback: .heavy)
-    }
-
     /// Batch or model completed: three rising clicks, a big hit, then a warm fade.
     func completed() {
         play([

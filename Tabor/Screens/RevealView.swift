@@ -71,7 +71,8 @@ struct RevealView: View {
     @State private var switchingShot = false
 
     private let catalog = Fleet.catalog
-    private let holdDuration = 0.55
+    // Rapid fire is about pace: a shorter hold than a single catch's.
+    private var holdDuration: Double { step != nil ? 0.35 : 0.55 }
 
     private static let shotDate: DateFormatter = {
         let f = DateFormatter()
@@ -1212,8 +1213,7 @@ struct RevealView: View {
         stuck = true
         holding = false
         Haptics.shared.endHold()
-        // A rapid fire card is stuck in with one tap and no hold before it: a longer feel.
-        if step != nil { Haptics.shared.stickRapid() } else { Haptics.shared.stick() }
+        Haptics.shared.stick()
 
         let ownedBefore = Set(draft.book.stats.owned(modelId: model.id).map(\.number))
         let partner = secondCar(model: model, number: number)
@@ -1577,7 +1577,7 @@ private struct HoldToStickButton: View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.yellow)
             GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                Rectangle()
                     .fill(.white.opacity(0.45))
                     .frame(width: geo.size.width * holdProgress)
             }
@@ -1640,7 +1640,9 @@ private struct HoldToStickButton: View {
         holding = false
         Haptics.shared.endHold()
         if holdProgress < 0.35 { onShortCancel() }
-        withAnimation(.spring(response: 0.35)) { holdProgress = 0 }
+        // No spring: its overshoot past 0 gave the fill a negative width, drawn as a pill
+        // outside the button's rounded clip.
+        withAnimation(.easeOut(duration: 0.25)) { holdProgress = 0 }
     }
 }
 
