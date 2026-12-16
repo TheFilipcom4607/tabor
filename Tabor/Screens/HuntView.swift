@@ -329,7 +329,9 @@ struct HuntView: View, Equatable {
             position = .camera(camera)
         }
         .onChange(of: routes.book?.feed) { recompute(animated: false) }
-        .task(id: onScreen ? selectedId : nil) { await creep() }
+        .task(id: onScreen ? selectedId : nil) {
+            if onScreen { await creep() }
+        }
         .onChange(of: picked) {
             selectedId = nil
             openGroup = nil

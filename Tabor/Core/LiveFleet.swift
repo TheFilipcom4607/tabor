@@ -378,11 +378,10 @@ public enum Wanted {
             let distance = user.map { Geo.km(($0.lat, $0.lon), (n.vehicle.latitude, n.vehicle.longitude)) * 1000 } ?? n.distance
             return WantedPin(vehicle: n.vehicle, model: model, kind: kind, distance: distance, wrap: wrap)
         }
-        // A wrap is out for a few weeks at most: above even the legendaries.
-        return Array(pins.sorted { a, b in
-            (a.wrap == nil ? 1 : 0, a.kind == .newModel ? 0 : 1, huntRank(a), a.distance)
-                < (b.wrap == nil ? 1 : 0, b.kind == .newModel ? 0 : 1, huntRank(b), b.distance)
-        }.prefix(limit))
+        // Check each vehicle's leaving batch once, and sort indices so the models stay put.
+        let priorities = pins.map { ($0.wrap == nil ? 1 : 0, $0.kind == .newModel ? 0 : 1, huntRank($0), $0.distance) }
+        let sorted = pins.indices.sorted { priorities[$0] < priorities[$1] }
+        return sorted.prefix(limit).map { pins[$0] }
     }
 
     /// Everything out on the feed, however far from you: what a filtered HUNT looks through.

@@ -298,7 +298,7 @@ struct CatchView: View {
         // The volume buttons (and Camera Control) fire the shutter, as in the Camera app:
         // quicker than finding the button on screen with a bus pulling away. The system
         // only hands them over while the camera runs, so volume works as usual elsewhere.
-        .onCameraCaptureEvent(isEnabled: draft == nil && camera.status == .running) { event in
+        .onCameraCaptureEvent(isEnabled: draft == nil && cards == nil && !finishing && camera.status == .running) { event in
             switch event.phase {
             case .began: shutterDown = true
             case .ended:
@@ -953,7 +953,7 @@ struct CatchView: View {
         let burst = router.burst
         let thumbs = Array(burst.shots.suffix(3).enumerated())
         return Button {
-            Task { await finishBurst() }
+            Task { if !capturing { await finishBurst() } }
         } label: {
             VStack(spacing: 5) {
                 ZStack {
@@ -990,11 +990,11 @@ struct CatchView: View {
             }
             // The pile and its Finish label turn together, as one label.
             .rotationEffect(.degrees(turn))
-            .opacity(finishing ? 0.5 : 1)
+            .opacity(capturing || finishing ? 0.5 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: burst.count)
         }
         .buttonStyle(StickerPressStyle())
-        .disabled(finishing)
+        .disabled(capturing || finishing)
         .accessibilityLabel("Finish")
         .accessibilityValue("\(burst.count) shots")
     }
@@ -1035,8 +1035,8 @@ struct CatchView: View {
             .contentShape(Circle().inset(by: -12))
         }
         .buttonStyle(ShutterStyle(pressed: $shutterDown))
-        .disabled(capturing || camera.status != .running)
-        .opacity(camera.status != .running ? 0.4 : asleep ? 0.55 : 1)
+        .disabled(capturing || finishing || camera.status != .running)
+        .opacity(finishing || camera.status != .running ? 0.4 : asleep ? 0.55 : 1)
         .accessibilityLabel("Catch")
     }
 
@@ -1120,7 +1120,7 @@ struct CatchView: View {
     // MARK: - Actions
 
     private func shoot() async {
-        guard !capturing else { return }
+        guard !capturing, !finishing, draft == nil, cards == nil else { return }
         capturing = true
         defer { capturing = false }
         // The feed polls slowly on this screen; top it up for the next shot if it's aging.

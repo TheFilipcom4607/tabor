@@ -1214,10 +1214,12 @@ struct RevealView: View {
         let extraPNGs: [Int: Data] = Dictionary(uniqueKeysWithValues: draft.alsoAdded.compactMap { n in
             alsoStickers[n].map { (n, $0.png) }
         })
+        // Lists only show the photo for vehicles without a cut-out.
+        let needsPhoto = cutPNG == nil || extraPNGs.count < draft.alsoAdded.count
         let prewarmTask = Task.detached(priority: .userInitiated) {
             let sizes = PrewarmedThumbs.sizes
             let sticker = Self.decodeThumbs(from: cutPNG, sizes: sizes)
-            let photo = Self.decodeThumbs(from: photoData, sizes: sizes)
+            let photo = needsPhoto ? Self.decodeThumbs(from: photoData, sizes: sizes) : [:]
             var also: [Int: [Int: UIImage]] = [:]
             for (n, png) in extraPNGs {
                 also[n] = Self.decodeThumbs(from: png, sizes: sizes)
@@ -1474,9 +1476,11 @@ struct RevealView: View {
             if let oldPhoto = job.photoFile {
                 if let smallPhoto, let saved = PhotoStore.save(smallPhoto, ext: "heic") {
                     newPhoto = saved
-                    photoThumbs = ThumbStore.make(from: smallPhoto, of: saved, sizes: sizes)
-                    photoSnap = PhotoStore.snapshot(for: saved)
-                } else {
+                    if job.stickerFile == nil {
+                        photoThumbs = ThumbStore.make(from: smallPhoto, of: saved, sizes: sizes)
+                        photoSnap = PhotoStore.snapshot(for: saved)
+                    }
+                } else if job.stickerFile == nil {
                     _ = ThumbStore.make(from: originalPhoto, of: oldPhoto, sizes: sizes)
                 }
             }
