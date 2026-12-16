@@ -41,7 +41,14 @@ struct TabBar: View {
     /// time takes a moment to build (over a second on an older phone), and with the bar waiting
     /// for that the tap looked ignored, so people tapped again (#115).
     @State private var tapped: AppTab?
-    private var lit: AppTab { tapped ?? selection }
+    /// Where the finger is along the floating bar while it slides across it, like the system
+    /// tab bar: the pill follows it freely and the tab under it lights up; letting go opens it.
+    @State private var dragX: CGFloat?
+    @State private var rowSize: CGSize = .zero
+    /// A slide just ended: the button under the finger mustn't also take it as a tap.
+    @State private var justDragged = false
+    private var dragTab: AppTab? { dragX.map(tab(at:)) }
+    private var lit: AppTab { dragTab ?? tapped ?? selection }
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
 
@@ -104,27 +111,9 @@ struct TabBar: View {
                     trailing: tab == .me ? 4 : 0
                 ) : EdgeInsets()
                 Button {
+                    guard dragX == nil, !justDragged else { return }
                     guard tab != selection else { return onReselect(tab) }
-                    let first = !opened.contains(tab)
-                    HangLog.mark("tab \(selection.rawValue)→\(tab.rawValue)")
-                    TabTiming.begin(from: selection, to: tab, first: first)
-                    if first {
-                        // A tab opened for the first time still takes a moment to build: light the
-                        // pill on this frame, then switch un-animated so the full-screen tabs don't
-                        // crossfade or delay camera teardown.
-                        tapped = tab
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(10))
-                            guard tapped == tab else { return }
-                            TabTiming.switched()
-                            selection = tab
-                        }
-                    } else {
-                        // Already built: switch straight away without crossfading the pages; the
-                        // pill still glides through `.animation(..., value: lit)` on `tabRow`.
-                        TabTiming.switched()
-                        selection = tab
-                    }
+                    open(tab)
                 } label: {
                     VStack(spacing: floating ? 3 : 5) {
                         Image(systemName: tab.symbol)
@@ -141,7 +130,7 @@ struct TabBar: View {
                     .padding(.vertical, floating ? 7 : 6)
                     .background {
                         if floating {
-                            if on {
+                            if on, dragX == nil {
                                 Capsule()
                                     .fill(Color.white.opacity(0.11))
                                     .matchedGeometryEffect(id: "tabPill", in: pill)
@@ -162,6 +151,75 @@ struct TabBar: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .background(alignment: .leading) {
+            if floating, let x = dragX, rowSize.width > 0 {
+                // The pill, loose under the finger; the same matched pill as a tab's, so it
+                // springs from the tab and back onto the one let go on.
+                let w = rowSize.width / CGFloat(AppTab.allCases.count) - 4
+                Capsule()
+                    .fill(Color.white.opacity(0.16))
+                    .frame(width: w, height: max(rowSize.height - 8, 0))
+                    .matchedGeometryEffect(id: "tabPill", in: pill)
+                    .padding(.leading, min(max(x - w / 2, 4), rowSize.width - w - 4))
+                    .allowsHitTesting(false)
+            }
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { rowSize = $0 }
+        // High priority: a slide past a few points takes the touch from the buttons; a tap
+        // never gets that far, fails it, and goes to the button as before.
+        .highPriorityGesture(floating ? slide : nil)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: lit)
+    }
+
+    private func tab(at x: CGFloat) -> AppTab {
+        let all = AppTab.allCases
+        let i = Int(x / max(rowSize.width, 1) * CGFloat(all.count))
+        return all[min(max(i, 0), all.count - 1)]
+    }
+
+    /// Sliding a finger along the bar: starts past a few points, so a tap stays a tap.
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .local)
+            .onChanged { g in
+                let before = dragTab
+                withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.86)) { dragX = g.location.x }
+                if dragTab != before { Haptics.shared.tick() }
+            }
+            .onEnded { g in
+                let tab = tab(at: g.location.x)
+                justDragged = true
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                    dragX = nil
+                    tapped = tab
+                }
+                if tab != selection { open(tab) } else { tapped = nil }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(150))
+                    justDragged = false
+                }
+            }
+    }
+
+    private func open(_ tab: AppTab) {
+        let first = !opened.contains(tab)
+        HangLog.mark("tab \(selection.rawValue)→\(tab.rawValue)")
+        TabTiming.begin(from: selection, to: tab, first: first)
+        if first {
+            // A tab opened for the first time still takes a moment to build: light the
+            // pill on this frame, then switch un-animated so the full-screen tabs don't
+            // crossfade or delay camera teardown.
+            tapped = tab
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(10))
+                guard tapped == tab else { return }
+                TabTiming.switched()
+                selection = tab
+            }
+        } else {
+            // Already built: switch straight away without crossfading the pages; the
+            // pill still glides through `.animation(..., value: lit)` on `tabRow`.
+            TabTiming.switched()
+            selection = tab
+        }
     }
 }
