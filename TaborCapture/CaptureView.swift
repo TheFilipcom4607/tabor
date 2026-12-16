@@ -14,6 +14,8 @@ struct CaptureView: View {
     @State private var flash = false
     @State private var capturing = false
     @State private var opening = false
+    @State private var focusPoint: CGPoint?
+    @State private var focusTask: Task<Void, Never>?
     @State private var shutterDown = false
     @State private var finderFrame: CGRect = .zero
     @State private var bracketGlobal: CGRect = .zero
@@ -25,27 +27,70 @@ struct CaptureView: View {
     @State private var rapid = false
     /// Made and warmed up ahead, so the shutter's tap lands with the press, not after it.
     @State private var tap = UIImpactFeedbackGenerator(style: .medium)
+    @State private var tick = UISelectionFeedbackGenerator()
+    @Namespace private var zoomPill
 
     private static let yellow = Color(red: 1, green: 0.808, blue: 0)
     /// A plain dark fill, not frosted glass: over the camera a blur is redone on every frame.
-    private static let glass = Color(red: 10 / 255, green: 12 / 255, blue: 14 / 255, opacity: 0.6)
+    fileprivate static let glass = Color(red: 10 / 255, green: 12 / 255, blue: 14 / 255, opacity: 0.6)
+    private static let scrim = Color(red: 11 / 255, green: 12 / 255, blue: 14 / 255)
     private static let red = Color(red: 0.894, green: 0, blue: 0.169)
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Self.scrim.ignoresSafeArea()
             if camera.status == .running {
-                CameraPreview(layer: camera.previewLayer) { _, devicePoint in camera.focus(at: devicePoint) }
-                    .simultaneousGesture(MagnifyGesture()
-                        .onChanged { v in
-                            let start = pinchStart ?? camera.zoom
-                            if pinchStart == nil { pinchStart = start }
-                            camera.setZoom(start * v.magnification, smooth: false)
+                CameraPreview(layer: camera.previewLayer) { point, devicePoint in
+                    let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
+                    guard brackets.contains(point) else { return }
+                    camera.focus(at: devicePoint)
+                    withAnimation(.spring(response: 0.3)) { focusPoint = point }
+                    focusTask?.cancel()
+                    focusTask = Task {
+                        try? await Task.sleep(for: .seconds(0.9))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.easeOut) { focusPoint = nil }
+                    }
+                }
+                .overlay {
+                    if let p = focusPoint {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(Self.yellow, lineWidth: 1.5)
+                            .frame(width: 64, height: 64)
+                            .position(p)
+                            .transition(.scale(scale: 1.4).combined(with: .opacity))
+                            .allowsHitTesting(false)
+                    }
+                }
+                .clipped()
+                .simultaneousGesture(MagnifyGesture()
+                    .onChanged { v in
+                        let start = pinchStart ?? camera.zoom
+                        if pinchStart == nil {
+                            pinchStart = start
+                            tick.prepare()
                         }
-                        .onEnded { _ in pinchStart = nil })
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { finderFrame = $0 }
-                    .ignoresSafeArea()
+                        let before = camera.zoom
+                        camera.setZoom(start * v.magnification, smooth: false)
+                        if camera.zoomStops.contains(where: { (before - $0) * (camera.zoom - $0) < 0 }) {
+                            tick.selectionChanged()
+                        }
+                    }
+                    .onEnded { _ in pinchStart = nil })
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { finderFrame = $0 }
+                .ignoresSafeArea()
             }
+
+            LinearGradient(stops: [
+                .init(color: Self.scrim.opacity(0.8), location: 0),
+                .init(color: Self.scrim.opacity(0.05), location: 0.24),
+                .init(color: .clear, location: 0.5),
+                .init(color: Self.scrim.opacity(0.35), location: 0.72),
+                .init(color: Self.scrim.opacity(0.88), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
             Color.white.opacity(flash ? 0.85 : 0).ignoresSafeArea().allowsHitTesting(false)
 
             VStack(spacing: 0) {
@@ -61,22 +106,26 @@ struct CaptureView: View {
                 .padding(.horizontal, 20)
 
                 mono(hint, size: 10.5, color: .white.opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .contentTransition(.opacity)
                     .padding(.vertical, 6)
                     .padding(.horizontal, 12)
-                    .background(Self.glass, in: Capsule())
-                    .environment(\.colorScheme, .dark)
+                    .captureGlass(Capsule())
+                    .padding(.horizontal, 20)
                     .padding(.top, 14)
 
                 Spacer(minLength: 12)
                 ViewfinderBrackets()
+                    .opacity(camera.status == .running ? 1 : 0)
+                    .overlay { cameraFallback }
                     .aspectRatio(3 / 2, contentMode: .fit)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bracketGlobal = $0 }
                     .padding(.horizontal, 20)
-                    .allowsHitTesting(false)
+                    .allowsHitTesting(camera.status == .failed)
                 Spacer(minLength: 12)
 
-                if camera.zoomStops.count > 1 { zoomBar.padding(.bottom, 16) }
+                if camera.status == .running && camera.zoomStops.count > 1 { zoomBar.padding(.bottom, 16) }
                 HStack {
                     stack
                     Spacer()
@@ -91,6 +140,7 @@ struct CaptureView: View {
         .preferredColorScheme(.dark)
         .task {
             tap.prepare()
+            tick.prepare()
             started = await camera.start()
             place.start()
         }
@@ -111,26 +161,72 @@ struct CaptureView: View {
 
     private var hint: String {
         if !thumbs.isEmpty { return String(localized: "UNLOCK TO REVEAL \(thumbs.count)") }
-        return rapid ? String(localized: "SHOOT AWAY, REVEAL THEM AFTER") : String(localized: "SHOOT, THEN UNLOCK TO REVEAL")
+        switch camera.status {
+        case .running:
+            return rapid ? String(localized: "SHOOT AWAY, REVEAL THEM AFTER") : String(localized: "SHOOT, THEN UNLOCK TO REVEAL")
+        case .idle:
+            return String(localized: "WAKING THE CAMERA")
+        case .interrupted:
+            return String(localized: "WAITING FOR THE CAMERA")
+        case .denied, .unavailable, .failed:
+            return String(localized: "THE CAMERA STOPPED")
+        }
+    }
+
+    @ViewBuilder private var cameraFallback: some View {
+        if camera.status == .interrupted || camera.status == .failed || camera.status == .denied || camera.status == .unavailable {
+            let symbol = switch camera.status {
+            case .denied: "camera.badge.ellipsis"
+            case .interrupted: "pause.circle"
+            case .failed: "exclamationmark.triangle"
+            default: "camera.metering.unknown"
+            }
+            let message: LocalizedStringKey = switch camera.status {
+            case .denied: "CAMERA ACCESS IS OFF"
+            case .interrupted: "CAMERA IN USE ELSEWHERE"
+            case .failed: "THE CAMERA STOPPED"
+            default: "NO CAMERA ON THIS DEVICE"
+            }
+            VStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.system(size: 34, weight: .light))
+                    .foregroundStyle(.white.opacity(0.4))
+                Text(message)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .tracking(1.1)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                if camera.status == .failed {
+                    Button {
+                        Task { await camera.retry() }
+                    } label: {
+                        Text("Try again")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Self.yellow)
+                            .padding(.horizontal, 20)
+                            .frame(height: 44)
+                            .captureGlass(Capsule(), interactive: true)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     /// As CATCH's RAPID toggle. Off, each shot goes straight to the unlock.
     private var rapidToggle: some View {
         Button {
-            UISelectionFeedbackGenerator().selectionChanged()
+            tick.selectionChanged()
             withAnimation(.snappy) { rapid.toggle() }
         } label: {
             Image(systemName: "square.stack.3d.down.right.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(rapid ? .black : .white.opacity(0.72))
+                .foregroundStyle(rapid ? .black : .white.opacity(0.78))
                 .frame(width: 36, height: 36)
-                .background(rapid ? Self.yellow : .clear, in: Circle())
-                .background(Self.glass, in: Circle())
-                .environment(\.colorScheme, .dark)
+                .captureGlass(Circle(), tint: rapid ? Self.yellow : nil, interactive: true)
                 // Hit with a thumb in a hurry: a 60 pt target, the lock icon included, without moving anything.
-                .padding(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 30))
-                .contentShape(Rectangle())
-                .padding(EdgeInsets(top: -12, leading: -12, bottom: -12, trailing: -30))
+                .hitArea(top: 12, bottom: 12, leading: 12, trailing: 30)
         }
         .buttonStyle(.plain)
         .padding(.trailing, 6)
@@ -149,7 +245,7 @@ struct CaptureView: View {
             .animation(.spring(response: 0.25, dampingFraction: 0.5), value: shutterDown)
             .contentShape(Circle().inset(by: -12))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CaptureShutterStyle(pressed: $shutterDown) { tap.prepare() })
         .disabled(camera.status != .running)
         .opacity(camera.status == .running ? 1 : 0.4)
         .accessibilityLabel("Catch")
@@ -178,10 +274,16 @@ struct CaptureView: View {
                         .padding(.horizontal, 6)
                         .background(Self.yellow, in: Capsule())
                         .offset(x: 8, y: -6)
+                        .contentTransition(.numericText())
                 }
-                mono(String(localized: "REVEAL"), size: 9.5, weight: .semibold, color: .white.opacity(0.85))
+                Text("Reveal")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .opacity(opening ? 0.5 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: thumbs.count)
         }
         .buttonStyle(.plain)
         .opacity(thumbs.isEmpty ? 0 : 1)
@@ -192,14 +294,16 @@ struct CaptureView: View {
     }
 
     private var torch: some View {
-        Button { camera.toggleTorch() } label: {
+        Button {
+            tick.selectionChanged()
+            camera.toggleTorch()
+        } label: {
             Image(systemName: camera.torchOn ? "flashlight.on.fill" : "flashlight.off.fill")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(camera.torchOn ? .black : .white.opacity(0.85))
+                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 50, height: 50)
-                .background(camera.torchOn ? Self.yellow : .clear, in: Circle())
-                .background(Self.glass, in: Circle())
-                .environment(\.colorScheme, .dark)
+                .captureGlass(Circle(), tint: camera.torchOn ? Self.yellow : nil, interactive: true)
         }
         .buttonStyle(.plain)
         .opacity(camera.hasTorch ? 1 : 0.35)
@@ -211,25 +315,40 @@ struct CaptureView: View {
     /// As CATCH's: one stop per lens, the active one showing the exact zoom.
     private var zoomBar: some View {
         let stops = camera.zoomStops
-        let active = stops.last { camera.zoom >= $0 - 0.05 } ?? stops.first!
-        return HStack(spacing: 8) {
+        let active = stops.last { camera.zoom >= $0 - 0.05 } ?? stops.first ?? 1
+        return HStack(spacing: 4) {
             ForEach(stops, id: \.self) { s in
                 let on = s == active
-                Button { camera.setZoom(s, smooth: true) } label: {
+                Button {
+                    guard abs(camera.zoom - s) > 0.01 else { return }
+                    tick.selectionChanged()
+                    camera.setZoom(s, smooth: true)
+                } label: {
                     mono(on ? Self.zoomLabel(camera.zoom) + "×" : Self.zoomLabel(s), size: on ? 12 : 11,
                          weight: on ? .bold : .medium, color: on ? .black : .white.opacity(0.8))
-                        .frame(minWidth: on ? 44 : 34, minHeight: on ? 34 : 30)
+                        .fixedSize()
                         .padding(.horizontal, on ? 4 : 0)
-                        .background(on ? Self.yellow : .clear, in: Capsule())
+                        .frame(minWidth: on ? 44 : 34, minHeight: on ? 34 : 30)
+                        .background {
+                            if on {
+                                Capsule()
+                                    .fill(Self.yellow)
+                                    .matchedGeometryEffect(id: "zoomPill", in: zoomPill)
+                            }
+                        }
+                        .contentShape(Capsule())
+                        .contentTransition(.numericText())
+                        .hitArea(top: 10, bottom: 6, leading: 3, trailing: 3)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Zoom \(Self.zoomLabel(s)) times")
             }
         }
         .padding(3)
-        .background(Self.glass, in: Capsule())
-        .environment(\.colorScheme, .dark)
+        .captureGlass(Capsule(), interactive: true)
         .animation(.snappy(duration: 0.2), value: active)
+        .opacity(camera.controlsFullscreen ? 0 : 1)
+        .animation(.easeOut(duration: 0.2), value: camera.controlsFullscreen)
     }
 
     /// "0.5", "1", "2.4", "5"; "0,5" in Polish, like the system Camera app.
@@ -332,5 +451,56 @@ final class ShotPlace: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         latest = locations.last
+    }
+}
+
+private struct CaptureGlass<S: Shape>: ViewModifier {
+    let shape: S
+    let tint: Color?
+    let interactive: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *), !ProcessInfo.processInfo.isLowPowerModeEnabled {
+            content.glassEffect(glassStyle, in: shape)
+        } else {
+            content
+                .background(tint ?? CaptureView.glass, in: shape)
+                .overlay(shape.stroke(Color.white.opacity(tint == nil ? 0.1 : 0), lineWidth: 1))
+                .environment(\.colorScheme, .dark)
+        }
+    }
+
+    @available(iOS 26, *)
+    private var glassStyle: Glass {
+        var style: Glass = .regular
+        if let tint { style = style.tint(tint) }
+        if interactive { style = style.interactive() }
+        return style
+    }
+}
+
+/// Reports press state so the shutter squishes identically to hardware button presses.
+private struct CaptureShutterStyle: ButtonStyle {
+    @Binding var pressed: Bool
+    let onPress: () -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { _, down in
+                pressed = down
+                if down { onPress() }
+            }
+    }
+}
+
+private extension View {
+    func captureGlass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        modifier(CaptureGlass(shape: shape, tint: tint, interactive: interactive))
+    }
+
+    func hitArea(top: CGFloat, bottom: CGFloat, leading: CGFloat, trailing: CGFloat) -> some View {
+        padding(EdgeInsets(top: top, leading: leading, bottom: bottom, trailing: trailing))
+            .contentShape(Rectangle())
+            .padding(EdgeInsets(top: -top, leading: -leading, bottom: -bottom, trailing: -trailing))
     }
 }

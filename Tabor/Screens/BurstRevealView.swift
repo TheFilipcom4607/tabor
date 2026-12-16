@@ -95,8 +95,11 @@ private struct BurstSummary: View {
     let done: () -> Void
     let openBook: (String) -> Void
     /// Each catch's sticker, or its photo where none was cut.
-    @State private var cards: [(image: UIImage, sticker: Bool)] = []
+    @State private var cards: [(image: UIImage, sticker: Bool, wrapped: Bool)] = []
     @State private var shown = false
+    @State private var wide = false
+    @State private var tall = false
+    @State private var safeTop: CGFloat = 44
 
     private let catalog = Fleet.catalog
 
@@ -107,34 +110,62 @@ private struct BurstSummary: View {
         }).count
         let newModels = Set(models.map(\.id).filter { before.ownedCount(modelId: $0) == 0 }).count
         let rarest = models.min { Wanted.huntRank($0.tier) < Wanted.huntRank($1.tier) }
+        let glow: Color = stuck.contains { $0.wrap != nil }
+            ? Palette.foilInk
+            : (rarest?.tier == .common ? Palette.yellow : rarest?.tier.color) ?? Palette.yellow
 
         VStack(alignment: .leading, spacing: 0) {
-            Mono("\(stuck.count) CAUGHT", size: 12, spacing: 0.16, color: Palette.yellow)
-                .padding(.top, 34)
+            Mono("\(stuck.count) CAUGHT", size: 12, weight: 600, spacing: 0.08, color: Palette.yellow)
+                .padding(.top, safeTop < 20 ? 24 : 20)
             Text("All in the book")
-                .font(TaborFont.grotesk(30, 700))
-                .em(-0.03, size: 30)
+                .font(TaborFont.grotesk(27, 700))
+                .em(-0.03, size: 27)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
                 .padding(.top, 7)
 
-            fan
+            fan(glow: glow)
                 .frame(maxWidth: .infinity)
                 .frame(height: 250)
                 .padding(.top, 12)
 
-            HStack(spacing: 10) {
-                StatTile(label: String(localized: "burst.new", defaultValue: "NEW", comment: "Burst summary tile: vehicles new to the book"),
-                         value: "\(newVehicles)", valueColor: newVehicles > 0 ? Palette.yellow : Palette.ink,
-                         caption: PluralCaption.vehicles(newVehicles), stretch: true)
-                StatTile(label: String(localized: "MODEL"), value: "\(newModels)",
-                         valueColor: newModels > 0 ? Palette.green : Palette.ink,
-                         caption: PluralCaption.newModels(newModels), stretch: true)
+            HStack(alignment: .top, spacing: 0) {
+                statColumn(
+                    label: String(localized: "burst.new", defaultValue: "NEW", comment: "Burst summary tile: vehicles new to the book"),
+                    value: "\(newVehicles)",
+                    valueColor: newVehicles > 0 ? Palette.yellow : Palette.ink,
+                    caption: PluralCaption.vehicles(newVehicles)
+                )
+                .frame(maxWidth: rarest == nil ? .infinity : (wide || tall ? 130 : 84), alignment: .topLeading)
+
+                columnDivider
+
+                statColumn(
+                    label: String(localized: "MODEL"),
+                    value: "\(newModels)",
+                    valueColor: newModels > 0 ? Palette.green : Palette.ink,
+                    caption: PluralCaption.newModels(newModels)
+                )
+                .frame(maxWidth: rarest == nil ? .infinity : (wide || tall ? 140 : 96), alignment: .topLeading)
+
                 if let rarest {
-                    StatTile(label: String(localized: "RAREST", comment: "Burst summary tile: the rarest catch"),
-                             value: rarest.tier.name, valueColor: rarest.tier == .common ? Palette.ink : rarest.tier.color,
-                             valueSize: 16, caption: rarest.name, stretch: true)
+                    columnDivider
+
+                    statColumn(
+                        label: String(localized: "RAREST", comment: "Burst summary tile: the rarest catch"),
+                        value: rarest.tier.name,
+                        valueColor: rarest.tier == .common ? Palette.ink : rarest.tier.color,
+                        valueSize: 16,
+                        caption: rarest.name
+                    )
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 4)
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
             .opacity(shown ? 1 : 0)
             .offset(y: shown ? 0 : 14)
 
@@ -144,17 +175,21 @@ private struct BurstSummary: View {
                 Button(action: done) {
                     Text("Done")
                         .font(TaborFont.grotesk(16, 700))
-                        .frame(maxWidth: .infinity)
-                        .padding(17)
+                        .em(-0.01, size: 16)
                         .foregroundStyle(Palette.bg)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 56)
                         .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(StickerPressStyle())
                 if let rarest {
                     Button { openBook(rarest.id) } label: {
-                        Mono("SEE IT IN THE BOOK", size: 12.5, color: Palette.sub)
-                            .frame(maxWidth: .infinity)
-                            .padding(14)
+                        Text(String(localized: "SEE IT IN THE BOOK").sentenceCased)
+                            .font(.body)
+                            .foregroundStyle(Palette.routeInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -164,11 +199,26 @@ private struct BurstSummary: View {
         }
         .foregroundStyle(Palette.ink)
         .padding(.horizontal, 26)
+        .wideColumn(wide || tall)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            wide = WideLayout.isWide(size)
+            tall = WideLayout.isTall(size)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { safeTop = $0 }
         .task {
-            var found: [(UIImage, Bool)] = []
-            for d in stuck {
-                if let png = await d.sticker?.value?.png, let img = UIImage(data: png) { found.append((img, true)) }
-                else if let preview = d.preview { found.append((preview, false)) }
+            var found: [(UIImage, Bool, Bool)] = []
+            for d in stuck.suffix(7) {
+                let wrapped = d.wrap != nil
+                if let png = await d.sticker?.value?.png {
+                    let img = await Task.detached(priority: .userInitiated) {
+                        UIImage(data: png)?.preparingForDisplay() ?? UIImage(data: png)
+                    }.value
+                    if let img {
+                        found.append((img, true, wrapped))
+                        continue
+                    }
+                }
+                if let preview = d.preview { found.append((preview, false, wrapped)) }
             }
             cards = found
             Haptics.shared.completed()
@@ -176,27 +226,70 @@ private struct BurstSummary: View {
         }
     }
 
+    private var columnDivider: some View {
+        Rectangle()
+            .fill(Palette.hairline)
+            .frame(width: 1)
+            .padding(.vertical, 2)
+    }
+
+    private func statColumn(label: String, value: String, valueColor: Color, valueSize: CGFloat = 22, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Mono(label, size: 10, weight: 600, spacing: 0.1, color: Palette.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(value)
+                .font(TaborFont.mono(valueSize, 700))
+                .foregroundStyle(valueColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(minHeight: 28, alignment: .leading)
+            Text(caption)
+                .font(TaborFont.grotesk(11.5))
+                .foregroundStyle(Palette.sub)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+        }
+        .padding(.horizontal, 10)
+    }
+
     /// The burst's stickers fanned out like a hand of cards, the rarest (dealt last) on top.
-    private var fan: some View {
+    private func fan(glow: Color) -> some View {
         let hand = Array(cards.suffix(7))
         let mid = Double(hand.count - 1) / 2
+        let stepX: CGFloat = mid > 0 ? min(26, 49.5 / CGFloat(mid)) : 0
+        let stepAngle: Double = mid > 0 ? min(7, 16 / mid) : 0
         return ZStack {
+            RadialGradient(colors: [glow.opacity(0.14), .clear], center: .center, startRadius: 10, endRadius: 180)
+                .allowsHitTesting(false)
             ForEach(Array(hand.enumerated()), id: \.offset) { i, card in
                 let spread = Double(i) - mid
                 Group {
                     if card.sticker {
-                        Image(uiImage: card.image).resizable().scaledToFit().frame(maxWidth: 210, maxHeight: 130)
+                        Image(uiImage: card.image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 210, maxHeight: 130)
+                            .modifier(FoilIf(on: card.wrapped, image: Image(uiImage: card.image), width: 3, animated: false))
                     } else {
-                        // No cut-out: the photo as a card, like the reveal shows it.
-                        Image(uiImage: card.image).resizable().scaledToFill()
+                        // No cut-out: the photo as a paper-bordered card, like the reveal shows it.
+                        Image(uiImage: card.image)
+                            .resizable()
+                            .scaledToFill()
                             .frame(width: 168, height: 115)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(.white, lineWidth: 3))
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .padding(4)
+                            .background(
+                                card.wrapped
+                                    ? AnyShapeStyle(LinearGradient(colors: Palette.foil, startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    : AnyShapeStyle(Palette.paper),
+                                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            )
                     }
                 }
                 .shadow(color: .black.opacity(0.5), radius: 10, y: 10)
-                .rotationEffect(.degrees(shown ? spread * 7 : 0), anchor: .bottom)
-                .offset(x: shown ? spread * 26 : 0, y: shown ? abs(spread) * 8 : 40)
+                .rotationEffect(.degrees(shown ? spread * stepAngle : 0), anchor: .bottom)
+                .offset(x: shown ? CGFloat(spread) * stepX : 0, y: shown ? abs(CGFloat(spread)) * 8 : 40)
                 .opacity(shown ? 1 : 0)
                 .animation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.06 * Double(i)), value: shown)
             }

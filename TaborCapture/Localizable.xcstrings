@@ -150,6 +150,76 @@
           }
         }
       }
+    },
+    "WAKING THE CAMERA": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUDZĘ APARAT"
+          }
+        }
+      }
+    },
+    "WAITING FOR THE CAMERA": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CZEKAM NA APARAT"
+          }
+        }
+      }
+    },
+    "THE CAMERA STOPPED": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APARAT PRZESTAŁ DZIAŁAĆ"
+          }
+        }
+      }
+    },
+    "CAMERA ACCESS IS OFF": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DOSTĘP DO APARATU JEST WYŁĄCZONY"
+          }
+        }
+      }
+    },
+    "CAMERA IN USE ELSEWHERE": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APARAT JEST TERAZ ZAJĘTY"
+          }
+        }
+      }
+    },
+    "NO CAMERA ON THIS DEVICE": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TO URZĄDZENIE NIE MA APARATU"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj ponownie"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
