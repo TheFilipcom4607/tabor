@@ -70,11 +70,12 @@ struct BookBefore {
     var streak = 0
 }
 
-struct CatchView: View {
+struct CatchView: View, Equatable {
+    nonisolated static func == (a: CatchView, b: CatchView) -> Bool { true }
+
     /// The book's size, for the control tip: counted when CATCH appears, not a live query
     /// of every catch, which slowed the camera's start (#107).
     @State private var catches = 0
-    @Query private var manual: [ManualAssignment]
     @AppStorage("saveToGallery") private var saveToGallery = true
     @AppStorage("geotag") private var geotag = true
     @AppStorage(DebugRecord.enabledKey) private var debugMode = false
@@ -129,6 +130,7 @@ struct CatchView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
+    @Environment(\.tabActive) private var onScreen
     @Bindable var router: Router
     @State private var pendingImport = false
 
@@ -240,15 +242,20 @@ struct CatchView: View {
                 .allowsHitTesting(false)
         }
         .background(Palette.bg.ignoresSafeArea())
-        .background { LocationTap(live: live) }
+        .background { if onScreen { LocationTap(live: live) } }
         .environment(\.overCamera, true)
-        .onAppear {
-            LaunchTiming.mark("catch")
-            CameraLog.note("CATCH on screen")
-            visible = true
-            Haptics.shared.warmUp()
+        .onChange(of: onScreen, initial: true) { _, on in
+            if on {
+                LaunchTiming.mark("catch")
+                CameraLog.note("CATCH on screen")
+                visible = true
+                Haptics.shared.warmUp()
+            } else {
+                leaveCatch()
+            }
         }
-        .task {
+        .task(id: onScreen) {
+            guard onScreen else { return }
             camera.mode = mode
             if !router.hasReveal { live.start("camera") }
             await startCamera("CATCH opened")
@@ -258,16 +265,7 @@ struct CatchView: View {
             if geotag { LocationService.shared.requestPermission() }
             rest.start()
         }
-        .onDisappear {
-            HangLog.mark("leave CATCH")
-            CameraLog.note("CATCH off screen")
-            visible = false
-            watchdog?.cancel()
-            rest.stop()
-            camera.rest(false)
-            camera.stop()
-            live.stop("camera")
-        }
+        .onDisappear { leaveCatch() }
         .onChange(of: restBusy, initial: true) { _, busy in
             rest.busy = busy
             if !busy { rest.poke() }
@@ -473,7 +471,28 @@ struct CatchView: View {
 
     /// Nothing for the camera to rest from: a shot being read, a reveal up, no camera running.
     private var restBusy: Bool {
-        !router.canCapture || camera.status != .running || scenePhase != .active
+        !onScreen || !router.canCapture || camera.status != .running || scenePhase != .active
+    }
+
+    private func leaveCatch() {
+        guard visible else { return }
+        let t = CACurrentMediaTime()
+        HangLog.mark("leave CATCH")
+        CameraLog.note("CATCH off screen")
+        camera.freezePreview()
+        visible = false
+        watchdog?.cancel()
+        rest.stop()
+        camera.rest(false)
+        camera.stop()
+        live.stop("camera")
+        TabTiming.step("leaveCatch", since: t)
+    }
+
+    /// Manual number-to-model overrides, fetched only when reading a shot rather than held as a
+    /// live `@Query` on CATCH.
+    private func manualMap() -> [Int: String] {
+        ((try? context.fetch(FetchDescriptor<ManualAssignment>())) ?? []).map
     }
 
     private var resting: some View {
@@ -520,7 +539,7 @@ struct CatchView: View {
         case .running where asleep:
             resting
         case .running:
-            CameraPreview(layer: camera.previewLayer, onTap: { point, devicePoint in
+            CameraPreview(layer: camera.previewLayer, active: onScreen, model: camera, onTap: { point, devicePoint in
                 // Only inside the brackets: a hurried tap that just misses the shutter or a
                 // zoom button used to refocus on whatever was behind it and spoil the shot.
                 let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
@@ -710,7 +729,7 @@ struct CatchView: View {
     private func hintCapsule(fitting width: CGFloat?) -> some View {
         let text = toast ?? hint
         return HStack(spacing: 7) {
-            LiveDot(color: .white, glows: false, breathing: camera.status == .running && !asleep && !router.hasReveal)
+            LiveDot(color: .white, glows: false, breathing: onScreen && camera.status == .running && !asleep && !router.hasReveal)
                 .frame(width: 5.5, height: 5.5)
             Text(text)
                 .font(TaborFont.mono(10.5, 500))
@@ -1131,7 +1150,7 @@ struct CatchView: View {
     }
 
     private var hardwareShutterEnabled: Bool {
-        !router.hasReveal && !router.finishing && !picking && camera.status == .running && scenePhase == .active
+        onScreen && !router.hasReveal && !router.finishing && !picking && camera.status == .running && scenePhase == .active
     }
 
     private func shoot() async {
@@ -1183,7 +1202,7 @@ struct CatchView: View {
         let nearby = live.fresh() != nil ? live.nearby : []
         router.burst.add(data, fromCamera: true, date: Date(), mode: mode, nearby: nearby,
                          geotag: geotag ? Task { await LocationService.shared.geotag() } : nil,
-                         record: record, manual: manual.map)
+                         record: record, manual: manualMap())
     }
 
     /// A photo picked from the library in rapid fire: its own date and place, no feed.
@@ -1193,7 +1212,7 @@ struct CatchView: View {
             Task { await LocationService.shared.geotag(CLLocation(latitude: lat, longitude: lon)) }
         } else { nil }
         router.burst.add(data, fromCamera: false, date: meta.date ?? Date(), mode: mode, nearby: [], geotag: tag,
-                         record: DebugRecord.begin(source: "import", mode: mode), manual: manual.map)
+                         record: DebugRecord.begin(source: "import", mode: mode), manual: manualMap())
     }
 
     private func revealClosed() {
@@ -1260,7 +1279,7 @@ struct CatchView: View {
         let preview = await CatchReader.preview(p.data)
         withAnimation(.easeOut(duration: 0.2)) { frozen = preview }
         var d = await CatchReader.read(p.data, fromCamera: true, date: shot.date, record: p.record, nearby: p.nearby, mode: .auto,
-                                       manual: manual.map)
+                                       manual: manualMap())
         d.preview = preview
         d.date = shot.date
         d.geotag = p.geotag
@@ -1273,7 +1292,7 @@ struct CatchView: View {
     private func addLocked(_ photo: Data, _ shot: LockedShot) async {
         let p = await prepareLocked(photo, shot)
         router.burst.add(p.data, fromCamera: true, date: shot.date, mode: .auto, nearby: p.nearby, geotag: p.geotag,
-                         record: p.record, manual: manual.map)
+                         record: p.record, manual: manualMap())
     }
 
     /// A locked shot's crop, debug record, the vehicles around and where it was taken.
@@ -1321,7 +1340,7 @@ struct CatchView: View {
         let record = record ?? DebugRecord.begin(source: fromCamera ? "camera" : "import", mode: mode)
         // An imported photo could be from anywhere, any day: only fresh shots use the feed.
         let nearby = fromCamera && self.live.fresh() != nil ? self.live.nearby : []
-        var d = await CatchReader.read(data, fromCamera: fromCamera, record: record, nearby: nearby, mode: mode, manual: manual.map)
+        var d = await CatchReader.read(data, fromCamera: fromCamera, record: record, nearby: nearby, mode: mode, manual: manualMap())
         d.preview = preview
         if fromCamera {
             if geotag { d.geotag = Task { await LocationService.shared.geotag() } }
@@ -1346,7 +1365,7 @@ struct CatchView: View {
     /// and the book it counts from, stay as they were.
     private func reread(_ old: CatchDraft, cropped data: Data) async -> CatchDraft {
         var d = await CatchReader.read(data, fromCamera: old.fromCamera, date: old.date, record: old.debug, nearby: old.nearby,
-                                       mode: old.mode, manual: manual.map)
+                                       mode: old.mode, manual: manualMap())
         d.preview = await CatchReader.preview(data)
         d.date = old.date
         d.geotag = old.geotag

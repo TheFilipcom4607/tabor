@@ -28,23 +28,8 @@ struct BookIndexView: View {
 
     var body: some View {
         let snapshot = cache.resolve(queried: queried, onScreen: onScreen, catalog: catalog)
-        let stats = snapshot.stats
-        let rows = catalog.models.filter { m in
-            switch filter {
-            case .all: true
-            case .bus: m.kind == .bus
-            case .tram: m.kind == .tram
-            // Prototype rule: under a quarter collected.
-            case .missing: Double(stats.progress(model: m)) / Double(max(m.progressFleet, 1)) < 0.25
-            }
-        }
-        let sorted = order.sort(rows, stats: stats)
-        let regular = sorted.filter(\.regular)
-        let onTest = sorted.filter(\.onTest)
-        let vintage = sorted.filter(\.vintage)
-        let works = sorted.filter(\.works)
-        let gone = sorted.filter { $0.retiredOut && stats.ownedCount(modelId: $0.id) > 0 }
-        let hasVisibleModels = !regular.isEmpty || !onTest.isEmpty || !vintage.isEmpty || !works.isEmpty || !gone.isEmpty
+        let sections = cache.sections(for: snapshot, filter: filter, order: order, catalog: catalog)
+        let selectedModelId: String? = if wide, case .model(let id) = router.bookPath.first { id } else { nil }
 
         VStack(alignment: .leading, spacing: 0) {
             // A phone's width on a tall screen: one row stretched across it is mostly empty bar.
@@ -68,66 +53,17 @@ struct BookIndexView: View {
             }
             .wideColumn(tall, width: Self.tallColumn)
 
-            ScrollView {
-                LazyVStack(spacing: 9) {
-                    // Event wraps first: a set of their own, each only out for a few weeks. Hidden
-                    // until the first one's caught: before that it's a row of slots for wraps most
-                    // people never had a chance at.
-                    let wraps = Wrap.shelf(catalog.wraps, caught: snapshot.caughtWraps).filter { w in
-                        switch filter {
-                        case .all, .missing: true
-                        case .bus: w.kind == .bus
-                        case .tram: w.kind == .tram
-                        }
-                    }
-                    if !snapshot.caughtWraps.isEmpty, !wraps.isEmpty {
-                        WrapShelf(wraps: wraps, caught: snapshot.latestByWrap, catalog: catalog)
-                            .padding(.bottom, 6)
-                    }
-                    if !hasVisibleModels {
-                        emptyState
-                    } else {
-                        ForEach(regular) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
-                        // Test, tourist-line and works stock live in sections of their own: they're
-                        // passing through, seasonal or not for passengers, not rare.
-                        if !onTest.isEmpty {
-                            sectionHeader("On test", color: Tier.onTest.color,
-                                          note: onTest.allSatisfy(\.trialOver)
-                                          ? String(localized: "Past trials · not part of the fleet %")
-                                          : String(localized: "Buses on trial · not part of the fleet %"))
-                            ForEach(onTest) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
-                        }
-                        if !vintage.isEmpty {
-                            sectionHeader("Vintage", color: Tier.vintage.color,
-                                          note: String(localized: "Tourist lines on summer weekends · not part of the fleet %"))
-                            ForEach(vintage) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
-                        }
-                        // Shown from the start: hidden until the first catch, nobody could find
-                        // them to go looking (#78).
-                        if !works.isEmpty {
-                            sectionHeader("Works", color: Tier.works.color,
-                                          note: String(localized: "Tramwaje Warszawskie's own cars · not part of the fleet %"))
-                            ForEach(works) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
-                        }
-                        // Models that have left Warsaw altogether: only once you've caught one, since
-                        // there's nothing left to go looking for.
-                        if !gone.isEmpty {
-                            sectionHeader("Retired", color: Palette.dim,
-                                          note: String(localized: "No longer in Warsaw · not part of the fleet %"))
-                            ForEach(gone) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
-                        }
-                    }
-                    Mono(catalog.sourceDisplay.uppercased(), size: 9, spacing: 0.06, color: Palette.faint)
-                        .multilineTextAlignment(.center)
-                        .padding(.vertical, 18)
-                }
-                .padding(.top, 16)
-                .padding(.horizontal, 22)
-                .frame(maxWidth: tall ? Self.tallColumn : .infinity)
-                .fitScrollWidth()
-            }
-            .scrollIndicators(.hidden)
-            .softTopEdge()
+            BookIndexList(
+                version: sections.version,
+                filter: filter,
+                wide: wide,
+                tall: tall,
+                selectedModelId: selectedModelId,
+                snapshot: snapshot,
+                sections: sections,
+                catalog: catalog
+            )
+            .equatable()
         }
         .taborScreen()
     }
@@ -188,6 +124,86 @@ struct BookIndexView: View {
         .accessibilityLabel(String(localized: "Order"))
         .onChange(of: order) { Haptics.shared.tick() }
     }
+}
+
+/// Isolated `Equatable` list so switching tabs away from or back to BOOK without a new catch
+/// skips the entire `ScrollView` and `LazyVStack` diff.
+private struct BookIndexList: View, Equatable {
+    nonisolated static func == (a: BookIndexList, b: BookIndexList) -> Bool {
+        a.version == b.version
+            && a.filter == b.filter
+            && a.wide == b.wide
+            && a.tall == b.tall
+            && a.selectedModelId == b.selectedModelId
+    }
+
+    let version: Int
+    let filter: DexFilter
+    let wide: Bool
+    let tall: Bool
+    let selectedModelId: String?
+    let snapshot: BookIndexCache.Snapshot
+    let sections: BookIndexCache.Sections
+    let catalog: FleetCatalog
+    @State private var scrollWidth: CGFloat?
+
+    private static let tallColumn: CGFloat = 560
+
+    var body: some View {
+        let stats = snapshot.stats
+        ScrollView {
+            LazyVStack(spacing: 9) {
+                if !snapshot.caughtWraps.isEmpty, !sections.wraps.isEmpty {
+                    WrapShelf(wraps: sections.wraps, caught: snapshot.latestByWrap, catalog: catalog)
+                        .padding(.bottom, 6)
+                }
+                if !sections.hasVisibleModels {
+                    emptyState
+                } else {
+                    ForEach(sections.regular) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                    // Test, tourist-line and works stock live in sections of their own: they're
+                    // passing through, seasonal or not for passengers, not rare.
+                    if !sections.onTest.isEmpty {
+                        sectionHeader("On test", color: Tier.onTest.color,
+                                      note: sections.onTest.allSatisfy(\.trialOver)
+                                      ? String(localized: "Past trials · not part of the fleet %")
+                                      : String(localized: "Buses on trial · not part of the fleet %"))
+                        ForEach(sections.onTest) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                    }
+                    if !sections.vintage.isEmpty {
+                        sectionHeader("Vintage", color: Tier.vintage.color,
+                                      note: String(localized: "Tourist lines on summer weekends · not part of the fleet %"))
+                        ForEach(sections.vintage) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                    }
+                    // Shown from the start: hidden until the first catch, nobody could find
+                    // them to go looking (#78).
+                    if !sections.works.isEmpty {
+                        sectionHeader("Works", color: Tier.works.color,
+                                      note: String(localized: "Tramwaje Warszawskie's own cars · not part of the fleet %"))
+                        ForEach(sections.works) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                    }
+                    // Models that have left Warsaw altogether: only once you've caught one, since
+                    // there's nothing left to go looking for.
+                    if !sections.gone.isEmpty {
+                        sectionHeader("Retired", color: Palette.dim,
+                                      note: String(localized: "No longer in Warsaw · not part of the fleet %"))
+                        ForEach(sections.gone) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                    }
+                }
+                Mono(catalog.sourceDisplay.uppercased(), size: 9, spacing: 0.06, color: Palette.faint)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 18)
+            }
+            .padding(.top, 16)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: tall ? Self.tallColumn : .infinity)
+            .frame(width: scrollWidth)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if $0 > 0 { scrollWidth = $0 } }
+        .scrollIndicators(.hidden)
+        .softTopEdge()
+    }
 
     private var emptyState: some View {
         VStack(spacing: 10) {
@@ -236,7 +252,7 @@ struct BookIndexView: View {
                      latest: (number: Int, sticker: String?, photo: String?)?) -> some View {
         BookLink(route: .model(m.id)) {
             DexRow(model: m, owned: stats.progress(model: m), latest: latest,
-                   selected: wide && router.bookPath.first == .model(m.id))
+                   selected: selectedModelId == m.id)
         }
         .buttonStyle(RowPressStyle())
     }
@@ -255,6 +271,7 @@ private final class BookIndexCache {
     }
 
     struct Snapshot {
+        var version = 0
         var stats = CollectionStats(sightings: [])
         var caughtWraps: Set<String> = []
         var latestByWrap: [String: WrapPicture] = [:]
@@ -262,17 +279,46 @@ private final class BookIndexCache {
         var fleetCaught = 0
     }
 
+    struct Sections {
+        var version = 0
+        var wraps: [Wrap] = []
+        var regular: [VehicleModel] = []
+        var onTest: [VehicleModel] = []
+        var vintage: [VehicleModel] = []
+        var works: [VehicleModel] = []
+        var gone: [VehicleModel] = []
+        var hasVisibleModels = false
+    }
+
     private struct Fingerprint: Equatable {
         let count: Int
         let digest: Int
     }
 
+    private struct SectionsKey: Equatable {
+        let snapshotVersion: Int
+        let filter: DexFilter
+        let order: BookOrder
+    }
+
     private var book: [Sighting] = []
     private var hasBook = false
     private var fingerprint: Fingerprint?
+    private var sharedBookKey: Int?
+    private var snapshotVersion = 0
     private var last = Snapshot()
+    private var sectionsKey: SectionsKey?
+    private var sectionsVersion = 0
+    private var lastSections = Sections()
 
+    @MainActor
     func resolve(queried: [Sighting], onScreen: Bool, catalog: FleetCatalog) -> Snapshot {
+        // Fast O(1) path before scanning every SwiftData object for `isDeleted`: when `BookChores`
+        // reports the exact same `bookKey` and count, nothing was added, edited or deleted.
+        let bookState = BookState.shared
+        if hasBook, fingerprint != nil, bookState.ready, sharedBookKey == bookState.bookKey, book.count == queried.count {
+            return last
+        }
         let hasDeleted = book.contains(where: { $0.isDeleted || $0.modelContext == nil })
         if onScreen || !hasBook || hasDeleted {
             book = queried
@@ -283,8 +329,10 @@ private final class BookIndexCache {
         }
         let next = Self.fingerprint(for: book)
         if next == fingerprint, !hasDeleted {
+            if bookState.ready { sharedBookKey = bookState.bookKey }
             return last
         }
+        let t = CACurrentMediaTime()
         let stats = book.stats
         let pictures = VehicleSightings(book)
         var caughtWraps: Set<String> = []
@@ -309,7 +357,9 @@ private final class BookIndexCache {
                 pictures.photo(number: v.number, modelId: model.id)
             )
         }
+        snapshotVersion += 1
         last = Snapshot(
+            version: snapshotVersion,
             stats: stats,
             caughtWraps: caughtWraps,
             latestByWrap: latestByWrap,
@@ -317,7 +367,50 @@ private final class BookIndexCache {
             fleetCaught: stats.fleetCaught(catalog: catalog)
         )
         fingerprint = next
+        if bookState.ready { sharedBookKey = bookState.bookKey }
+        TabTiming.step("bookCache", since: t)
         return last
+    }
+
+    func sections(for snapshot: Snapshot, filter: DexFilter, order: BookOrder, catalog: FleetCatalog) -> Sections {
+        let key = SectionsKey(snapshotVersion: snapshot.version, filter: filter, order: order)
+        if key == sectionsKey { return lastSections }
+        let stats = snapshot.stats
+        let rows = catalog.models.filter { m in
+            switch filter {
+            case .all: true
+            case .bus: m.kind == .bus
+            case .tram: m.kind == .tram
+            // Prototype rule: under a quarter collected.
+            case .missing: Double(stats.progress(model: m)) / Double(max(m.progressFleet, 1)) < 0.25
+            }
+        }
+        let sorted = order.sort(rows, stats: stats)
+        let regular = sorted.filter(\.regular)
+        let onTest = sorted.filter(\.onTest)
+        let vintage = sorted.filter(\.vintage)
+        let works = sorted.filter(\.works)
+        let gone = sorted.filter { $0.retiredOut && stats.ownedCount(modelId: $0.id) > 0 }
+        let wraps = Wrap.shelf(catalog.wraps, caught: snapshot.caughtWraps).filter { w in
+            switch filter {
+            case .all, .missing: true
+            case .bus: w.kind == .bus
+            case .tram: w.kind == .tram
+            }
+        }
+        sectionsVersion += 1
+        lastSections = Sections(
+            version: sectionsVersion,
+            wraps: wraps,
+            regular: regular,
+            onTest: onTest,
+            vintage: vintage,
+            works: works,
+            gone: gone,
+            hasVisibleModels: !regular.isEmpty || !onTest.isEmpty || !vintage.isEmpty || !works.isEmpty || !gone.isEmpty
+        )
+        sectionsKey = key
+        return lastSections
     }
 
     private static func fingerprint(for sightings: [Sighting]) -> Fingerprint {

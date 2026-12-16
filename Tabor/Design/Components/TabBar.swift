@@ -29,6 +29,7 @@ enum AppTab: String, CaseIterable {
 /// frosted bar on older systems, with per-tab accents and a bounce on switch.
 struct TabBar: View {
     @Binding var selection: AppTab
+    var opened: Set<AppTab> = []
     var bottomSafeArea: CGFloat = 0
     var keyboardOpen = false
     /// Tapping the tab you're already on (e.g. BOOK pops back to the index).
@@ -104,13 +105,25 @@ struct TabBar: View {
                 ) : EdgeInsets()
                 Button {
                     guard tab != selection else { return onReselect(tab) }
-                    HangLog.mark("tab \(tab.rawValue)")
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tapped = tab }
-                    // The switch itself a frame later, so the bar is drawn lit first.
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(10))
-                        guard tapped == tab else { return }
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { selection = tab }
+                    let first = !opened.contains(tab)
+                    HangLog.mark("tab \(selection.rawValue)→\(tab.rawValue)")
+                    TabTiming.begin(from: selection, to: tab, first: first)
+                    if first {
+                        // A tab opened for the first time still takes a moment to build: light the
+                        // pill on this frame, then switch un-animated so the full-screen tabs don't
+                        // crossfade or delay camera teardown.
+                        tapped = tab
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(10))
+                            guard tapped == tab else { return }
+                            TabTiming.switched()
+                            selection = tab
+                        }
+                    } else {
+                        // Already built: switch straight away without crossfading the pages; the
+                        // pill still glides through `.animation(..., value: lit)` on `tabRow`.
+                        TabTiming.switched()
+                        selection = tab
                     }
                 } label: {
                     VStack(spacing: floating ? 3 : 5) {

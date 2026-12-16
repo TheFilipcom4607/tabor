@@ -697,7 +697,7 @@ public struct SavedHunts: Equatable, Sendable, RawRepresentable {
 }
 
 /// Vehicles that would sit on top of each other on the map, shown as one count bubble.
-public struct PinGroup: Identifiable, Sendable {
+public struct PinGroup: Identifiable, Equatable, Sendable {
     /// The rarest vehicle in the group; it colours the bubble.
     public let lead: WantedPin
     public let pins: [WantedPin]

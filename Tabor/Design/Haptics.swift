@@ -58,10 +58,21 @@ final class Haptics {
         }
     }
 
-    /// Starts the engine ahead of a moment that will play something soon.
+    /// Starts the engine ahead of a moment that will play something soon, off the main thread's
+    /// critical path so switching back to CATCH never blocks on a synchronous `hapticd` IPC.
     func warmUp() {
-        guard enabled else { return }
-        startEngine()
+        guard enabled, let engine else { return }
+        if !engineRunning {
+            engine.start { [weak self] error in
+                Task { @MainActor in
+                    guard let self, error == nil else { return }
+                    self.engineRunning = true
+                    self.scheduleSleep()
+                }
+            }
+        } else {
+            scheduleSleep()
+        }
     }
 
     private func startEngine() {
@@ -74,6 +85,10 @@ final class Haptics {
                 engineRunning = false
             }
         }
+        scheduleSleep()
+    }
+
+    private func scheduleSleep() {
         sleepTask?.cancel()
         sleepTask = Task { [weak self, awakeFor] in
             try? await Task.sleep(for: awakeFor)
