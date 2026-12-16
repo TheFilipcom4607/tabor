@@ -345,7 +345,7 @@ struct VehicleView: View {
         // Render only the active share style eagerly so SHARE opens instantly, and compute the
         // alternate style lazily only if the user toggles the picker.
         .task(id: ShareTaskKey(sighting: sightingShareKey, style: shareStyle)) {
-            guard let shown else {
+            guard let shown, !shown.isDeleted, shown.modelContext != nil else {
                 shares = [:]
                 canPickStyle = false
                 renderedShareKey = nil

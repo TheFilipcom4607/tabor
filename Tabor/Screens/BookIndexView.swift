@@ -247,11 +247,17 @@ struct BookIndexView: View {
 private final class BookIndexCache {
     typealias LatestPicture = (number: Int, sticker: String?, photo: String?)
 
+    struct WrapPicture {
+        let modelId: String
+        let sticker: String?
+        let photo: String?
+        let date: Date
+    }
+
     struct Snapshot {
         var stats = CollectionStats(sightings: [])
-        var pictures = VehicleSightings([])
         var caughtWraps: Set<String> = []
-        var latestByWrap: [String: Sighting] = [:]
+        var latestByWrap: [String: WrapPicture] = [:]
         var latestByModel: [String: LatestPicture] = [:]
         var fleetCaught = 0
     }
@@ -276,20 +282,22 @@ private final class BookIndexCache {
             return last
         }
         let next = Self.fingerprint(for: book)
-        if next == fingerprint {
+        if next == fingerprint, !hasDeleted {
             return last
         }
         let stats = book.stats
         let pictures = VehicleSightings(book)
         var caughtWraps: Set<String> = []
-        var latestByWrap: [String: Sighting] = [:]
+        var latestByWrap: [String: WrapPicture] = [:]
         for s in book {
             guard let wrap = s.wrap else { continue }
             caughtWraps.insert(wrap)
             if let existing = latestByWrap[wrap] {
-                if s.date > existing.date { latestByWrap[wrap] = s }
+                if s.date > existing.date {
+                    latestByWrap[wrap] = WrapPicture(modelId: s.modelId, sticker: s.stickerFile, photo: s.photoFile, date: s.date)
+                }
             } else {
-                latestByWrap[wrap] = s
+                latestByWrap[wrap] = WrapPicture(modelId: s.modelId, sticker: s.stickerFile, photo: s.photoFile, date: s.date)
             }
         }
         var latestByModel: [String: LatestPicture] = [:]
@@ -303,7 +311,6 @@ private final class BookIndexCache {
         }
         last = Snapshot(
             stats: stats,
-            pictures: pictures,
             caughtWraps: caughtWraps,
             latestByWrap: latestByWrap,
             latestByModel: latestByModel,
@@ -441,7 +448,7 @@ extension Int {
 /// or a slot to find it in. Each opens its vehicle's page, where the wraps are forms side by side.
 private struct WrapShelf: View {
     let wraps: [Wrap]
-    let caught: [String: Sighting]
+    let caught: [String: BookIndexCache.WrapPicture]
     let catalog: FleetCatalog
 
     var body: some View {
@@ -468,12 +475,12 @@ private struct WrapShelf: View {
     }
 
     @ViewBuilder
-    private func card(_ w: Wrap, caught: Sighting?) -> some View {
+    private func card(_ w: Wrap, caught: BookIndexCache.WrapPicture?) -> some View {
         let modelId = caught?.modelId ?? catalog.match(number: w.number, kind: w.kind).suggested?.id
         let label = VStack(spacing: 8) {
             ZStack {
                 if let caught {
-                    DieCut(number: w.number, sticker: caught.stickerFile, photo: caught.photoFile, height: 66, tagSize: 11,
+                    DieCut(number: w.number, sticker: caught.sticker, photo: caught.photo, height: 66, tagSize: 11,
                            maxPixel: ThumbStore.indexRow, foil: true)
                 } else {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)

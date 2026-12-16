@@ -51,6 +51,7 @@ private final class StatsCache {
             cachedPeriod = nil
             periodStats = nil
         }
+        let resolvedStats: PeriodStats
         if cachedPeriod != period || periodStats == nil {
             cachedPeriod = period
             let stats = PeriodStats(records, period: period, catalog: catalog)
@@ -59,11 +60,16 @@ private final class StatsCache {
                 let m = catalog.model(id: r.modelId)
                 return Set(records.filter { $0.modelId == r.modelId && (m?.counts($0.number) ?? true) }.map(\.number)).count
             } ?? 0
+            resolvedStats = stats
+        } else if let cached = periodStats {
+            resolvedStats = cached
+        } else {
+            resolvedStats = PeriodStats(records, period: period, catalog: catalog)
         }
         return Snapshot(fingerprint: next, records: records, periods: periods, firstDate: firstDate,
                         allDaysOut: allDaysOut, perDay: perDay, monthRange: monthRange,
                         currentStreak: currentStreak, pictures: pictures,
-                        periodStats: periodStats!, rarestOwned: rarestOwned)
+                        periodStats: resolvedStats, rarestOwned: rarestOwned)
     }
 
     private static func fingerprint(for sightings: [Sighting]) -> Int {

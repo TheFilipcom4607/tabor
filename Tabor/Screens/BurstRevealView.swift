@@ -208,8 +208,10 @@ private struct BurstSummary: View {
         .task {
             var found: [(UIImage, Bool, Bool)] = []
             for d in stuck.suffix(7) {
+                guard !Task.isCancelled else { return }
                 let wrapped = d.wrap != nil
                 if let png = await d.sticker?.value?.png {
+                    guard !Task.isCancelled else { return }
                     let img = await Task.detached(priority: .userInitiated) {
                         UIImage(data: png)?.preparingForDisplay() ?? UIImage(data: png)
                     }.value
@@ -220,6 +222,7 @@ private struct BurstSummary: View {
                 }
                 if let preview = d.preview { found.append((preview, false, wrapped)) }
             }
+            guard !Task.isCancelled else { return }
             cards = found
             Haptics.shared.completed()
             withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { shown = true }
