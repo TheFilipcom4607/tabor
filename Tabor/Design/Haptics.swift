@@ -303,6 +303,7 @@ final class Haptics {
     /// row of clicks that speed up, harden and brighten feels like winding something up.
     func beginHold() {
         holdStep = -1
+        beginPressHum()
         updateHold(progress: 0)
     }
 
@@ -318,6 +319,34 @@ final class Haptics {
 
     func endHold() {
         holdStep = -1
+        endPressHum()
+    }
+
+    // MARK: - Press hum (a faint buzz for as long as a stick button is held down)
+
+    private var pressPlayer: CHHapticAdvancedPatternPlayer?
+
+    /// A faint, soft, steady buzz under the finger while a stick button is down, so pressing
+    /// it feels alive. Kept near the floor (~0.3) and dull so the ratchet clicks and the
+    /// stick itself still read on top of it. Loops until `endPressHum()`.
+    func beginPressHum() {
+        guard enabled, let engine else { return }
+        startEngine()
+        endPressHum()
+        do {
+            let pattern = try CHHapticPattern(events: [hum(0, 2, intensity: 0.32, sharpness: 0.1)], parameters: [])
+            let player = try engine.makeAdvancedPlayer(with: pattern)
+            player.loopEnabled = true
+            try player.start(atTime: CHHapticTimeImmediate)
+            pressPlayer = player
+        } catch {
+            pressPlayer = nil
+        }
+    }
+
+    func endPressHum() {
+        try? pressPlayer?.stop(atTime: CHHapticTimeImmediate)
+        pressPlayer = nil
     }
 
     // MARK: - Building blocks

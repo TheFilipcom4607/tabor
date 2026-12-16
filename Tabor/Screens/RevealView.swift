@@ -261,7 +261,7 @@ struct RevealView: View {
         }
         let actions = VStack(spacing: 10) {
             if ready, let step {
-                bigButton(step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one") {
+                bigButton(step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one", hums: true) {
                     Task { await stick() }
                 }
                 .opacity(landed ? 1 : 0.4)
@@ -1086,7 +1086,7 @@ struct RevealView: View {
 
     // MARK: - Hold to stick
 
-    private func bigButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    private func bigButton(_ title: LocalizedStringKey, hums: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(TaborFont.grotesk(16, 700))
@@ -1096,7 +1096,7 @@ struct RevealView: View {
                 .frame(height: 56)
                 .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(StickerPressStyle())
+        .buttonStyle(StickerPressStyle(hums: hums))
     }
 
     private func nudgeCard() {
@@ -1600,6 +1600,7 @@ private struct HoldToStickButton: View {
         .onDisappear {
             holdTask?.cancel()
             holdTask = nil
+            Haptics.shared.endPressHum()
         }
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Stick it in the book")
