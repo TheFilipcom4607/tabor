@@ -161,7 +161,7 @@ struct CatchView: View {
                 .init(color: Palette.bg.opacity(0.05), location: 0.24),
                 .init(color: .clear, location: 0.5),
                 .init(color: Palette.bg.opacity(0.35), location: 0.72),
-                .init(color: Palette.bg.opacity(0.88), location: 1),
+                .init(color: Palette.bg, location: 0.99),
             ], startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea(edges: [.top, .horizontal])
             .allowsHitTesting(false)
