@@ -54,6 +54,52 @@ private final class HuntFeed {
     }
 }
 
+/// Whether HUNT is on screen, in a box SwiftUI doesn't watch: see `HuntView.screen`.
+private final class ScreenFlag {
+    var on = false
+    /// The book as HUNT last counted it (`BookTap.key`).
+    var bookKey: Int?
+}
+
+/// HUNT's link to the tab switch: reads `tabActive` so `HuntView`'s body doesn't. Tells HUNT
+/// at once when it comes and goes, then a frame later (once the tab is drawn) lets it catch up
+/// and puts in the taps that keep it current while it's up.
+private struct HuntOnScreen<Taps: View>: View {
+    let selectedId: String?
+    let shown: (Bool) -> Void
+    let caughtUp: () -> Void
+    let creep: () async -> Void
+    @ViewBuilder let taps: () -> Taps
+    @Environment(\.tabActive) private var active
+    @State private var tapping = false
+
+    var body: some View {
+        ZStack { if tapping { taps() } }
+            .onChange(of: active, initial: true) { _, on in shown(on) }
+            .task(id: active) {
+                guard active else { return tapping = false }
+                try? await Task.sleep(for: .milliseconds(30))
+                guard !Task.isCancelled else { return }
+                caughtUp()
+                tapping = true
+            }
+            .task(id: active ? selectedId : nil) { await creep() }
+    }
+}
+
+/// The header's live dot, breathing only while HUNT is on screen (it went on breathing behind
+/// the other tabs), and asking that itself so HUNT's body needn't.
+private struct OnScreenLiveDot: View {
+    let color: UIColor
+    let glows: Bool
+    let breathing: Bool
+    @Environment(\.tabActive) private var active
+
+    var body: some View {
+        LiveDot(color: color, glows: glows, breathing: breathing && active)
+    }
+}
+
 /// Watches the service for HUNT. Only in the view tree while HUNT is on screen, so behind
 /// another tab nothing of HUNT's hangs on the feed.
 private struct FeedTap: View {
@@ -122,12 +168,18 @@ private struct FixTap: View {
 /// HUNT is on screen. With the query in HUNT itself, every save of a catch ran its whole body
 /// behind whatever tab was up, and every refresh and pan counted the book again.
 private struct BookTap: View {
+    /// The book's `key` as HUNT last counted it: coming back on screen with the book as it
+    /// was, there's nothing to count, nor any pin to redo.
+    let seen: Int?
     /// The book counted, when it's first read and whenever what's in it changes.
-    let changed: (CollectionStats) -> Void
+    let changed: (CollectionStats, Int) -> Void
     @Query private var sightings: [Sighting]
 
     var body: some View {
-        Color.clear.onChange(of: key, initial: true) { changed(sightings.stats) }
+        Color.clear.onChange(of: key, initial: true) { _, key in
+            guard key != seen else { return }
+            changed(sightings.stats, key)
+        }
     }
 
     /// All HUNT asks of the book: which vehicles are in it, how often, and in which wraps.
@@ -160,9 +212,11 @@ struct HuntView: View, Equatable {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
-    /// HUNT is the tab on screen. From the environment rather than the router's tab: reading
-    /// that here redrew the whole map on every switch between any two tabs.
-    @Environment(\.tabActive) private var onScreen
+    /// HUNT is the tab on screen, as `HuntOnScreen` last said. Kept in a plain box, not read
+    /// from the environment here: as an environment value it ran this whole body, the map and
+    /// every pin, on each switch to and from HUNT (~150-200 ms, the stall people saw).
+    @State private var screen = ScreenFlag()
+    private var onScreen: Bool { screen.on }
     @AppStorage("huntFilter") private var filter: HuntFilter = .uncaught
     /// Rarities and models picked in the filter sheet; empty shows everything.
     @AppStorage("huntTargets") private var targets = HuntTargets()
@@ -279,7 +333,9 @@ struct HuntView: View, Equatable {
         }
         .background(Palette.bg.ignoresSafeArea())
         .background {
-            if onScreen {
+            // Switching to and from HUNT goes through here, not this body: the map shows as it
+            // was at once, and the feed, your fix and the book are taken a frame later.
+            HuntOnScreen(selectedId: selectedId, shown: shown(on:), caughtUp: caughtUp, creep: creep) {
                 FeedTap(into: live) {
                     // Gliding every pin redraws the whole map, which stutters a stop list being
                     // scrolled (#74): it waits for the list to settle.
@@ -290,7 +346,8 @@ struct HuntView: View, Equatable {
                     service.locationMoved()
                     recompute(animated: false)
                 }
-                BookTap { book in
+                BookTap(seen: screen.bookKey) { book, key in
+                    screen.bookKey = key
                     caught = book
                     bookRead = true
                     recompute(animated: false)
@@ -300,20 +357,6 @@ struct HuntView: View, Equatable {
         .foregroundStyle(Palette.ink)
         .sheet(isPresented: $showFilters) {
             HuntFilterSheet(targets: $targets, running: cityWide(), withCaught: withCaught, hasFix: hasFix)
-        }
-        // The tab stays alive behind the others once opened, so it comes back at once: the
-        // fast polling and the refreshes only run while it's the one on screen.
-        .onChange(of: onScreen, initial: true) { _, on in
-            guard on else { return service.stop("hunt") }
-            service.start("hunt")
-            live.take(service)
-            fix.take(location)
-            routes.prepare()
-            centerOnceOnYou()
-            // Models a fleet update dropped can't match anything; don't leave them as ghost chips.
-            let known = targets.models.filter { catalog.model(id: $0) != nil }
-            if known != targets.models { targets.models = known }
-            recompute(animated: false)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, onScreen { service.start("hunt") }
@@ -329,7 +372,6 @@ struct HuntView: View, Equatable {
             position = .camera(camera)
         }
         .onChange(of: routes.book?.feed) { recompute(animated: false) }
-        .task(id: onScreen ? selectedId : nil) { await creep() }
         .onChange(of: picked) {
             selectedId = nil
             openGroup = nil
@@ -849,7 +891,7 @@ struct HuntView: View, Equatable {
                 let isLive = live.status == .live
                 // Breathes while the feed is live, like the camera's hint dot. Only on
                 // screen: it went on breathing behind the other tabs.
-                LiveDot(color: UIColor(statusColor), glows: isLive, breathing: isLive && onScreen)
+                OnScreenLiveDot(color: UIColor(statusColor), glows: isLive, breathing: isLive)
                     .frame(width: 6, height: 6)
                 Mono(statusText, size: 10.5, weight: 600, spacing: 0.1, color: .white.opacity(0.85))
                     .lineLimit(1)
@@ -1757,6 +1799,32 @@ struct HuntView: View, Equatable {
     private func inBook(_ pin: WantedPin) -> [Sighting] {
         let number = pin.vehicle.number, modelId = pin.model.id
         return (try? context.fetch(FetchDescriptor<Sighting>(predicate: #Predicate { $0.number == number && $0.modelId == modelId }))) ?? []
+    }
+
+    /// HUNT came on screen or went: only what can't wait. The tab stays alive behind the
+    /// others once opened, so it comes back at once; the fast polling and the refreshes only
+    /// run while it's the one on screen.
+    private func shown(on: Bool) {
+        screen.on = on
+        if on {
+            service.start("hunt")
+        } else {
+            service.stop("hunt")
+            location.stopHeading("hunt")
+        }
+    }
+
+    /// A frame after HUNT came on screen: catch up on what changed while it was hidden.
+    private func caughtUp() {
+        live.take(service)
+        fix.take(location)
+        routes.prepare()
+        centerOnceOnYou()
+        // Models a fleet update dropped can't match anything; don't leave them as ghost chips.
+        let known = targets.models.filter { catalog.model(id: $0) != nil }
+        if known != targets.models { targets.models = known }
+        if wantsCompass { location.startHeading("hunt") }
+        recompute(animated: false)
     }
 
     private func recompute(animated: Bool) {
