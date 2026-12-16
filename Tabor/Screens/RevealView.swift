@@ -1611,7 +1611,6 @@ private struct HoldToStickButton: View {
         .onDisappear {
             holdTask?.cancel()
             holdTask = nil
-            Haptics.shared.endPressHum()
         }
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Stick it in the book")
