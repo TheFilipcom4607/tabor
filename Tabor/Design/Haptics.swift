@@ -211,6 +211,12 @@ final class Haptics {
         play(events, curves: curves, fallback: .success)
     }
 
+    /// A rapid fire card's reveal: only the sticker landing (a firm hit and a small bounce),
+    /// on the frame it lands after `build`, with no build-up or sparkle before or after.
+    func revealLanding(after build: TimeInterval) {
+        play([tap(build + 0.1, 0.9, 0.4), tap(build + 0.175, 0.45, 0.3)], fallback: .medium)
+    }
+
     /// A wrap confirmed by hand on the reveal: a short shimmer.
     func wrapAdded() {
         play((0..<6).map { tap(Double($0) * 0.045, 0.75 - Float($0) * 0.08, 1) }, fallback: .success)

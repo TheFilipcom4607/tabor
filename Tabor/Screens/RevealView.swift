@@ -71,7 +71,8 @@ struct RevealView: View {
     @State private var switchingShot = false
 
     private let catalog = Fleet.catalog
-    private let holdDuration = 0.55
+    // Rapid fire is about pace: a shorter hold than a single catch's.
+    private var holdDuration: Double { step != nil ? 0.35 : 0.55 }
 
     private static let shotDate: DateFormatter = {
         let f = DateFormatter()
@@ -261,11 +262,13 @@ struct RevealView: View {
         }
         let actions = VStack(spacing: 10) {
             if ready, let step {
-                bigButton(step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one") {
+                // Rapid fire: the same hold-to-stick slider as a single catch, with the burst's words.
+                HoldToStickButton(title: step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one",
+                                  landed: landed, stuck: stuck, sticking: sticking,
+                                  holdDuration: holdDuration, holding: $holding,
+                                  onShortCancel: nudgeCard) {
                     Task { await stick() }
                 }
-                .opacity(landed ? 1 : 0.4)
-                .allowsHitTesting(landed)
             } else if ready {
                 HoldToStickButton(landed: landed, stuck: stuck, sticking: sticking,
                                   holdDuration: holdDuration, holding: $holding,
@@ -1155,7 +1158,15 @@ struct RevealView: View {
         // In its wrap: the longest build and its own haptic, over any tier's.
         let wrapped = draft.wrap != nil
         let build = wrapped ? Haptics.wrapBuild : Self.buildTime(model.tier)
-        if wrapped { Haptics.shared.wrapReveal() } else { Haptics.shared.reveal(tier: model.tier, isNewModel: isNewModel) }
+        // A rapid fire card follows straight on from the last one's stick: just the landing,
+        // not the whole build-up and sparkle, so the two don't run into one long buzz.
+        if step != nil {
+            Haptics.shared.revealLanding(after: build)
+        } else if wrapped {
+            Haptics.shared.wrapReveal()
+        } else {
+            Haptics.shared.reveal(tier: model.tier, isNewModel: isNewModel)
+        }
         withAnimation(.easeIn(duration: build)) { charge = 1 }
         try? await Task.sleep(for: .seconds(build))
         guard run == revealRun else { return }
@@ -1554,6 +1565,7 @@ private struct PrewarmedThumbs: Sendable {
 
 /// Isolated from `RevealView.body` so 60 Hz hold progress updates don't re-run the whole reveal.
 private struct HoldToStickButton: View {
+    var title: LocalizedStringKey = "Hold to stick it in the book"
     let landed: Bool
     let stuck: Bool
     let sticking: Bool
@@ -1570,11 +1582,11 @@ private struct HoldToStickButton: View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.yellow)
             GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                Rectangle()
                     .fill(.white.opacity(0.45))
                     .frame(width: geo.size.width * holdProgress)
             }
-            Text(holding ? "Keep holding…" : "Hold to stick it in the book")
+            Text(holding ? "Keep holding…" : title)
                 .font(TaborFont.grotesk(16, 700))
                 .em(-0.01, size: 16)
                 .foregroundStyle(Palette.bg)
@@ -1632,7 +1644,9 @@ private struct HoldToStickButton: View {
         holding = false
         Haptics.shared.endHold()
         if holdProgress < 0.35 { onShortCancel() }
-        withAnimation(.spring(response: 0.35)) { holdProgress = 0 }
+        // No spring: its overshoot past 0 gave the fill a negative width, drawn as a pill
+        // outside the button's rounded clip.
+        withAnimation(.easeOut(duration: 0.25)) { holdProgress = 0 }
     }
 }
 
