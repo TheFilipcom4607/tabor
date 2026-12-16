@@ -186,6 +186,24 @@ enum PhotoStore {
         return crop(data) { size in Viewfinder.region(of: frame, in: viewSize, imageSize: size, angle: angle) }
     }
 
+    /// Where `crop(_:viewSize:frame:angle:)` cuts, in 0–1 of the upright photo: kept with the
+    /// whole shot so CROP can show the frame where it was and move it (`FullShot`).
+    static func region(of data: Data, viewSize: CGSize, frame: CGRect, angle: Double = 90) -> CGRect? {
+        guard viewSize.width > 0, viewSize.height > 0, let size = uprightSize(data) else { return nil }
+        return Viewfinder.region(of: frame, in: viewSize, imageSize: size, angle: angle)
+    }
+
+    /// The photo's size as shown upright: its pixels, turned by its EXIF orientation.
+    static func uprightSize(_ data: Data) -> CGSize? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int
+        else { return nil }
+        // 5–8 are the orientations turned a quarter round.
+        let turned = ((props[kCGImagePropertyOrientation] as? Int) ?? 1) >= 5
+        return turned ? CGSize(width: h, height: w) : CGSize(width: w, height: h)
+    }
+
     /// Crops to `region`, in 0–1 of the upright image (top-left origin). Same encoding as above.
     static func crop(_ data: Data, region: CGRect) -> Data? {
         crop(data) { _ in region }

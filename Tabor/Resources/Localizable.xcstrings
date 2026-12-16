@@ -11898,6 +11898,46 @@
         }
       }
     },
+    "Move the frame": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń ramkę"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przybliż"
+          }
+        }
+      }
+    },
+    "This is the whole shot. Drag the frame onto the vehicle, or pinch to resize it. The number is read again from what's inside.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To całe zdjęcie. Przeciągnij ramkę na pojazd albo zmień jej rozmiar dwoma palcami. Numer zostanie odczytany ponownie z tego, co jest w środku."
+          }
+        }
+      }
+    },
+    "Drag the frame, or pinch to resize it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeciągnij ramkę albo zmień jej rozmiar dwoma palcami."
+          }
+        }
+      }
+    },
     "Not a %@ number": {
       "localizations": {
         "pl": {

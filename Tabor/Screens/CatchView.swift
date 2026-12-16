@@ -53,6 +53,9 @@ struct CatchDraft: Identifiable {
     var wrapFinding: WrapFinding?
     /// The wrap it's caught in: shown by the photo, or confirmed on the reveal's chip.
     var wrap: Wrap?
+    /// A camera shot as the sensor took it, before the cut to the brackets: CROP moves the
+    /// frame over it when the vehicle ended up outside them.
+    var full: FullShot?
 }
 
 /// What the reveal's check found about a wrap the caught vehicle may wear (`WrapCheck`).
@@ -1149,26 +1152,30 @@ struct CatchView: View {
         // photo: on a phone, whichever way it's held (`Viewfinder.region` maps what the screen
         // showed onto the photo for each angle). A foldable held any way but upright keeps the
         // whole frame, as before: its brackets don't turn.
+        var wholeShot: FullShot?
         let cropsTurned = !wide && !tall && (angle == 0 || angle == 180 || angle == 270)
         if angle == 90 || cropsTurned, bracketsAtShutter.width > 0, finderAtShutter.width > 0 {
             let size = finderAtShutter.size
             let brackets = bracketsAtShutter.offsetBy(dx: -finderAtShutter.minX, dy: -finderAtShutter.minY)
             let frame = brackets.insetBy(dx: -brackets.width * 0.04, dy: -brackets.height * 0.04)
             let full = data
-            if let cropped = await Task.detached(priority: .userInitiated, operation: {
-                PhotoStore.crop(full, viewSize: size, frame: frame, angle: angle)
+            if let (cropped, kept) = await Task.detached(priority: .userInitiated, operation: { () -> (Data, FullShot?)? in
+                guard let region = PhotoStore.region(of: full, viewSize: size, frame: frame, angle: angle),
+                      let cropped = PhotoStore.crop(full, region: region) else { return nil }
+                return (cropped, FullShot.keep(full, region: region))
             }).value {
                 data = cropped
+                wholeShot = kept
                 record?.attach(original: full)
                 record?.update { $0.crop = "brackets \(frame.integral) in \(size.width)×\(size.height) viewfinder" }
             }
         }
-        guard rapid else { return await begin(with: data, fromCamera: true, record: record) }
+        guard rapid else { return await begin(with: data, fromCamera: true, record: record, full: wholeShot) }
         // Rapid fire: into the stack, read in the background, and the camera carries on.
         let nearby = live.fresh() != nil ? live.nearby : []
         router.burst.add(data, fromCamera: true, date: Date(), mode: mode, nearby: nearby,
                          geotag: geotag ? Task { await LocationService.shared.geotag() } : nil,
-                         record: record, manual: manual.map)
+                         full: wholeShot, record: record, manual: manual.map)
     }
 
     /// A photo picked from the library in rapid fire: its own date and place, no feed.
@@ -1213,6 +1220,7 @@ struct CatchView: View {
         d.preview = preview
         d.date = shot.date
         d.geotag = p.geotag
+        d.full = p.full
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
         d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
         camera.stop()
@@ -1221,19 +1229,23 @@ struct CatchView: View {
 
     private func addLocked(_ photo: Data, _ shot: LockedShot) async {
         let p = await prepareLocked(photo, shot)
-        router.burst.add(p.data, fromCamera: true, date: shot.date, mode: .auto, nearby: p.nearby, geotag: p.geotag,
+        router.burst.add(p.data, fromCamera: true, date: shot.date, mode: .auto, nearby: p.nearby, geotag: p.geotag, full: p.full,
                          record: p.record, manual: manual.map)
     }
 
     /// A locked shot's crop, debug record, the vehicles around and where it was taken.
     private func prepareLocked(_ photo: Data, _ shot: LockedShot) async
-        -> (data: Data, record: DebugRecord?, nearby: [NearbyVehicle], geotag: Task<Geotag?, Never>?) {
+        -> (data: Data, record: DebugRecord?, nearby: [NearbyVehicle], geotag: Task<Geotag?, Never>?, full: FullShot?) {
         var data = photo
         let record = DebugRecord.begin(source: "locked", mode: .auto)
-        if let crop = shot.crop, let size = shot.viewSize, let cropped = await Task.detached(priority: .userInitiated, operation: {
-            PhotoStore.crop(photo, viewSize: size, frame: crop)
+        var full: FullShot?
+        if let crop = shot.crop, let size = shot.viewSize, let (cropped, kept) = await Task.detached(priority: .userInitiated, operation: { () -> (Data, FullShot?)? in
+            guard let region = PhotoStore.region(of: photo, viewSize: size, frame: crop),
+                  let cropped = PhotoStore.crop(photo, region: region) else { return nil }
+            return (cropped, FullShot.keep(photo, region: region))
         }).value {
             data = cropped
+            full = kept
             record?.attach(original: photo)
             record?.update { $0.crop = "brackets \(crop.integral) in \(size.width)×\(size.height) viewfinder" }
         }
@@ -1248,7 +1260,7 @@ struct CatchView: View {
         } else if age < 600 {
             Task { await LocationService.shared.geotag() }
         } else { nil }
-        return (data, record, nearby, tag)
+        return (data, record, nearby, tag, full)
     }
 
     /// Rapid fire's shots, once they're all read, dealt out as cards.
@@ -1274,7 +1286,7 @@ struct CatchView: View {
     }
 
     private func begin(with data: Data, fromCamera: Bool, record: DebugRecord? = nil,
-                       presentAfter: ContinuousClock.Instant? = nil) async {
+                       presentAfter: ContinuousClock.Instant? = nil, full: FullShot? = nil) async {
         let preview = await CatchReader.preview(data)
         withAnimation(.easeOut(duration: 0.2)) { frozen = preview }
         let record = record ?? DebugRecord.begin(source: fromCamera ? "camera" : "import", mode: mode)
@@ -1282,6 +1294,7 @@ struct CatchView: View {
         let nearby = fromCamera && self.live.fresh() != nil ? self.live.nearby : []
         var d = await CatchReader.read(data, fromCamera: fromCamera, record: record, nearby: nearby, mode: mode, manual: manual.map)
         d.preview = preview
+        d.full = full
         if fromCamera {
             if geotag { d.geotag = Task { await LocationService.shared.geotag() } }
         } else {
