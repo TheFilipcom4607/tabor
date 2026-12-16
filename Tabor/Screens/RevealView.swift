@@ -1202,7 +1202,8 @@ struct RevealView: View {
         stuck = true
         holding = false
         Haptics.shared.endHold()
-        Haptics.shared.stick()
+        // A rapid fire card is stuck in with one tap and no hold before it: a longer feel.
+        if step != nil { Haptics.shared.stickRapid() } else { Haptics.shared.stick() }
 
         let ownedBefore = Set(draft.book.stats.owned(modelId: model.id).map(\.number))
         let partner = secondCar(model: model, number: number)
