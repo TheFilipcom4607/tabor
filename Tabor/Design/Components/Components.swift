@@ -270,10 +270,10 @@ private struct ControlGlass<S: Shape>: ViewModifier {
 
 struct BookBackButton: View {
     let title: String
-    @Environment(\.dismiss) private var dismiss
+    @Environment(Router.self) private var router
 
     var body: some View {
-        Button { dismiss() } label: {
+        Button { _ = router.bookPath.popLast() } label: {
             HStack(spacing: 5) {
                 Image(systemName: "chevron.backward").fontWeight(.semibold)
                 Text(title).lineLimit(1)
