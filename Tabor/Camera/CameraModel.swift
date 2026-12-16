@@ -91,6 +91,15 @@ final class CameraModel: NSObject, @unchecked Sendable {
     /// The viewfinder is drawing frames (`CameraPreview`'s `onPreviewing`), for CATCH's
     /// watchdog. Main thread only.
     @ObservationIgnored var previewing = false
+    /// Hooks into the mounted `CameraPreview` so leaving CATCH can snapshot the live viewfinder
+    /// right before `session.stopRunning()` clears it, preventing a black flash on return.
+    @ObservationIgnored var onFreezePreview: (() -> Void)?
+
+    @MainActor
+    func freezePreview() {
+        guard previewing else { return }
+        onFreezePreview?()
+    }
 
     /// Debug builds' camera diary (`CameraLog`); nothing in release or on the Lock Screen.
     private func trace(_ what: @autoclosure () -> String) {
@@ -123,6 +132,8 @@ final class CameraModel: NSObject, @unchecked Sendable {
         default: status = .denied; return 0
         }
         let turn = lock.withLock { _wantsRunning = true; _turn += 1; return _turn }
+        let angle = captureAngle
+        if held != angle { held = angle }
         // A stop that came in meanwhile (the phone locking as the camera starts) wins: starting
         // anyway, or writing this start's "running" over the stop, left a black viewfinder
         // with the shutter lit.
@@ -451,6 +462,7 @@ final class CameraModel: NSObject, @unchecked Sendable {
             // The latest angle once on the main thread, not this one: these tasks needn't run in
             // order, and a quick turn there and back could leave the screen on the older one.
             Task { @MainActor in
+                guard self.wantsRunning else { return }
                 let now = self.captureAngle
                 if self.held != now { self.held = now }
             }
@@ -644,6 +656,11 @@ struct CapturedPhoto: Sendable {
 struct CameraPreview: UIViewRepresentable {
     /// `CameraModel.previewLayer`: one layer, hooked to the session once, moved into each new view.
     let layer: AVCaptureVideoPreviewLayer
+    /// CATCH is the active tab. Leaving snapshots the live frame under a soft blur so returning
+    /// doesn't flash black while the sensor wakes up (~200–300 ms).
+    var active = true
+    /// When set, hooks `freeze()` onto the model so `leaveCatch` snapshots before `stop()`.
+    var model: CameraModel? = nil
     /// The tap in the view's own points, and the same spot as a device point for focusing.
     var onTap: ((_ point: CGPoint, _ devicePoint: CGPoint) -> Void)? = nil
     /// Frames are reaching the screen, or stopped (and false once the view goes): the session
@@ -651,18 +668,59 @@ struct CameraPreview: UIViewRepresentable {
     var onPreviewing: ((Bool) -> Void)? = nil
 
     final class PreviewView: UIView {
+        /// Matches `Palette.bg` (`#0B0C0E`); defined directly so `TaborCapture` doesn't need `Theme.swift`.
+        static let bgColor = UIColor(red: 0x0B / 255.0, green: 0x0C / 255.0, blue: 0x0E / 255.0, alpha: 1)
         var previewLayer: AVCaptureVideoPreviewLayer!
         var onTap: ((CGPoint, CGPoint) -> Void)?
         var onPreviewing: ((Bool) -> Void)?
         var previewingWatch: NSKeyValueObservation?
+        var active = true
+        /// Softly blurred snapshot of the last live frame while the camera is stopped off CATCH.
+        private var cover: UIView?
 
         override func layoutSubviews() {
             super.layoutSubviews()
+            cover?.frame = bounds
             guard previewLayer.superlayer === layer else { return }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             previewLayer.frame = bounds
             CATransaction.commit()
+        }
+
+        /// Captures the live preview frame behind a soft dark blur before `session.stopRunning()`
+        /// clears the preview layer to black.
+        func freeze() {
+            guard bounds.width > 0, bounds.height > 0, cover == nil else { return }
+            let container = UIView(frame: bounds)
+            container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            container.isUserInteractionEnabled = false
+            container.backgroundColor = Self.bgColor
+            if let snap = snapshotView(afterScreenUpdates: false) {
+                snap.frame = container.bounds
+                snap.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                container.addSubview(snap)
+            }
+            let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
+            blur.frame = container.bounds
+            blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            container.addSubview(blur)
+            addSubview(container)
+            cover = container
+        }
+
+        func unfreeze(animated: Bool) {
+            guard let existing = cover else { return }
+            cover = nil
+            guard animated else {
+                existing.removeFromSuperview()
+                return
+            }
+            UIView.animate(withDuration: 0.18, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+                existing.alpha = 0
+            } completion: { _ in
+                existing.removeFromSuperview()
+            }
         }
 
         @objc func tapped(_ g: UITapGestureRecognizer) {
@@ -675,25 +733,37 @@ struct CameraPreview: UIViewRepresentable {
         let v = PreviewView()
         v.previewLayer = layer
         v.layer.addSublayer(layer)
-        v.backgroundColor = .black
+        v.backgroundColor = PreviewView.bgColor
+        v.active = active
         v.addGestureRecognizer(UITapGestureRecognizer(target: v, action: #selector(PreviewView.tapped)))
+        v.onTap = onTap
         v.onPreviewing = onPreviewing
-        if onPreviewing != nil {
-            v.previewingWatch = layer.observe(\.isPreviewing, options: [.initial, .new]) { [weak v] layer, _ in
-                let on = layer.isPreviewing
-                DispatchQueue.main.async { v?.onPreviewing?(on) }
+        model?.onFreezePreview = { [weak v] in v?.freeze() }
+        v.previewingWatch = layer.observe(\.isPreviewing, options: [.initial, .new]) { [weak v] layer, _ in
+            let on = layer.isPreviewing
+            DispatchQueue.main.async {
+                guard let v else { return }
+                if on, v.active { v.unfreeze(animated: true) }
+                v.onPreviewing?(on)
             }
         }
         return v
     }
 
     func updateUIView(_ v: PreviewView, context: Context) {
+        let wasActive = v.active
+        v.active = active
         v.onTap = onTap
         v.onPreviewing = onPreviewing
+        model?.onFreezePreview = { [weak v] in v?.freeze() }
+        if !wasActive, active, layer.isPreviewing {
+            v.unfreeze(animated: false)
+        }
     }
 
     static func dismantleUIView(_ v: PreviewView, coordinator: ()) {
         v.previewingWatch = nil
+        v.unfreeze(animated: false)
         // A newer view may have the layer already; its picture hasn't gone.
         if v.previewLayer.superlayer === v.layer { v.onPreviewing?(false) }
     }

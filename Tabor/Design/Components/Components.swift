@@ -235,11 +235,12 @@ private struct ControlGlass<S: Shape>: ViewModifier {
     let interactive: Bool
     @Environment(\.overCamera) private var overCamera
     @Environment(\.lowPower) private var lowPower
+    @Environment(\.glassPaused) private var glassPaused
     @Environment(\.self) private var env
 
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
-            if overCamera && lowPower {
+            if (overCamera && lowPower) || glassPaused {
                 let translucent = tint.map { $0.resolve(in: env).opacity < 1 } ?? true
                 content
                     .background(tint ?? Color(hex: 0x0A0C0E, opacity: 0.6), in: shape)

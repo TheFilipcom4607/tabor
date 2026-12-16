@@ -234,7 +234,7 @@ struct StatsSheet: View {
         // Render the card up front so SHARE opens instantly.
         .task(id: ShareKey(period: period, fingerprint: snap.fingerprint)) {
             share = StatsShare.make(stats: s, period: period, sightings: sightings, catalog: catalog,
-                                    pictures: snap.pictures, rarestOwned: snap.rarestOwned)
+                                    pictures: snap.pictures)
         }
     }
 
@@ -1063,16 +1063,11 @@ struct StatsShare {
 
     @MainActor
     static func make(stats: PeriodStats, period: StatsPeriod, sightings: [Sighting], catalog: FleetCatalog,
-                     pictures: VehicleSightings? = nil, rarestOwned: Int? = nil) -> StatsShare? {
+                     pictures: VehicleSightings) -> StatsShare? {
         guard stats.catches > 0 else { return nil }
-        let lookup = pictures ?? VehicleSightings(sightings)
-        let owned = rarestOwned ?? (stats.records.rarest.map { r in
-            let m = catalog.model(id: r.modelId)
-            return Set(sightings.filter { $0.modelId == r.modelId && (m?.counts($0.number) ?? true) }.map(\.number)).count
-        } ?? 0)
         let card = StatsShareCard(stats: stats, period: period,
-                                  stickers: stickers(period: period, sightings: sightings, pictures: lookup, catalog: catalog),
-                                  rarestOwned: owned, catalog: catalog)
+                                  stickers: stickers(period: period, sightings: sightings, pictures: pictures, catalog: catalog),
+                                  pictures: pictures, catalog: catalog)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3 // 360×640 pt → 1080×1920 px, a story.
         guard let image = renderer.uiImage else { return nil }
@@ -1109,8 +1104,7 @@ private struct StatsShareCard: View {
     let stats: PeriodStats
     let period: StatsPeriod
     let stickers: [(Int, Tier, UIImage)]
-    /// How many of the rarest catch's model are in the book.
-    let rarestOwned: Int
+    let pictures: VehicleSightings
     let catalog: FleetCatalog
 
     static func heading(_ p: StatsPeriod) -> String {
@@ -1220,7 +1214,12 @@ private struct StatsShareCard: View {
             (s.topLines.first?.name ?? "–", String(localized: "TOP LINE"), Palette.ink),
         ]
         if let rarest {
-            items.append(("\(rarestOwned)/\(rarest.progressFleet)", rarest.tier.name, rarest.tier.bar))
+            let models = catalog.models.filter { $0.tier == rarest.tier && !$0.retiredOut }
+            let caught = models.reduce(0) { total, model in
+                total + model.numbersInService.count { pictures.count(number: $0, modelId: model.id) > 0 }
+            }
+            let fleet = models.reduce(0) { $0 + $1.inService }
+            items.append(("\(caught)/\(fleet)", rarest.tier.name, rarest.tier.bar))
         } else {
             items.append((s.daysOut.formatted(), String(localized: "DAYS OUT"), Palette.ink))
         }

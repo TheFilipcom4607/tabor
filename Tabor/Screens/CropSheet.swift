@@ -33,6 +33,7 @@ struct CropSheet: View {
     @State private var mode = Mode.zoom
     /// The whole shot, and the frame on it (0–1) as moved so far.
     @State private var wholeImage: UIImage?
+    @State private var unavailable = false
     @State private var region: CGRect = .zero
     @State private var baseRegion: CGRect = .zero
 
@@ -73,7 +74,7 @@ struct CropSheet: View {
             .padding(.horizontal, 26)
             .padding(.top, 8)
 
-            if full != nil {
+            if full != nil && !unavailable {
                 modeSwitch
                     .padding(.horizontal, 26)
                     .padding(.top, 14)
@@ -84,31 +85,31 @@ struct CropSheet: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 18)
             } else {
-            GeometryReader { geo in
-                let shown = image ?? preview
-                let aspect = shown.map { $0.size.width / max($0.size.height, 1) } ?? 0.75
-                let fit = Self.fit(aspect: aspect, in: geo.size)
-                ZStack {
-                    if let shown {
-                        Image(uiImage: shown)
-                            .resizable()
-                            .frame(width: fit.width, height: fit.height)
-                            .scaleEffect(scale)
-                            .offset(offset)
+                GeometryReader { geo in
+                    let shown = image ?? preview
+                    let aspect = shown.map { $0.size.width / max($0.size.height, 1) } ?? 0.75
+                    let fit = Self.fit(aspect: aspect, in: geo.size)
+                    ZStack {
+                        if let shown {
+                            Image(uiImage: shown)
+                                .resizable()
+                                .frame(width: fit.width, height: fit.height)
+                                .scaleEffect(scale)
+                                .offset(offset)
+                        }
+                        ViewfinderBrackets().padding(6).allowsHitTesting(false)
                     }
-                    ViewfinderBrackets().padding(6).allowsHitTesting(false)
+                    .frame(width: fit.width, height: fit.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
+                    .contentShape(Rectangle())
+                    .gesture(pinch(fit).simultaneously(with: pan(fit)))
+                    .onTapGesture(count: 2) { point in zoom(at: point, in: fit) }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onChange(of: fit, initial: true) { _, new in frame = new }
                 }
-                .frame(width: fit.width, height: fit.height)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
-                .contentShape(Rectangle())
-                .gesture(pinch(fit).simultaneously(with: pan(fit)))
-                .onTapGesture(count: 2) { point in zoom(at: point, in: fit) }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onChange(of: fit, initial: true) { _, new in frame = new }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 18)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 18)
             }
 
             VStack(spacing: 8) {
@@ -122,14 +123,14 @@ struct CropSheet: View {
                         .accessibilityHidden(moved)
                         .animation(.easeInOut(duration: 0.2), value: moved)
                 } else {
-                Text("Pinch or double-tap to zoom in before reading.")
-                    .font(TaborFont.grotesk(12.5))
-                    .foregroundStyle(Palette.sub)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .opacity(scale < 1.3 ? 1 : 0)
-                    .accessibilityHidden(scale >= 1.3)
-                    .animation(.easeInOut(duration: 0.2), value: scale < 1.3)
+                    Text("Pinch or double-tap to zoom in before reading.")
+                        .font(TaborFont.grotesk(12.5))
+                        .foregroundStyle(Palette.sub)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .opacity(scale < 1.3 ? 1 : 0)
+                        .accessibilityHidden(scale >= 1.3)
+                        .animation(.easeInOut(duration: 0.2), value: scale < 1.3)
                 }
 
                 Button {
@@ -161,13 +162,20 @@ struct CropSheet: View {
                 PhotoStore.downsample(photo, maxPixel: 2400).map(UIImage.init(cgImage:))
             }.value
         }
-        .task {
-            guard let full else { return }
+        .task(id: mode) {
+            guard mode == .frame, let full, wholeImage == nil else { return }
             region = full.region
             baseRegion = full.region
-            wholeImage = await Task.detached(priority: .userInitiated) {
-                full.data.flatMap { PhotoStore.downsample($0, maxPixel: 2400) }.map(UIImage.init(cgImage:))
+            let loaded = await Task.detached(priority: .userInitiated) {
+                full.file.data.flatMap { PhotoStore.downsample($0, maxPixel: 2400) }.map(UIImage.init(cgImage:))
             }.value
+            guard !Task.isCancelled else { return }
+            wholeImage = loaded
+            if loaded == nil {
+                mode = .zoom
+                unavailable = true
+                Haptics.shared.nope()
+            }
         }
     }
 
@@ -246,33 +254,25 @@ struct CropSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
         .contentShape(Rectangle())
-        .gesture(moveFrame(fit).simultaneously(with: resizeFrame()))
+        .gesture(moveFrame(fit))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(wholeImage != nil)
     }
 
     private func moveFrame(_ size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 1)
+        DragGesture(minimumDistance: 1).simultaneously(with: MagnifyGesture())
             .onChanged { value in
                 guard size.width > 0, size.height > 0 else { return }
-                var r = baseRegion
-                r.origin.x += value.translation.width / size.width
-                r.origin.y += value.translation.height / size.height
-                region = Self.keepInside(r)
-            }
-            .onEnded { _ in baseRegion = region }
-    }
-
-    /// Bigger or smaller about its middle, keeping its shape.
-    private func resizeFrame() -> some Gesture {
-        MagnifyGesture()
-            .onChanged { value in
+                // A pinch can also drag. Apply both to the same starting frame.
                 let b = baseRegion
-                // At least a fifth of the photo across; at most what fits in it.
-                let most = min(1 / max(b.width, 0.01), 1 / max(b.height, 0.01))
-                let s = min(most, max(0.2 / max(b.width, 0.01), value.magnification))
-                let w = b.width * s, h = b.height * s
-                region = Self.keepInside(CGRect(x: b.midX - w / 2, y: b.midY - h / 2, width: w, height: h))
+                let delta = value.first?.translation ?? .zero
+                let most = min(1 / b.width, 1 / b.height)
+                let least = min(1, 0.2 / b.width)
+                let scale = min(most, max(least, value.second?.magnification ?? 1))
+                let w = b.width * scale, h = b.height * scale
+                region = Self.keepInside(CGRect(x: b.midX + delta.width / size.width - w / 2,
+                                                y: b.midY + delta.height / size.height - h / 2,
+                                                width: w, height: h))
             }
             .onEnded { _ in baseRegion = region }
     }
@@ -351,34 +351,5 @@ struct CropSheet: View {
         return CGRect(x: 0.5 - w / 2 - offset.width / (scale * size.width),
                       y: 0.5 - w / 2 - offset.height / (scale * size.height),
                       width: w, height: w)
-    }
-}
-
-/// A camera shot as the sensor took it, before the cut to the brackets, and where that cut
-/// sits in it. Kept on disk, not in memory: a rapid fire burst holds one for every shot.
-struct FullShot: Sendable {
-    let url: URL
-    /// The catch's photo in the whole shot, in 0–1 of the upright shot.
-    var region: CGRect
-
-    var data: Data? { try? Data(contentsOf: url, options: .mappedIfSafe) }
-
-    private static var folder: URL {
-        FileManager.default.temporaryDirectory.appending(path: "FullShots", directoryHint: .isDirectory)
-    }
-
-    /// Writes the shot away; nil if it couldn't be. Shots from earlier days go: nothing
-    /// crops those any more.
-    static func keep(_ data: Data, region: CGRect) -> FullShot? {
-        let fm = FileManager.default
-        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        let dayAgo = Date().addingTimeInterval(-86_400)
-        for old in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
-        where ((try? old.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast) < dayAgo {
-            try? fm.removeItem(at: old)
-        }
-        let url = folder.appending(path: "\(UUID().uuidString).jpg")
-        guard (try? data.write(to: url)) != nil else { return nil }
-        return FullShot(url: url, region: region)
     }
 }

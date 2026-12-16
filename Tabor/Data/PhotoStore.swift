@@ -181,35 +181,20 @@ enum PhotoStore {
     /// keeping the EXIF/GPS metadata.
     /// `angle` is the capture's (`Viewfinder.region(…angle:)`): a shot held on its side is
     /// cut to brackets the screen turned with it.
-    static func crop(_ data: Data, viewSize: CGSize, frame: CGRect, angle: Double = 90) -> Data? {
+    static func crop(_ data: Data, viewSize: CGSize, frame: CGRect, angle: Double = 90) -> (Data, FullShot)? {
         guard viewSize.width > 0, viewSize.height > 0 else { return nil }
-        return crop(data) { size in Viewfinder.region(of: frame, in: viewSize, imageSize: size, angle: angle) }
-    }
-
-    /// Where `crop(_:viewSize:frame:angle:)` cuts, in 0–1 of the upright photo: kept with the
-    /// whole shot so CROP can show the frame where it was and move it (`FullShot`).
-    static func region(of data: Data, viewSize: CGSize, frame: CGRect, angle: Double = 90) -> CGRect? {
-        guard viewSize.width > 0, viewSize.height > 0, let size = uprightSize(data) else { return nil }
-        return Viewfinder.region(of: frame, in: viewSize, imageSize: size, angle: angle)
-    }
-
-    /// The photo's size as shown upright: its pixels, turned by its EXIF orientation.
-    static func uprightSize(_ data: Data) -> CGSize? {
-        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
-              let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int
-        else { return nil }
-        // 5–8 are the orientations turned a quarter round.
-        let turned = ((props[kCGImagePropertyOrientation] as? Int) ?? 1) >= 5
-        return turned ? CGSize(width: h, height: w) : CGSize(width: w, height: h)
+        guard let (photo, region) = crop(data, region: { size in
+            Viewfinder.region(of: frame, in: viewSize, imageSize: size, angle: angle)
+        }) else { return nil }
+        return (photo, FullShot(file: ShotFile(data), region: region))
     }
 
     /// Crops to `region`, in 0–1 of the upright image (top-left origin). Same encoding as above.
     static func crop(_ data: Data, region: CGRect) -> Data? {
-        crop(data) { _ in region }
+        crop(data) { _ in region }?.0
     }
 
-    private static func crop(_ data: Data, region: (CGSize) -> CGRect?) -> Data? {
+    private static func crop(_ data: Data, region: (CGSize) -> CGRect?) -> (Data, CGRect)? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
               let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int
@@ -238,7 +223,7 @@ enum PhotoStore {
         let out = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(dest, cut, meta as CFDictionary)
-        return CGImageDestinationFinalize(dest) ? out as Data : nil
+        return CGImageDestinationFinalize(dest) ? (out as Data, r) : nil
     }
 
     /// Decodes a downsampled, upright copy of an image without touching the full-res pixels.
@@ -340,4 +325,39 @@ enum PhotoStore {
             PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
         }
     }
+}
+
+/// Each crop has its own frame, but all copies of a draft share the same original.
+struct FullShot: Sendable {
+    let file: ShotFile
+    var region: CGRect
+}
+
+final class ShotFile: Sendable {
+    // A read or discard queued immediately after capture must follow the write.
+    private static let queue = DispatchQueue(label: "tabor.fullShots", qos: .utility)
+    private static let folder = FileManager.default.temporaryDirectory.appending(path: "FullShots")
+    private let url = folder.appending(path: UUID().uuidString)
+
+    static func prepare() {
+        queue.async {
+            // Drafts never survive a relaunch.
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+    }
+
+    init(_ data: Data) {
+        Self.queue.async { [url] in try? data.write(to: url) }
+    }
+
+    var data: Data? {
+        Self.queue.sync { try? Data(contentsOf: url, options: .mappedIfSafe) }
+    }
+
+    func discard() {
+        Self.queue.async { [url] in try? FileManager.default.removeItem(at: url) }
+    }
+
+    deinit { discard() }
 }

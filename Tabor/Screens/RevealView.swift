@@ -71,7 +71,8 @@ struct RevealView: View {
     @State private var switchingShot = false
 
     private let catalog = Fleet.catalog
-    private let holdDuration = 0.55
+    // Rapid fire is about pace: a shorter hold than a single catch's.
+    private var holdDuration: Double { step != nil ? 0.35 : 0.55 }
 
     private static let shotDate: DateFormatter = {
         let f = DateFormatter()
@@ -261,11 +262,13 @@ struct RevealView: View {
         }
         let actions = VStack(spacing: 10) {
             if ready, let step {
-                bigButton(step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one") {
+                // Rapid fire: the same hold-to-stick slider as a single catch, with the burst's words.
+                HoldToStickButton(title: step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one",
+                                  landed: landed, stuck: stuck, sticking: sticking,
+                                  holdDuration: holdDuration, holding: $holding,
+                                  onShortCancel: nudgeCard) {
                     Task { await stick() }
                 }
-                .opacity(landed ? 1 : 0.4)
-                .allowsHitTesting(landed)
             } else if ready {
                 HoldToStickButton(landed: landed, stuck: stuck, sticking: sticking,
                                   holdDuration: holdDuration, holding: $holding,
@@ -327,7 +330,7 @@ struct RevealView: View {
                             .opacity(rereading ? 0.4 : 1)
                     }
                     .buttonStyle(StickerPressStyle())
-                    .disabled(rereading || sticking)
+                    .disabled(rereading || sticking || switchingShot)
                     Spacer()
                     if let step {
                         Mono("\(step.index + 1) / \(step.count)" as String, size: 12, weight: 600, color: Palette.sub)
@@ -506,7 +509,7 @@ struct RevealView: View {
             kept?.region = r
         }
         guard let cropped = await Task.detached(priority: .userInitiated, operation: {
-            (source ?? full?.data).flatMap { PhotoStore.crop($0, region: region) }
+            (source ?? full?.file.data).flatMap { PhotoStore.crop($0, region: region) }
         }).value else { return Haptics.shared.nope() }
         draft.debug?.log("crop", note: "\(source == nil ? "frame " : "")\(DebugRecord.describe(region))")
         let fresh = await reread(draft, cropped)
@@ -519,16 +522,18 @@ struct RevealView: View {
         alsoStickers = [:]
         photoNumbers = []
         photoReport = nil
-        // What you'd already fixed by hand stays: the crop only fills in what's still missing.
         var next = fresh
         next.full = kept
         next.partner = nil
-        next.line = draft.line ?? fresh.line
-        if draft.modelPickedByHand || (draft.number != nil && fresh.number == nil) {
-            next.number = draft.number
-            next.modelId = draft.modelId
-            next.choices = draft.choices
-            next.modelPickedByHand = draft.modelPickedByHand
+        // Zoom refines the same catch. Moving the frame can pick a different vehicle.
+        if case .zoom = pick {
+            next.line = draft.line ?? fresh.line
+            if draft.modelPickedByHand || (draft.number != nil && fresh.number == nil) {
+                next.number = draft.number
+                next.modelId = draft.modelId
+                next.choices = draft.choices
+                next.modelPickedByHand = draft.modelPickedByHand
+            }
         }
         draft = next
         skipEdit = editKey != before
@@ -974,34 +979,44 @@ struct RevealView: View {
     @ViewBuilder
     private var shotStrip: some View {
         if let shots = step?.shots, shots.count > 1 {
-            HStack(spacing: 7) {
-                ForEach(shots.indices, id: \.self) { i in
-                    let on = i == shown
-                    Button { showShot(i) } label: {
-                        Group {
-                            if let img = shots[i].preview {
-                                Image(uiImage: img).resizable().scaledToFill()
-                            } else {
-                                Palette.photoWell
+            // A long row mustn't widen the reveal and make it switch layouts.
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 7) {
+                        ForEach(shots.indices, id: \.self) { i in
+                            let on = i == shown
+                            Button { showShot(i) } label: {
+                                Group {
+                                    if let img = shots[i].preview {
+                                        Image(uiImage: img).resizable().scaledToFill()
+                                    } else {
+                                        Palette.photoWell
+                                    }
+                                }
+                                .frame(width: 46, height: 32)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .stroke(on ? Palette.yellow : Color.white.opacity(0.14), lineWidth: on ? 2 : 1))
+                                .opacity(on ? 1 : 0.55)
+                                .scaleEffect(on ? 1.06 : 1)
+                                // The thumbnails are small: the tap reaches past them.
+                                .padding(4)
+                                .contentShape(Rectangle())
                             }
+                            .id(i)
+                            .buttonStyle(.plain)
+                            .disabled(switchingShot || sticking || rereading)
+                            .accessibilityLabel(String(localized: "Shot \(i + 1) of \(shots.count)",
+                                                       comment: "A burst card's thumbnail of one of the vehicle's shots"))
+                            .accessibilityAddTraits(on ? .isSelected : [])
                         }
-                        .frame(width: 46, height: 32)
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .stroke(on ? Palette.yellow : Color.white.opacity(0.14), lineWidth: on ? 2 : 1))
-                        .opacity(on ? 1 : 0.55)
-                        .scaleEffect(on ? 1.06 : 1)
-                        // The thumbnails are small: the tap reaches past them.
-                        .padding(4)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .disabled(switchingShot || sticking)
-                    .accessibilityLabel(String(localized: "Shot \(i + 1) of \(shots.count)",
-                                               comment: "A burst card's thumbnail of one of the vehicle's shots"))
-                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
+                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(.center, for: .alignment)
+                .onAppear { proxy.scrollTo(shown, anchor: .center) }
             }
+            .frame(height: 40)
             .padding(.vertical, -4)
             .opacity(landed ? 1 : 0)
             .animation(.spring(response: 0.35, dampingFraction: 0.7), value: shown)
@@ -1020,6 +1035,7 @@ struct RevealView: View {
         shotPicked = i
         let typedLine = (draft.line ?? "") != (draft.autoLine ?? "")
         draft.photo = other.photo
+        draft.full = other.full
         draft.preview = other.preview
         draft.sticker = other.sticker
         draft.photoNumbers = other.photoNumbers
@@ -1172,7 +1188,15 @@ struct RevealView: View {
         // In its wrap: the longest build and its own haptic, over any tier's.
         let wrapped = draft.wrap != nil
         let build = wrapped ? Haptics.wrapBuild : Self.buildTime(model.tier)
-        if wrapped { Haptics.shared.wrapReveal() } else { Haptics.shared.reveal(tier: model.tier, isNewModel: isNewModel) }
+        // A rapid fire card follows straight on from the last one's stick: just the landing,
+        // not the whole build-up and sparkle, so the two don't run into one long buzz.
+        if step != nil {
+            Haptics.shared.revealLanding(after: build)
+        } else if wrapped {
+            Haptics.shared.wrapReveal()
+        } else {
+            Haptics.shared.reveal(tier: model.tier, isNewModel: isNewModel)
+        }
         withAnimation(.easeIn(duration: build)) { charge = 1 }
         try? await Task.sleep(for: .seconds(build))
         guard run == revealRun else { return }
@@ -1215,7 +1239,7 @@ struct RevealView: View {
     }
 
     private func stick() async {
-        guard let model, let number = draft.number, !sticking, !stuck else { return }
+        guard let model, let number = draft.number, !sticking, !stuck, !rereading else { return }
         stuck = true
         holding = false
         Haptics.shared.endHold()
@@ -1231,10 +1255,12 @@ struct RevealView: View {
         let extraPNGs: [Int: Data] = Dictionary(uniqueKeysWithValues: draft.alsoAdded.compactMap { n in
             alsoStickers[n].map { (n, $0.png) }
         })
+        // Lists only show the photo for vehicles without a cut-out.
+        let needsPhoto = cutPNG == nil || extraPNGs.count < draft.alsoAdded.count
         let prewarmTask = Task.detached(priority: .userInitiated) {
             let sizes = PrewarmedThumbs.sizes
             let sticker = Self.decodeThumbs(from: cutPNG, sizes: sizes)
-            let photo = Self.decodeThumbs(from: photoData, sizes: sizes)
+            let photo = needsPhoto ? Self.decodeThumbs(from: photoData, sizes: sizes) : [:]
             var also: [Int: [Int: UIImage]] = [:]
             for (n, png) in extraPNGs {
                 also[n] = Self.decodeThumbs(from: png, sizes: sizes)
@@ -1261,6 +1287,7 @@ struct RevealView: View {
         if let step {
             step.done(draft)
         } else {
+            router.draft = nil
             router.openModel(model.id, landing: number)
             dismiss()
         }
@@ -1491,9 +1518,11 @@ struct RevealView: View {
             if let oldPhoto = job.photoFile {
                 if let smallPhoto, let saved = PhotoStore.save(smallPhoto, ext: "heic") {
                     newPhoto = saved
-                    photoThumbs = ThumbStore.make(from: smallPhoto, of: saved, sizes: sizes)
-                    photoSnap = PhotoStore.snapshot(for: saved)
-                } else {
+                    if job.stickerFile == nil {
+                        photoThumbs = ThumbStore.make(from: smallPhoto, of: saved, sizes: sizes)
+                        photoSnap = PhotoStore.snapshot(for: saved)
+                    }
+                } else if job.stickerFile == nil {
                     _ = ThumbStore.make(from: originalPhoto, of: oldPhoto, sizes: sizes)
                 }
             }
@@ -1566,6 +1595,7 @@ private struct PrewarmedThumbs: Sendable {
 
 /// Isolated from `RevealView.body` so 60 Hz hold progress updates don't re-run the whole reveal.
 private struct HoldToStickButton: View {
+    var title: LocalizedStringKey = "Hold to stick it in the book"
     let landed: Bool
     let stuck: Bool
     let sticking: Bool
@@ -1582,11 +1612,11 @@ private struct HoldToStickButton: View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.yellow)
             GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                Rectangle()
                     .fill(.white.opacity(0.45))
                     .frame(width: geo.size.width * holdProgress)
             }
-            Text(holding ? "Keep holding…" : "Hold to stick it in the book")
+            Text(holding ? "Keep holding…" : title)
                 .font(TaborFont.grotesk(16, 700))
                 .em(-0.01, size: 16)
                 .foregroundStyle(Palette.bg)
@@ -1644,7 +1674,9 @@ private struct HoldToStickButton: View {
         holding = false
         Haptics.shared.endHold()
         if holdProgress < 0.35 { onShortCancel() }
-        withAnimation(.spring(response: 0.35)) { holdProgress = 0 }
+        // No spring: its overshoot past 0 gave the fill a negative width, drawn as a pill
+        // outside the button's rounded clip.
+        withAnimation(.easeOut(duration: 0.25)) { holdProgress = 0 }
     }
 }
 

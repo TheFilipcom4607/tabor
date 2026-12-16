@@ -73,11 +73,12 @@ struct BookBefore {
     var streak = 0
 }
 
-struct CatchView: View {
+struct CatchView: View, Equatable {
+    nonisolated static func == (a: CatchView, b: CatchView) -> Bool { true }
+
     /// The book's size, for the control tip: counted when CATCH appears, not a live query
     /// of every catch, which slowed the camera's start (#107).
     @State private var catches = 0
-    @Query private var manual: [ManualAssignment]
     @AppStorage("saveToGallery") private var saveToGallery = true
     @AppStorage("geotag") private var geotag = true
     @AppStorage(DebugRecord.enabledKey) private var debugMode = false
@@ -95,18 +96,15 @@ struct CatchView: View {
     /// Checks a picture comes through after each start (`startCamera`).
     @State private var watchdog: Task<Void, Never>?
     @State private var mode: CatchMode = .auto
-    @State private var draft: CatchDraft?
     @State private var flash = false
-    @State private var capturing = false
     /// The shot being read, held still in the brackets until the reveal opens: the live
     /// preview carrying on looked like the shutter hadn't fired.
     @State private var frozen: UIImage?
+    @State private var pickingPhoto = false
+    @State private var pickingPhotos = false
     @State private var pickerItem: PhotosPickerItem?
     /// Rapid fire picks several photos at once.
     @State private var pickerItems: [PhotosPickerItem] = []
-    /// A finished burst being dealt out.
-    @State private var cards: BurstCards?
-    @State private var finishing = false
     @Environment(\.modelContext) private var context
     @State private var focusPoint: CGPoint?
     @State private var shutterDown = false
@@ -126,6 +124,9 @@ struct CatchView: View {
     /// SPOTTING's width (RAPID's, with DEBUG beside it): on its side, the hint only shares its
     /// row when it fits beside it.
     @State private var spottingWidth: CGFloat = 80
+    /// CATCH's pieces are mid-turn with the phone: their glass waits it out (`glassPaused`).
+    @State private var turning = false
+    @State private var turningTask: Task<Void, Never>?
     /// Brief confirmation in the hint pill ("GEOTAG OFF").
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
@@ -135,7 +136,9 @@ struct CatchView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
-    @Environment(Router.self) private var router
+    @Environment(\.tabActive) private var onScreen
+    @Bindable var router: Router
+    @State private var pendingImport = false
 
     var body: some View {
         ZStack {
@@ -223,6 +226,7 @@ struct CatchView: View {
             } else {
                 VStack(spacing: 0) {
                     upper
+                        .environment(\.glassPaused, turning)
 
                     // Fixed slot, so the brackets don't jump when the tip comes and goes. A
                     // card the width of the screen can't turn where it is: it waits out a
@@ -245,17 +249,32 @@ struct CatchView: View {
                 .allowsHitTesting(false)
         }
         .background(Palette.bg.ignoresSafeArea())
-        .background { LocationTap(live: live) }
+        .background { if onScreen { LocationTap(live: live) } }
         .environment(\.overCamera, true)
-        .onAppear {
-            LaunchTiming.mark("catch")
-            CameraLog.note("CATCH on screen")
-            visible = true
-            Haptics.shared.warmUp()
+        .onChange(of: turn) {
+            // Plain backs for the turn's spring (about 0.7 s, with a margin), then the glass again.
+            turning = true
+            turningTask?.cancel()
+            turningTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                turning = false
+            }
         }
-        .task {
+        .onChange(of: onScreen, initial: true) { _, on in
+            if on {
+                LaunchTiming.mark("catch")
+                CameraLog.note("CATCH on screen")
+                visible = true
+                Haptics.shared.warmUp()
+            } else {
+                leaveCatch()
+            }
+        }
+        .task(id: onScreen) {
+            guard onScreen else { return }
             camera.mode = mode
-            live.start("camera")
+            if !router.hasReveal { live.start("camera") }
             await startCamera("CATCH opened")
             LaunchTiming.mark("running")
             catches = (try? context.fetchCount(FetchDescriptor<Sighting>())) ?? 0
@@ -263,16 +282,7 @@ struct CatchView: View {
             if geotag { LocationService.shared.requestPermission() }
             rest.start()
         }
-        .onDisappear {
-            HangLog.mark("leave CATCH")
-            CameraLog.note("CATCH off screen")
-            visible = false
-            watchdog?.cancel()
-            rest.stop()
-            camera.rest(false)
-            camera.stop()
-            live.stop("camera")
-        }
+        .onDisappear { leaveCatch() }
         .onChange(of: restBusy, initial: true) { _, busy in
             rest.busy = busy
             if !busy { rest.poke() }
@@ -283,13 +293,13 @@ struct CatchView: View {
                 // The feed and the GPS are only here for the next shot: they rest too.
                 camera.stop()
                 live.stop("camera")
-            } else if old == .asleep, visible, draft == nil, cards == nil, scenePhase == .active {
+            } else if old == .asleep, visible, !router.hasReveal, scenePhase == .active {
                 // Locking the phone wakes it too (not active counts as busy), but starting the
                 // camera on the way out raced the background's stop: coming back is what starts it.
                 live.start("camera")
                 Task { await startCamera("woke from a rest") }
             } else if old == .asleep {
-                CameraLog.note("woke from a rest, no start: visible \(visible), reveal \(draft != nil || cards != nil), scene \(scenePhase)")
+                CameraLog.note("woke from a rest, no start: visible \(visible), reveal \(router.hasReveal), scene \(scenePhase)")
             }
         }
         // Using a control is using the camera.
@@ -301,7 +311,10 @@ struct CatchView: View {
         // The volume buttons (and Camera Control) fire the shutter, as in the Camera app:
         // quicker than finding the button on screen with a bus pulling away. The system
         // only hands them over while the camera runs, so volume works as usual elsewhere.
-        .onCameraCaptureEvent(isEnabled: draft == nil && camera.status == .running) { event in
+        .onChange(of: hardwareShutterEnabled) { _, enabled in
+            if !enabled { shutterDown = false }
+        }
+        .onCameraCaptureEvent(isEnabled: hardwareShutterEnabled) { event in
             switch event.phase {
             case .began: shutterDown = true
             case .ended:
@@ -312,10 +325,10 @@ struct CatchView: View {
         }
         .onChange(of: scenePhase) { old, phase in
             CameraLog.note("scene \(phase)")
-            if phase == .active, visible { live.start("camera") }
+            if phase == .active, visible, !router.hasReveal { live.start("camera") }
             // On the way back in rather than once active: the app is in front for a third to
             // half a second before it's active, and the camera takes about a quarter to start.
-            if old == .background, phase != .background, draft == nil, visible {
+            if old == .background, phase != .background, !router.hasReveal, visible {
                 Task {
                     await startCamera("back to the app")
                     LaunchTiming.mark("running")
@@ -327,18 +340,32 @@ struct CatchView: View {
                 live.stop("camera")
             }
         }
-        // A photo shared from another app (Photos, Lightroom…): caught like an imported one.
-        .onChange(of: router.sharedPhotos, initial: true) { takeShared() }
-        // Shots from the Lock Screen camera: dealt out like a rapid fire burst.
-        .onChange(of: router.lockedShots, initial: true) { takeLocked() }
+        .onChange(of: router.incomingPhotos, initial: true) { takePending() }
+        .onChange(of: router.capturing || router.finishing) { _, busy in
+            if !busy, pendingImport, !router.hasReveal { takePending() }
+        }
+        .onChange(of: picking) { _, busy in
+            guard !busy, pendingImport else { return }
+            Task {
+                await Task.yield()
+                if !picking, pendingImport, router.canCapture { takePending() }
+            }
+        }
+        .photosPicker(isPresented: $pickingPhoto, selection: $pickerItem, matching: .images)
+        .photosPicker(isPresented: $pickingPhotos, selection: $pickerItems, maxSelectionCount: 30,
+                      selectionBehavior: .ordered, matching: .images)
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
+            guard router.canCapture else {
+                pickerItem = nil
+                return
+            }
+            router.capturing = true
             // The picker is still sliding away; a reveal presented under it comes out laid out
             // with no safe area (header under the status bar), for as long as it's up.
             let pickerGone = ContinuousClock.now + .milliseconds(600)
             Task {
-                capturing = true
-                defer { capturing = false }
+                defer { router.capturing = false }
                 if let data = try? await item.loadTransferable(type: Data.self) {
                     await begin(with: data, fromCamera: false, presentAfter: pickerGone)
                 } else {
@@ -352,31 +379,27 @@ struct CatchView: View {
         .sheet(isPresented: $showRapidTip) { RapidTipSheet() }
         .onChange(of: pickerItems) { _, items in
             guard !items.isEmpty else { return }
+            guard router.canCapture else {
+                pickerItems = []
+                return
+            }
+            router.finishing = true
             let pickerGone = ContinuousClock.now + .milliseconds(600)
             Task {
-                finishing = true
                 for item in items {
                     if let data = try? await item.loadTransferable(type: Data.self) { addImport(data) }
                 }
                 pickerItems = []
                 try? await Task.sleep(until: pickerGone)
-                finishing = false
+                router.finishing = false
                 await finishBurst()
             }
         }
-        .fullScreenCover(item: $cards, onDismiss: {
-            if visible { Task { await startCamera("reveal closed") } }
-            takeShared()
-        }) { c in
+        .fullScreenCover(item: $router.cards, onDismiss: revealClosed) { c in
             BurstRevealView(cards: c, reread: { old, cropped in await reread(old, cropped: cropped) })
                 .windowControlsClearance()
         }
-        .fullScreenCover(item: $draft, onDismiss: {
-            frozen = nil
-            if visible { Task { await startCamera("reveal closed") } }
-            // Shared while this reveal was up.
-            takeShared()
-        }) { d in
+        .fullScreenCover(item: $router.draft, onDismiss: revealClosed) { d in
             RevealView(draft: d, reread: { old, cropped in await reread(old, cropped: cropped) })
                 .windowControlsClearance()
         }
@@ -428,6 +451,7 @@ struct CatchView: View {
     /// from scratch; if that draws nothing either, CATCH says the camera stopped (with Try
     /// again) instead of showing black.
     private func startCamera(_ why: String) async {
+        guard !router.hasReveal, !router.capturing, router.tab == .catchTab, scenePhase != .background else { return }
         HangLog.mark("camera: \(why)")
         CameraLog.note("start: \(why)")
         watch()
@@ -453,7 +477,7 @@ struct CatchView: View {
     /// once a shot has stopped it for the reveal (the read takes a second before `draft` is set,
     /// and the camera was rebuilt behind the reveal for nothing).
     private var wantsPicture: Bool {
-        visible && scenePhase == .active && draft == nil && cards == nil && rest.level != .asleep
+        visible && scenePhase == .active && !router.hasReveal && rest.level != .asleep
             && camera.wantsRunning
             && (camera.status == .running || camera.status == .idle)
             && AVCaptureDevice.authorizationStatus(for: .video) == .authorized
@@ -464,7 +488,28 @@ struct CatchView: View {
 
     /// Nothing for the camera to rest from: a shot being read, a reveal up, no camera running.
     private var restBusy: Bool {
-        draft != nil || cards != nil || capturing || finishing || camera.status != .running || scenePhase != .active
+        !onScreen || !router.canCapture || camera.status != .running || scenePhase != .active
+    }
+
+    private func leaveCatch() {
+        guard visible else { return }
+        let t = CACurrentMediaTime()
+        HangLog.mark("leave CATCH")
+        CameraLog.note("CATCH off screen")
+        camera.freezePreview()
+        visible = false
+        watchdog?.cancel()
+        rest.stop()
+        camera.rest(false)
+        camera.stop()
+        live.stop("camera")
+        TabTiming.step("leaveCatch", since: t)
+    }
+
+    /// Manual number-to-model overrides, fetched only when reading a shot rather than held as a
+    /// live `@Query` on CATCH.
+    private func manualMap() -> [Int: String] {
+        ((try? context.fetch(FetchDescriptor<ManualAssignment>())) ?? []).map
     }
 
     private var resting: some View {
@@ -511,7 +556,7 @@ struct CatchView: View {
         case .running where asleep:
             resting
         case .running:
-            CameraPreview(layer: camera.previewLayer, onTap: { point, devicePoint in
+            CameraPreview(layer: camera.previewLayer, active: onScreen, model: camera, onTap: { point, devicePoint in
                 // Only inside the brackets: a hurried tap that just misses the shutter or a
                 // zoom button used to refocus on whatever was behind it and spoil the shot.
                 let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
@@ -548,6 +593,7 @@ struct CatchView: View {
                     FoldSplit { noCamera } bottom: { Color.clear }
                 } else {
                     noCamera
+                        .environment(\.glassPaused, turning)
                         .rotationEffect(.degrees(turn))
                         .animation(.spring(response: 0.45, dampingFraction: 0.86), value: turn)
                         .padding(.top, portraitOverlayTopPadding)
@@ -599,19 +645,13 @@ struct CatchView: View {
                 .padding(.horizontal, 20)
                 .frame(height: 44)
                 .background(Palette.yellow, in: Capsule())
-            Group {
-                if rapid {
-                    PhotosPicker(selection: $pickerItems, maxSelectionCount: 30, selectionBehavior: .ordered, matching: .images) {
-                        importPill
-                    }
-                } else {
-                    PhotosPicker(selection: $pickerItem, matching: .images) {
-                        importPill
-                    }
-                }
+            Button {
+                openPicker()
+            } label: {
+                importPill
             }
             .buttonStyle(StickerPressStyle())
-            .disabled(capturing || finishing)
+            .disabled(!router.canCapture)
         }
     }
 
@@ -707,7 +747,7 @@ struct CatchView: View {
     private func hintCapsule(fitting width: CGFloat?) -> some View {
         let text = toast ?? hint
         return HStack(spacing: 7) {
-            LiveDot(color: .white, glows: false, breathing: camera.status == .running && !asleep && draft == nil && cards == nil)
+            LiveDot(color: .white, glows: false, breathing: onScreen && camera.status == .running && !asleep && !router.hasReveal)
                 .frame(width: 5.5, height: 5.5)
             Text(text)
                 .font(TaborFont.mono(10.5, 500))
@@ -919,18 +959,19 @@ struct CatchView: View {
     }
 
     private var importButton: some View {
-        Group {
-            if rapid {
-                PhotosPicker(selection: $pickerItems, maxSelectionCount: 30, selectionBehavior: .ordered, matching: .images) {
-                    importIcon
-                }
-            } else {
-                PhotosPicker(selection: $pickerItem, matching: .images) { importIcon }
-            }
+        Button {
+            openPicker()
+        } label: {
+            importIcon
         }
         .buttonStyle(StickerPressStyle())
-        .disabled(capturing || finishing)
+        .disabled(!router.canCapture)
         .accessibilityLabel(rapid ? "Import photos" : "Import a photo")
+    }
+
+    private func openPicker() {
+        guard router.canCapture, !picking else { return }
+        if rapid { pickingPhotos = true } else { pickingPhoto = true }
     }
 
     private var importIcon: some View {
@@ -993,11 +1034,11 @@ struct CatchView: View {
             }
             // The pile and its Finish label turn together, as one label.
             .rotationEffect(.degrees(turn))
-            .opacity(finishing ? 0.5 : 1)
+            .opacity(router.canCapture ? 1 : 0.5)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: burst.count)
         }
         .buttonStyle(StickerPressStyle())
-        .disabled(finishing)
+        .disabled(!router.canCapture)
         .accessibilityLabel("Finish")
         .accessibilityValue("\(burst.count) shots")
     }
@@ -1038,8 +1079,8 @@ struct CatchView: View {
             .contentShape(Circle().inset(by: -12))
         }
         .buttonStyle(ShutterStyle(pressed: $shutterDown))
-        .disabled(capturing || camera.status != .running)
-        .opacity(camera.status != .running ? 0.4 : asleep ? 0.55 : 1)
+        .disabled(!router.canCapture || camera.status != .running)
+        .opacity(router.finishing || camera.status != .running ? 0.4 : asleep ? 0.55 : 1)
         .accessibilityLabel("Catch")
     }
 
@@ -1105,8 +1146,8 @@ struct CatchView: View {
 
     private var hint: String {
         // The full-res read (and tile pass) can take a second or two on device.
-        if finishing, router.burst.reading > 0 { return String(localized: "READING \(router.burst.reading) MORE…") }
-        if capturing, !rapid { return String(localized: "READING THE NUMBER…") }
+        if router.finishing, router.burst.reading > 0 { return String(localized: "READING \(router.burst.reading) MORE…") }
+        if router.capturing, !rapid { return String(localized: "READING THE NUMBER…") }
         switch camera.status {
         case .running where asleep: return String(localized: "TAP OR LIFT THE PHONE TO WAKE IT")
         case .running: break
@@ -1122,10 +1163,18 @@ struct CatchView: View {
 
     // MARK: - Actions
 
+    private var picking: Bool {
+        pickingPhoto || pickingPhotos || pickerItem != nil || !pickerItems.isEmpty
+    }
+
+    private var hardwareShutterEnabled: Bool {
+        onScreen && !router.hasReveal && !router.finishing && !picking && camera.status == .running && scenePhase == .active
+    }
+
     private func shoot() async {
-        guard !capturing else { return }
-        capturing = true
-        defer { capturing = false }
+        guard router.canCapture else { return }
+        router.capturing = true
+        defer { router.capturing = false }
         // The feed polls slowly on this screen; top it up for the next shot if it's aging.
         if live.fresh(maxAge: 20) == nil { Task { await live.refresh() } }
         Haptics.shared.shutter()
@@ -1159,10 +1208,8 @@ struct CatchView: View {
             let brackets = bracketsAtShutter.offsetBy(dx: -finderAtShutter.minX, dy: -finderAtShutter.minY)
             let frame = brackets.insetBy(dx: -brackets.width * 0.04, dy: -brackets.height * 0.04)
             let full = data
-            if let (cropped, kept) = await Task.detached(priority: .userInitiated, operation: { () -> (Data, FullShot?)? in
-                guard let region = PhotoStore.region(of: full, viewSize: size, frame: frame, angle: angle),
-                      let cropped = PhotoStore.crop(full, region: region) else { return nil }
-                return (cropped, FullShot.keep(full, region: region))
+            if let (cropped, kept) = await Task.detached(priority: .userInitiated, operation: {
+                PhotoStore.crop(full, viewSize: size, frame: frame, angle: angle)
             }).value {
                 data = cropped
                 wholeShot = kept
@@ -1175,7 +1222,7 @@ struct CatchView: View {
         let nearby = live.fresh() != nil ? live.nearby : []
         router.burst.add(data, fromCamera: true, date: Date(), mode: mode, nearby: nearby,
                          geotag: geotag ? Task { await LocationService.shared.geotag() } : nil,
-                         full: wholeShot, record: record, manual: manual.map)
+                         full: wholeShot, record: record, manual: manualMap())
     }
 
     /// A photo picked from the library in rapid fire: its own date and place, no feed.
@@ -1185,26 +1232,62 @@ struct CatchView: View {
             Task { await LocationService.shared.geotag(CLLocation(latitude: lat, longitude: lon)) }
         } else { nil }
         router.burst.add(data, fromCamera: false, date: meta.date ?? Date(), mode: mode, nearby: [], geotag: tag,
-                         record: DebugRecord.begin(source: "import", mode: mode), manual: manual.map)
+                         record: DebugRecord.begin(source: "import", mode: mode), manual: manualMap())
     }
 
-    /// The Lock Screen camera's shots: one gets the usual reveal, more are dealt out as cards.
-    /// Its folders are only cleared once the reveal or the cards are ready, so a crash before
-    /// then leaves the shots for next time.
-    private func takeLocked() {
-        let folders = router.lockedFolders
-        guard !folders.isEmpty, draft == nil, cards == nil, !finishing else { return }
+    private func revealClosed() {
+        frozen = nil
+        guard router.tab == .catchTab else { return }
+        takePending()
+        if visible, router.canCapture {
+            live.start("camera")
+            Task { await startCamera("reveal closed") }
+        }
+    }
+
+    /// Leave incoming files in place while another shot is being read or shown.
+    private func takePending() {
+        guard router.tab == .catchTab else { return }
+        guard router.canCapture, !picking else {
+            pendingImport = true
+            return
+        }
+        pendingImport = false
+        if let data = ShareInbox.take() {
+            router.capturing = true
+            Task {
+                defer { router.capturing = false }
+                await begin(with: data, fromCamera: false, record: DebugRecord.begin(source: "share", mode: mode))
+            }
+            return
+        }
+        let folders = router.lockedFolders.filter { !router.readingLockedFolders.contains($0) && LockedShot.hasShots(in: $0) }
+        guard !folders.isEmpty else { return }
+        router.readingLockedFolders.formUnion(folders)
+        router.finishing = true
         Task {
-            finishing = true
+            defer { router.readingLockedFolders.subtract(folders) }
             let shots = folders.flatMap { LockedShot.all(in: $0) }
+            guard !shots.isEmpty else {
+                router.lockedFolders.removeAll { folders.contains($0) }
+                router.finishing = false
+                if visible, router.canCapture {
+                    live.start("camera")
+                    await startCamera("empty locked folder")
+                }
+                return
+            }
             if shots.count == 1, let one = shots.first {
                 await revealLocked(one.photo, one.shot)
-                finishing = false
+                router.finishing = false
             } else {
                 for (photo, shot) in shots { await addLocked(photo, shot) }
-                finishing = false
+                router.finishing = false
                 await finishBurst()
             }
+            // Only retire the sessions we read, after the reveal is ready.
+            guard router.hasReveal else { return }
+            router.lockedFolders.removeAll { folders.contains($0) }
             for folder in folders { try? await LockedCameraCaptureManager.shared.invalidateSessionContent(at: folder) }
         }
     }
@@ -1216,7 +1299,7 @@ struct CatchView: View {
         let preview = await CatchReader.preview(p.data)
         withAnimation(.easeOut(duration: 0.2)) { frozen = preview }
         var d = await CatchReader.read(p.data, fromCamera: true, date: shot.date, record: p.record, nearby: p.nearby, mode: .auto,
-                                       manual: manual.map)
+                                       manual: manualMap())
         d.preview = preview
         d.date = shot.date
         d.geotag = p.geotag
@@ -1224,13 +1307,13 @@ struct CatchView: View {
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
         d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
         camera.stop()
-        draft = d
+        router.draft = d
     }
 
     private func addLocked(_ photo: Data, _ shot: LockedShot) async {
         let p = await prepareLocked(photo, shot)
         router.burst.add(p.data, fromCamera: true, date: shot.date, mode: .auto, nearby: p.nearby, geotag: p.geotag, full: p.full,
-                         record: p.record, manual: manual.map)
+                         record: p.record, manual: manualMap())
     }
 
     /// A locked shot's crop, debug record, the vehicles around and where it was taken.
@@ -1239,10 +1322,8 @@ struct CatchView: View {
         var data = photo
         let record = DebugRecord.begin(source: "locked", mode: .auto)
         var full: FullShot?
-        if let crop = shot.crop, let size = shot.viewSize, let (cropped, kept) = await Task.detached(priority: .userInitiated, operation: { () -> (Data, FullShot?)? in
-            guard let region = PhotoStore.region(of: photo, viewSize: size, frame: crop),
-                  let cropped = PhotoStore.crop(photo, region: region) else { return nil }
-            return (cropped, FullShot.keep(photo, region: region))
+        if let crop = shot.crop, let size = shot.viewSize, let (cropped, kept) = await Task.detached(priority: .userInitiated, operation: {
+            PhotoStore.crop(photo, viewSize: size, frame: crop)
         }).value {
             data = cropped
             full = kept
@@ -1265,24 +1346,14 @@ struct CatchView: View {
 
     /// Rapid fire's shots, once they're all read, dealt out as cards.
     private func finishBurst() async {
-        guard !finishing, !router.burst.isEmpty else { return }
-        finishing = true
-        defer { finishing = false }
+        guard router.canCapture, !router.burst.isEmpty else { return }
+        router.finishing = true
+        defer { router.finishing = false }
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
         let dealt = await router.burst.finish(book: book)
         guard !dealt.isEmpty else { return }
         camera.stop()
-        cards = BurstCards(cards: dealt)
-    }
-
-    /// The photo waiting in the share inbox, if any and if nothing else is being caught.
-    private func takeShared() {
-        guard draft == nil, !capturing, let data = ShareInbox.take() else { return }
-        Task {
-            capturing = true
-            defer { capturing = false }
-            await begin(with: data, fromCamera: false, record: DebugRecord.begin(source: "share", mode: mode))
-        }
+        router.cards = BurstCards(cards: dealt)
     }
 
     private func begin(with data: Data, fromCamera: Bool, record: DebugRecord? = nil,
@@ -1292,7 +1363,7 @@ struct CatchView: View {
         let record = record ?? DebugRecord.begin(source: fromCamera ? "camera" : "import", mode: mode)
         // An imported photo could be from anywhere, any day: only fresh shots use the feed.
         let nearby = fromCamera && self.live.fresh() != nil ? self.live.nearby : []
-        var d = await CatchReader.read(data, fromCamera: fromCamera, record: record, nearby: nearby, mode: mode, manual: manual.map)
+        var d = await CatchReader.read(data, fromCamera: fromCamera, record: record, nearby: nearby, mode: mode, manual: manualMap())
         d.preview = preview
         d.full = full
         if fromCamera {
@@ -1307,20 +1378,22 @@ struct CatchView: View {
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
         d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
         camera.stop()
-        if let presentAfter { try? await Task.sleep(until: presentAfter) }
-        draft = d
+        if let presentAfter {
+            try? await Task.sleep(until: presentAfter)
+            camera.stop()
+        }
+        router.draft = d
     }
 
     /// The same catch, read again from a crop of its photo (#94): where and when it was caught,
     /// and the book it counts from, stay as they were.
     private func reread(_ old: CatchDraft, cropped data: Data) async -> CatchDraft {
         var d = await CatchReader.read(data, fromCamera: old.fromCamera, date: old.date, record: old.debug, nearby: old.nearby,
-                                       mode: old.mode, manual: manual.map)
+                                       mode: old.mode, manual: manualMap())
         d.preview = await CatchReader.preview(data)
         d.date = old.date
         d.geotag = old.geotag
         d.book = old.book
-        d.line = d.line ?? old.line
         return d
     }
 }

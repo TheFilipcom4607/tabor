@@ -14,7 +14,14 @@ struct MeView: View, Equatable {
     /// shelf, the log and the map are handed what they already have, and stay as they are.
     /// Unless a catch was deleted meanwhile: one that's gone can't be read any more.
     private var sightings: [Sighting] {
-        if onScreen || figures.book.contains(where: { $0.isDeleted || $0.modelContext == nil }) { figures.book = queried }
+        if onScreen {
+            if !figures.matchesBook(queriedCount: queried.count) { figures.book = queried }
+            return figures.book
+        }
+        if !figures.matchesBook(queriedCount: queried.count),
+           figures.book.contains(where: { $0.isDeleted || $0.modelContext == nil }) {
+            figures.book = queried
+        }
         return figures.book
     }
     @Environment(Router.self) private var router
@@ -37,71 +44,46 @@ struct MeView: View, Equatable {
         // the last figures, and the pass that brings ME back on screen catches up — unless a
         // catch was deleted meanwhile, in which case rebuild so nothing touches a deleted model.
         let currentSightings = sightings
-        let hasDeleted = figures.builtFromDeleted
-        let now = (onScreen || hasDeleted) ? figures.of(currentSightings, catalog: catalog) : figures.last
-        let stats = now.stats
-        let trophies = now.trophies
-
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                TopBar {
-                    HStack(spacing: 8) {
-                        Mono("ME", size: 12, spacing: 0.16)
-                        if TipJar.shared.isSupporter {
-                            HStack(spacing: 4) {
-                                Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
-                                Mono("SUPPORTER", size: 9.5, weight: 700, spacing: 0.12, color: Palette.yellow)
-                            }
-                            .foregroundStyle(Palette.yellow)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Palette.yellow.opacity(0.12), in: Capsule())
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                } trailing: {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(Palette.ink)
-                            .frame(width: 40, height: 40)
-                            .controlGlass(interactive: true)
-                    }
-                    .accessibilityLabel("Settings")
-                    .buttonStyle(.plain)
-                }
-
-                if wide {
-                    // An opened foldable: what you've got on the left, the badges and the log
-                    // beside it, scrolling together.
-                    HStack(alignment: .top, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            shelf(trophies, stats: stats, pictures: now.pictures, wrapped: now.wrappedTrophies)
-                            statsSection(stats, streak: now.streak, depots: now.depotsTouched)
-                            tipCard
-                            spotMap(sightings: currentSightings, district: now.topDistrict, pins: now.pinCount)
-                        }
-                        .frame(maxWidth: .infinity)
-                        VStack(alignment: .leading, spacing: 0) {
-                            badgeShelf(now.badges)
-                            catchLog(now.marks)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                } else {
-                    shelf(trophies, stats: stats, pictures: now.pictures, wrapped: now.wrappedTrophies)
-                    statsSection(stats, streak: now.streak, depots: now.depotsTouched)
-                    tipCard
-                    badgeShelf(now.badges)
-                    catchLog(now.marks)
-                    spotMap(sightings: currentSightings, district: now.topDistrict, pins: now.pinCount)
-                }
-            }
-            .fitScrollWidth()
+        let now: MeFigures.Figures = if figures.matchesCurrent(queriedCount: currentSightings.count) {
+            figures.last
+        } else {
+            (onScreen || figures.builtFromDeleted) ? figures.of(currentSightings, catalog: catalog) : figures.last
         }
-        .scrollIndicators(.hidden)
+        let supporter = TipJar.shared.isSupporter
+        let tipped = TipJar.shared.tipped
+        let asks = SupportAsks.count
+
+        MeScrollContent(
+            version: now.version,
+            wide: wide,
+            isSupporter: supporter,
+            widgetTipSeen: widgetTipSeen,
+            supportTipSeen: supportTipSeen,
+            tipped: tipped,
+            supportAsks: asks,
+            figures: now,
+            sightings: currentSightings,
+            catalog: catalog,
+            onOpenSettings: { showSettings = true },
+            onOpenStats: { showStats = true },
+            onOpenMap: { showMap = true },
+            onOpenWidgetHowTo: {
+                showWidgetHowTo = true
+                widgetTipSeen = true
+            },
+            onDismissWidgetTip: {
+                withAnimation(.snappy) { widgetTipSeen = true }
+            },
+            onOpenSupport: {
+                SupportAsks.record()
+                router.supportSheet = .meCard
+                supportTipSeen = true
+            },
+            onDismissSupportTip: {
+                withAnimation(.snappy) { supportTipSeen = true }
+            }
+        )
+        .equatable()
         .taborScreen()
         .sheet(isPresented: $showSettings) { SettingsSheet() }
         .sheet(isPresented: $showWidgetHowTo) { WidgetHowTo() }
@@ -144,6 +126,107 @@ struct MeView: View, Equatable {
             .preferredColorScheme(.dark)
         }
     }
+}
+
+/// Isolated `Equatable` scroll content for ME so switching tabs away from or back to ME with no
+/// new catches skips the whole scroll tree (`MedalSheen` pauses on its own via `\.tabActive`).
+/// Uses `LazyVStack` directly inside `ScrollView` so below-the-fold sections (`CatchLogSection`
+/// thumbnails and `SpotSnapshot`'s `MKMapSnapshotter`) stay off the first-open critical path.
+private struct MeScrollContent: View, Equatable {
+    nonisolated static func == (a: MeScrollContent, b: MeScrollContent) -> Bool {
+        a.version == b.version
+            && a.wide == b.wide
+            && a.isSupporter == b.isSupporter
+            && a.widgetTipSeen == b.widgetTipSeen
+            && a.supportTipSeen == b.supportTipSeen
+            && a.tipped == b.tipped
+            && a.supportAsks == b.supportAsks
+    }
+
+    let version: Int
+    let wide: Bool
+    let isSupporter: Bool
+    let widgetTipSeen: Bool
+    let supportTipSeen: Bool
+    let tipped: Bool
+    let supportAsks: Int
+    let figures: MeFigures.Figures
+    let sightings: [Sighting]
+    let catalog: FleetCatalog
+    let onOpenSettings: () -> Void
+    let onOpenStats: () -> Void
+    let onOpenMap: () -> Void
+    let onOpenWidgetHowTo: () -> Void
+    let onDismissWidgetTip: () -> Void
+    let onOpenSupport: () -> Void
+    let onDismissSupportTip: () -> Void
+    @State private var scrollWidth: CGFloat?
+
+    var body: some View {
+        let stats = figures.stats
+        let trophies = figures.trophies
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                TopBar {
+                    HStack(spacing: 8) {
+                        Mono("ME", size: 12, spacing: 0.16)
+                        if isSupporter {
+                            HStack(spacing: 4) {
+                                Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
+                                Mono("SUPPORTER", size: 9.5, weight: 700, spacing: 0.12, color: Palette.yellow)
+                            }
+                            .foregroundStyle(Palette.yellow)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Palette.yellow.opacity(0.12), in: Capsule())
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                } trailing: {
+                    Button(action: onOpenSettings) {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 40, height: 40)
+                            .controlGlass(interactive: true)
+                    }
+                    .accessibilityLabel("Settings")
+                    .buttonStyle(.plain)
+                }
+
+                if wide {
+                    // An opened foldable: what you've got on the left, the badges and the log
+                    // beside it, scrolling together.
+                    HStack(alignment: .top, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            shelf(trophies, stats: stats, pictures: figures.pictures, wrapped: figures.wrappedTrophies)
+                            statsSection(stats, streak: figures.streak, depots: figures.depotsTouched)
+                            tipCard
+                            spotMap(sightings: sightings, district: figures.topDistrict, pins: figures.pinCount)
+                        }
+                        .frame(maxWidth: .infinity)
+                        VStack(alignment: .leading, spacing: 0) {
+                            badgeShelf(figures.badges)
+                            catchLog(figures.marks)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    shelf(trophies, stats: stats, pictures: figures.pictures, wrapped: figures.wrappedTrophies)
+                    statsSection(stats, streak: figures.streak, depots: figures.depotsTouched)
+                    tipCard
+                    badgeShelf(figures.badges)
+                    catchLog(figures.marks)
+                    spotMap(sightings: sightings, district: figures.topDistrict, pins: figures.pinCount)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(width: scrollWidth)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if $0 > 0 { scrollWidth = $0 } }
+        .scrollIndicators(.hidden)
+    }
 
     private func shelf(_ trophies: [OwnedVehicle], stats: CollectionStats, pictures: VehicleSightings,
                        wrapped: [String: (sticker: String?, photo: String?)]) -> some View {
@@ -167,7 +250,7 @@ struct MeView: View, Equatable {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeading("Stats") {
                 if !sightings.isEmpty {
-                    SectionChevronLink("All stats") { showStats = true }
+                    SectionChevronLink("All stats", action: onOpenStats)
                 }
             }
             .padding(.top, 18)
@@ -175,7 +258,7 @@ struct MeView: View, Equatable {
             .padding(.horizontal, 22)
 
             Button {
-                if !sightings.isEmpty { showStats = true }
+                if !sightings.isEmpty { onOpenStats() }
             } label: {
                 StatsStrip(items: [
                     (stats.caught.grouped, String(localized: "CAUGHT"), Palette.ink),
@@ -193,25 +276,16 @@ struct MeView: View, Equatable {
     @ViewBuilder private var tipCard: some View {
         // One nudge at a time: the widgets first, then (much later) the tips.
         if !widgetTipSeen, sightings.count >= WidgetTip.afterCatches {
-            TipCard(icon: "square.grid.2x2.fill", kicker: "NEW: WIDGETS", title: "Put your book on your Home Screen") {
-                showWidgetHowTo = true
-                widgetTipSeen = true
-            } dismiss: {
-                withAnimation(.snappy) { widgetTipSeen = true }
-            }
-            .padding(.top, 18)
-            .padding(.horizontal, 22)
-        } else if !supportTipSeen, !TipJar.shared.tipped, SupportAsks.count < SupportAsk.maxAsks,
+            TipCard(icon: "square.grid.2x2.fill", kicker: "NEW: WIDGETS", title: "Put your book on your Home Screen",
+                    open: onOpenWidgetHowTo, dismiss: onDismissWidgetTip)
+                .padding(.top, 18)
+                .padding(.horizontal, 22)
+        } else if !supportTipSeen, !tipped, supportAsks < SupportAsk.maxAsks,
                   sightings.count >= SupportTip.afterCatches {
-            TipCard(icon: "heart.fill", kicker: "ENJOYING TABOR?", title: "Consider supporting it with a tip") {
-                SupportAsks.record()
-                router.supportSheet = .meCard
-                supportTipSeen = true
-            } dismiss: {
-                withAnimation(.snappy) { supportTipSeen = true }
-            }
-            .padding(.top, 18)
-            .padding(.horizontal, 22)
+            TipCard(icon: "heart.fill", kicker: "ENJOYING TABOR?", title: "Consider supporting it with a tip",
+                    open: onOpenSupport, dismiss: onDismissSupportTip)
+                .padding(.top, 18)
+                .padding(.horizontal, 22)
         }
     }
 
@@ -233,15 +307,13 @@ struct MeView: View, Equatable {
     private func spotMap(sightings: [Sighting], district: String?, pins: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeading("Where you spot") {
-                SectionChevronLink("Open map") { showMap = true }
+                SectionChevronLink("Open map", action: onOpenMap)
             }
             .padding(.top, 16)
             .padding(.bottom, 9)
             .padding(.horizontal, 22)
 
-            Button {
-                showMap = true
-            } label: {
+            Button(action: onOpenMap) {
                 SpotSnapshot(sightings: sightings)
                     .frame(height: 190)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -276,6 +348,7 @@ struct MeView: View, Equatable {
 /// doesn't redraw anything.
 private final class MeFigures {
     struct Figures {
+        var version = 0
         var stats = CollectionStats(sightings: [])
         var trophies: [OwnedVehicle] = []
         var badges: [Achievement] = []
@@ -296,6 +369,8 @@ private final class MeFigures {
     }
 
     private var fingerprint: Fingerprint?
+    private var sharedMeKey: Int?
+    private var figuresVersion = 0
     private var records: [SightingRecord]?
     /// The streak ends at midnight without the book changing.
     private var day = Date.distantPast
@@ -310,15 +385,46 @@ private final class MeFigures {
         builtFrom.contains { $0.isDeleted || $0.modelContext == nil }
     }
 
+    @MainActor
+    func matchesBook(queriedCount: Int) -> Bool {
+        let bookState = BookState.shared
+        return fingerprint != nil && bookState.ready && sharedMeKey == bookState.meKey && book.count == queriedCount
+    }
+
+    @MainActor
+    func matchesCurrent(queriedCount: Int) -> Bool {
+        let bookState = BookState.shared
+        return fingerprint != nil
+            && bookState.ready
+            && sharedMeKey == bookState.meKey
+            && builtFrom.count == queriedCount
+            && Calendar.current.isDateInToday(day)
+    }
+
+    @MainActor
     func of(_ sightings: [Sighting], catalog: FleetCatalog) -> Figures {
         let today = Calendar.current.startOfDay(for: Date())
+        let bookState = BookState.shared
+        // Fast O(1) path before scanning every SwiftData object for `isDeleted`: when `BookChores`
+        // reports the same `meKey`, count and day, nothing changed or was deleted.
+        if fingerprint != nil, today == day, bookState.ready,
+           sharedMeKey == bookState.meKey, builtFrom.count == sightings.count {
+            return figures
+        }
+        let deleted = builtFromDeleted
         let next = Self.fingerprint(for: sightings, day: today)
-        if next == fingerprint, !builtFromDeleted { return figures }
+        if next == fingerprint, !deleted {
+            if bookState.ready { sharedMeKey = bookState.meKey }
+            return figures
+        }
+        let t = CACurrentMediaTime()
         fingerprint = next
+        if bookState.ready { sharedMeKey = bookState.meKey }
         builtFrom = sightings
 
         let pictures = VehicleSightings(sightings)
         let recs = sightings.map(\.record)
+        figuresVersion += 1
         if recs != records || today != day {
             let stats = CollectionStats(sightings: recs)
             let trophies = stats.rarest(catalog: catalog, limit: 3)
@@ -334,10 +440,12 @@ private final class MeFigures {
                 pinCount += 1
                 if let d = r.district { districtCounts[d, default: 0] += 1 }
             }
+            let badges = bookState.cachedBadges(for: recs) ?? Achievements.evaluate(recs, catalog: catalog)
             figures = Figures(
+                version: figuresVersion,
                 stats: stats,
                 trophies: trophies,
-                badges: Achievements.evaluate(recs, catalog: catalog),
+                badges: badges,
                 streak: Streak.days(recs.map(\.date)),
                 marks: CatchLog.marks(recs),
                 depotsTouched: "\(hitDepots.count)/\(catalog.depots.count)",
@@ -349,9 +457,11 @@ private final class MeFigures {
             records = recs
             day = today
         } else {
+            figures.version = figuresVersion
             figures.pictures = pictures
             figures.wrappedTrophies = Self.wrappedPictures(for: figures.trophies, in: sightings)
         }
+        TabTiming.step("meFigures", since: t)
         return figures
     }
 

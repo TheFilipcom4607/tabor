@@ -7,6 +7,7 @@ struct TaborApp: App {
     init() {
         LaunchTiming.mark("app")
         HangLog.start()
+        ShotFile.prepare()
         // Every launch lands on CATCH: get the camera built while the first screen is.
         CameraModel.shared.prepare { LaunchTiming.mark("configured") }
     }
@@ -98,28 +99,43 @@ enum BookRoute: Hashable {
 
 @Observable
 final class Router {
-    var tab: AppTab = .catchTab
+    var tab: AppTab = .catchTab {
+        didSet { opened.insert(tab) }
+    }
+    /// Tabs opened so far. Updated right with `tab` so `RootView.body` runs once per first open,
+    /// not twice through an `.onChange`.
+    private(set) var opened: Set<AppTab> = [.catchTab]
     var bookPath: [BookRoute] = []
-    /// Goes up when a photo shared from another app is waiting in `ShareInbox`: CATCH takes it.
-    var sharedPhotos = 0
+    /// CATCH checks both the share inbox and Lock Screen folders when either gets a photo.
+    var incomingPhotos = 0
     /// A model sent from its page in the book (#45): HUNT frames where it's running, then clears it.
     var huntModel: String?
     /// A running vehicle ("BUS#1998") HUNT centres on and opens, from a Live Activity tap (#61).
     var huntVehicle: String?
     /// Rapid fire's shots waiting to be dealt out: kept here, so leaving CATCH keeps them.
     let burst = BurstQueue()
-    /// Goes up when the Lock Screen camera has left shots: CATCH takes them as a burst.
-    var lockedShots = 0
+    /// CATCH goes away on a tab switch. Keep its reads and their results together so
+    /// returning can't start a second Finish or leave the cards on the old screen.
+    var capturing = false
+    var finishing = false
+    var draft: CatchDraft?
+    var cards: BurstCards?
+    var hasReveal: Bool { draft != nil || cards != nil }
+    var canCapture: Bool { !capturing && !finishing && !hasReveal }
+
     /// The Lock Screen camera's session folders, kept from the system's updates: on the first
     /// phone test, checking its list once as the app came up didn't find the shots.
     var lockedFolders: [URL] = []
+    /// Folders currently being read in `takePending()`, so `catchLocked()` doesn't yank you
+    /// back to CATCH while they're already in flight.
+    var readingLockedFolders: Set<URL> = []
 
     /// Shots from the Lock Screen camera (#107), once the phone is unlocked.
     func catchLocked() {
-        guard lockedFolders.contains(where: LockedShot.hasShots) else { return }
+        guard lockedFolders.contains(where: { !readingLockedFolders.contains($0) && LockedShot.hasShots(in: $0) }) else { return }
         tab = .catchTab
         bookPath.removeAll()
-        lockedShots += 1
+        incomingPhotos += 1
     }
 
     /// A photo shared to TABOR: catch it on CATCH, like one picked from the library.
@@ -127,7 +143,7 @@ final class Router {
         guard !ShareInbox.isEmpty else { return }
         tab = .catchTab
         bookPath.removeAll()
-        sharedPhotos += 1
+        incomingPhotos += 1
     }
 
     /// The number just stuck in: its model page scrolls to it, then clears it (#51).
@@ -205,9 +221,9 @@ struct RootView: View {
     @State private var router = Router()
     @State private var badges = BadgeTracker()
     @State private var undo = SightingUndo()
-    /// Tabs opened so far. They stay alive behind the current one, so switching back is
-    /// instant and keeps where you were: HUNT's map and pins, how far down the book you were.
-    @State private var opened: Set<AppTab> = []
+    /// Tabs opened so far live on `router.opened`. They stay alive behind the current one, so
+    /// switching back is instant and keeps where you were: HUNT's map and pins, how far down the
+    /// book you were, and CATCH's viewfinder controls without rebuilding them on every return.
     @State private var tabBarHeight: CGFloat = 0
     @State private var bottomSafeArea: CGFloat = 0
     @State private var keyboardOpen = false
@@ -224,15 +240,14 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            // CATCH goes when you leave it: that's what turns the camera off.
-            // The others are compared by what they're handed (`equatable`), which is next to
-            // nothing: as plain views each counted as changed on every pass of this body.
-            if router.tab == .catchTab { CatchView() }
+            // Every tab stays alive once opened (CATCH starts/stops the camera on `tabActive`),
+            // and is compared by what it's handed (`equatable`), which is next to nothing: as
+            // plain views each counted as changed on every pass of this body.
+            CatchView(router: router).equatable().tabLayer(on: router.tab == .catchTab)
             if keeps(.hunt) { HuntView().equatable().tabLayer(on: router.tab == .hunt) }
             if keeps(.book) { BookTab(tabBarHeight: tabBarHeight).equatable().tabLayer(on: router.tab == .book) }
             if keeps(.me) { MeView().equatable().tabLayer(on: router.tab == .me) }
         }
-        .onChange(of: router.tab, initial: true) { _, tab in opened.insert(tab) }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Folding or unfolding the phone flips it, and every screen lays itself out again.
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
@@ -254,7 +269,7 @@ struct RootView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: undo.pending?.id)
         // An inset rather than a stacked row: lists scroll on under the frosted bar.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            TabBar(selection: $router.tab, bottomSafeArea: bottomSafeArea, keyboardOpen: keyboardOpen) { tab in
+            TabBar(selection: $router.tab, opened: router.opened, bottomSafeArea: bottomSafeArea, keyboardOpen: keyboardOpen) { tab in
                 // Like any tab bar: tapping BOOK again goes back to the index.
                 if tab == .book, !router.bookPath.isEmpty { router.bookPath.removeAll() }
             }
@@ -308,7 +323,7 @@ struct RootView: View {
             for await update in LockedCameraCaptureManager.shared.sessionContentUpdates {
                 switch update {
                 case .initial(let urls): router.lockedFolders = urls
-                case .added(let url): router.lockedFolders.append(url)
+                case .added(let url): if !router.lockedFolders.contains(url) { router.lockedFolders.append(url) }
                 case .removed(let url): router.lockedFolders.removeAll { $0 == url }
                 }
                 // The camera opened and nothing taken: nothing to keep.
@@ -384,7 +399,7 @@ struct RootView: View {
         }
     }
 
-    private func keeps(_ tab: AppTab) -> Bool { router.tab == tab || opened.contains(tab) }
+    private func keeps(_ tab: AppTab) -> Bool { router.tab == tab || router.opened.contains(tab) }
 }
 
 /// What follows from the book changing: stickers kept small, the lists' pictures made ahead,
@@ -404,9 +419,12 @@ private struct BookChores: View, Equatable {
         let number: Int
     }
 
-    private struct ChoresKeys {
+    private struct ChoresKeys: Equatable {
         let pictureKey: Int
         let recordsKey: Int
+        let huntKey: Int
+        let bookKey: Int
+        let meKey: Int
         let widgetKey: String
     }
 
@@ -415,6 +433,9 @@ private struct BookChores: View, Equatable {
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
+            .onChange(of: keys, initial: true) { _, current in
+                BookState.shared.update(huntKey: current.huntKey, bookKey: current.bookKey, meKey: current.meKey)
+            }
             // Stickers from before they were kept as HEIC, or from a restored backup: once the
             // first screen has settled.
             .task {
@@ -435,6 +456,7 @@ private struct BookChores: View, Equatable {
                 let records = sightings.map(\.record)
                 let earned = await Task.detached(priority: .utility) { Achievements.evaluate(records, catalog: catalog) }.value
                 guard !Task.isCancelled else { return }
+                BookState.shared.storeBadges(earned, for: records)
                 if badges.update(earned) { router.badgeEarned() }
                 await WeatherService.backfill(sightings, context: context)
             }
@@ -456,6 +478,9 @@ private struct BookChores: View, Equatable {
     private var choresKeys: ChoresKeys {
         var pictureHasher = Hasher()
         var recordsHasher = Hasher()
+        var huntHasher = Hasher()
+        var bookHasher = Hasher()
+        var meHasher = Hasher()
         var vehicles = Set<VehicleKey>()
         var latest: Sighting?
         var coverIds: [String] = []
@@ -478,6 +503,37 @@ private struct BookChores: View, Equatable {
             recordsHasher.combine(s.stickerFile != nil)
             recordsHasher.combine(s.pairedWith)
             recordsHasher.combine(s.wrap)
+
+            huntHasher.combine(s.number)
+            huntHasher.combine(s.modelId)
+            huntHasher.combine(s.date)
+            huntHasher.combine(s.wrap)
+
+            bookHasher.combine(s.id)
+            bookHasher.combine(s.number)
+            bookHasher.combine(s.modelId)
+            bookHasher.combine(s.date)
+            bookHasher.combine(s.photoFile)
+            bookHasher.combine(s.stickerFile)
+            bookHasher.combine(s.cover)
+            bookHasher.combine(s.wrap)
+
+            meHasher.combine(s.id)
+            meHasher.combine(s.number)
+            meHasher.combine(s.modelId)
+            meHasher.combine(s.date)
+            meHasher.combine(s.latitude)
+            meHasher.combine(s.longitude)
+            meHasher.combine(s.street)
+            meHasher.combine(s.district)
+            meHasher.combine(s.line)
+            meHasher.combine(s.photoFile)
+            meHasher.combine(s.stickerFile)
+            meHasher.combine(s.weatherCode)
+            meHasher.combine(s.temperature)
+            meHasher.combine(s.pairedWith)
+            meHasher.combine(s.cover)
+            meHasher.combine(s.wrap)
 
             vehicles.insert(VehicleKey(modelId: s.modelId, number: s.number))
             if let current = latest {
@@ -502,6 +558,9 @@ private struct BookChores: View, Equatable {
         return ChoresKeys(
             pictureKey: pictureHasher.finalize(),
             recordsKey: recordsHasher.finalize(),
+            huntKey: huntHasher.finalize(),
+            bookKey: bookHasher.finalize(),
+            meKey: meHasher.finalize(),
             widgetKey: widgetKey
         )
     }
@@ -588,11 +647,14 @@ private struct PickAModel: View {
 
 private extension View {
     /// A kept-alive tab: on top when it's the current one, otherwise invisible and out of the way.
+    /// `.animation(nil, value: on)` keeps a tab switch crisp even if a caller sets `router.tab`
+    /// inside `withAnimation`, without suppressing animations inside the tab itself.
     func tabLayer(on: Bool) -> some View {
         opacity(on ? 1 : 0)
+            .zIndex(on ? 1 : 0)
+            .animation(nil, value: on)
             .allowsHitTesting(on)
             .accessibilityHidden(!on)
-            .zIndex(on ? 1 : 0)
             .environment(\.tabActive, on)
     }
 }

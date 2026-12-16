@@ -58,10 +58,21 @@ final class Haptics {
         }
     }
 
-    /// Starts the engine ahead of a moment that will play something soon.
+    /// Starts the engine ahead of a moment that will play something soon, off the main thread's
+    /// critical path so switching back to CATCH never blocks on a synchronous `hapticd` IPC.
     func warmUp() {
-        guard enabled else { return }
-        startEngine()
+        guard enabled, let engine else { return }
+        if !engineRunning {
+            engine.start { [weak self] error in
+                Task { @MainActor in
+                    guard let self, error == nil else { return }
+                    self.engineRunning = true
+                    self.scheduleSleep()
+                }
+            }
+        } else {
+            scheduleSleep()
+        }
     }
 
     private func startEngine() {
@@ -74,6 +85,10 @@ final class Haptics {
                 engineRunning = false
             }
         }
+        scheduleSleep()
+    }
+
+    private func scheduleSleep() {
         sleepTask?.cancel()
         sleepTask = Task { [weak self, awakeFor] in
             try? await Task.sleep(for: awakeFor)
@@ -194,6 +209,12 @@ final class Haptics {
             events.append(tap(land + 0.16 + Double(i) * 0.06 + (i % 2 == 0 ? 0.012 : 0), max(0.25, 0.75 - Float(i) * 0.045), 1))
         }
         play(events, curves: curves, fallback: .success)
+    }
+
+    /// A rapid fire card's reveal: only the sticker landing (a firm hit and a small bounce),
+    /// on the frame it lands after `build`, with no build-up or sparkle before or after.
+    func revealLanding(after build: TimeInterval) {
+        play([tap(build + 0.1, 0.9, 0.4), tap(build + 0.175, 0.45, 0.3)], fallback: .medium)
     }
 
     /// A wrap confirmed by hand on the reveal: a short shimmer.

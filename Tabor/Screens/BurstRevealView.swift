@@ -14,9 +14,19 @@ struct BurstStep {
 }
 
 /// A burst's shots, read, grouped and ordered (`BurstQueue.finish`), ready to deal out.
-struct BurstCards: Identifiable {
+/// Kept as a reference so leaving CATCH mid-burst (widget, Live Activity) resumes on the next
+/// card instead of replaying already-saved catches from card 1.
+@MainActor @Observable final class BurstCards: Identifiable {
     let id = UUID()
     let cards: [BurstCard]
+    var current: [CatchDraft]
+    var index = 0
+    var stuck: [CatchDraft] = []
+
+    init(cards: [BurstCard]) {
+        self.cards = cards
+        self.current = cards.map(\.draft)
+    }
 }
 
 /// Rapid fire's shots (or the Lock Screen camera's) dealt out one card at a time, rarest last,
@@ -24,33 +34,27 @@ struct BurstCards: Identifiable {
 struct BurstRevealView: View {
     let cards: BurstCards
     var reread: (CatchDraft, Data) async -> CatchDraft
-    @State private var current: [CatchDraft]
-    @State private var index = 0
-    @State private var stuck: [CatchDraft] = []
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(Router.self) private var router
 
-    init(cards: BurstCards, reread: @escaping (CatchDraft, Data) async -> CatchDraft) {
-        self.cards = cards
-        self.reread = reread
-        _current = State(initialValue: cards.cards.map(\.draft))
-    }
-
     var body: some View {
         ZStack {
             Palette.bg.ignoresSafeArea()
-            if index < current.count {
-                RevealView(draft: current[index], reread: reread,
-                           step: BurstStep(index: index, count: current.count, shots: shots(index), shown: cards.cards[index].shown,
-                                           done: next))
-                    .id(index)
+            if cards.index < cards.current.count {
+                RevealView(draft: cards.current[cards.index], reread: reread,
+                           step: BurstStep(index: cards.index, count: cards.current.count, shots: shots(cards.index),
+                                           shown: cards.cards[cards.index].shown, done: next))
+                    .id(cards.index)
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
             } else {
-                BurstSummary(before: cards.cards.first?.draft.book.stats ?? CollectionStats(sightings: []), stuck: stuck) {
+                BurstSummary(before: cards.cards.first?.draft.book.stats ?? CollectionStats(sightings: []), stuck: cards.stuck) {
+                    router.cards = nil
                     dismiss()
                 } openBook: { modelId in
+                    router.cards = nil
                     router.openModel(modelId)
+                    dismiss()
                 }
                 .transition(.opacity)
             }
@@ -60,9 +64,10 @@ struct BurstRevealView: View {
             BookQuiet.begin()
         }
         // The summary's up (or the burst was left): what the catches still owe the book goes in.
-        .onChange(of: index >= current.count) { _, done in if done { BookQuiet.end() } }
+        .onChange(of: cards.index >= cards.current.count) { _, done in if done { BookQuiet.end() } }
         .onDisappear {
             BookQuiet.end()
+            if cards.index >= cards.current.count { router.cards = nil }
             router.revealGone()
         }
     }
@@ -71,20 +76,25 @@ struct BurstRevealView: View {
     private func shots(_ i: Int) -> [CatchDraft] {
         let card = cards.cards[i]
         guard card.shots.count > 1 else { return [] }
-        return card.shots.map { var d = $0; d.book = current[i].book; return d }
+        return card.shots.map { var d = $0; d.book = cards.current[i].book; return d }
     }
 
     private func next(_ draft: CatchDraft?) {
-        if let draft { stuck.append(draft) }
-        let n = index + 1
+        // The summary holds the cards long after their last chance to reframe.
+        for shot in cards.cards[cards.index].shots { shot.full?.file.discard() }
+        if let draft { cards.stuck.append(draft) }
+        let n = cards.index + 1
         HangLog.mark("card \(n + 1)")
-        guard n < current.count || !stuck.isEmpty else { return dismiss() }
-        // The book moved on with the last card: "NEW MODEL" and "your 3rd" count from where it is now.
-        if n < current.count, draft != nil {
-            let all = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
-            current[n].book = BookBefore(stats: all.stats, streak: Streak.days(all.map(\.date) + [current[n].date]))
+        guard n < cards.current.count || !cards.stuck.isEmpty else {
+            router.cards = nil
+            return dismiss()
         }
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { index = n }
+        // The book moved on with the last card: "NEW MODEL" and "your 3rd" count from where it is now.
+        if n < cards.current.count, draft != nil {
+            let all = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
+            cards.current[n].book = BookBefore(stats: all.stats, streak: Streak.days(all.map(\.date) + [cards.current[n].date]))
+        }
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { cards.index = n }
     }
 }
 
