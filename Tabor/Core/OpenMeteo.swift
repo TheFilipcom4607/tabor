@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Weather at a catch from Open-Meteo (free, no key). Recent days come from the forecast
 /// API, older ones from the ERA5 archive, so old catches can be filled in too.
@@ -16,19 +17,27 @@ public enum OpenMeteo {
         Date(timeIntervalSince1970: ((date.timeIntervalSince1970 + 1800) / 3600).rounded(.down) * 3600)
     }
 
-    private static func utc(_ format: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.dateFormat = format
-        return f
+    private static let formatters = OSAllocatedUnfairLock<[String: DateFormatter]>(initialState: [:])
+
+    private static func format(_ date: Date, as pattern: String) -> String {
+        formatters.withLock { cache in
+            let f = cache[pattern] ?? {
+                let f = DateFormatter()
+                f.locale = Locale(identifier: "en_US_POSIX")
+                f.timeZone = TimeZone(identifier: "UTC")
+                f.dateFormat = pattern
+                cache[pattern] = f
+                return f
+            }()
+            return f.string(from: date)
+        }
     }
 
     /// Coordinates are rounded to ~1 km: plenty for the weather, and less precise than
     /// where you were standing.
     public static func url(latitude: Double, longitude: Double, date: Date, now: Date = Date()) -> URL {
         let hour = hour(of: date)
-        let day = utc("yyyy-MM-dd").string(from: hour)
+        let day = format(hour, as: "yyyy-MM-dd")
         let recent = now.timeIntervalSince(hour) < forecastReach
         var c = URLComponents(string: recent ? "https://api.open-meteo.com/v1/forecast"
                                              : "https://archive-api.open-meteo.com/v1/archive")!
@@ -55,7 +64,7 @@ public enum OpenMeteo {
     /// The reading for the catch's hour, or nil if Open-Meteo has no data for it yet.
     public static func reading(from json: Data, at date: Date) -> Reading? {
         guard let r = try? JSONDecoder().decode(Response.self, from: json) else { return nil }
-        let key = utc("yyyy-MM-dd'T'HH:mm").string(from: hour(of: date))
+        let key = format(hour(of: date), as: "yyyy-MM-dd'T'HH:mm")
         guard let i = r.hourly.time.firstIndex(of: key), i < r.hourly.temperature_2m.count, i < r.hourly.weather_code.count,
               let t = r.hourly.temperature_2m[i], let code = r.hourly.weather_code[i]
         else { return nil }

@@ -18,11 +18,18 @@ public enum BookOrder: String, CaseIterable, Sendable {
     }
 
     public func sort(_ models: [VehicleModel], stats: CollectionStats) -> [VehicleModel] {
-        // Each model's newest catch, worked out once rather than in every comparison.
+        // Each model's progress / newest catch, worked out once rather than in every comparison.
+        let progress: [String: Double] = self == .progress
+            ? Dictionary(models.compactMap { m in
+                guard stats.ownedCount(modelId: m.id) > 0 else { return nil }
+                // As the rows show it: today's fleet.
+                return (m.id, Double(stats.progress(model: m)) / Double(max(m.progressFleet, 1)))
+            }, uniquingKeysWith: { first, _ in first })
+            : [:]
         let latest = self == .newest
-            ? Dictionary(uniqueKeysWithValues: models.compactMap { m in
+            ? Dictionary(models.compactMap { m in
                 stats.owned(modelId: m.id).map(\.lastSeen).max().map { (m.id, $0) }
-            })
+            }, uniquingKeysWith: { first, _ in first })
             : [:]
         return models.sorted { a, b in
             let oa = stats.ownedCount(modelId: a.id), ob = stats.ownedCount(modelId: b.id)
@@ -30,9 +37,7 @@ public enum BookOrder: String, CaseIterable, Sendable {
             if oa > 0 {
                 switch self {
                 case .progress:
-                    // As the rows show it: today's fleet.
-                    let pa = Double(stats.progress(model: a)) / Double(max(a.progressFleet, 1))
-                    let pb = Double(stats.progress(model: b)) / Double(max(b.progressFleet, 1))
+                    let pa = progress[a.id, default: 0], pb = progress[b.id, default: 0]
                     if pa != pb { return pa > pb }
                 case .newest:
                     if let la = latest[a.id], let lb = latest[b.id], la != lb { return la > lb }

@@ -22,7 +22,10 @@ enum ThumbStore {
 
     /// The sizes the book's lists ask for, which `fill` gets ready ahead of time: a row of the
     /// catch log, a row of the index, a sticker on a model's page.
-    static let logRow = 200, indexRow = 240, page = 500
+    static let logRow = 200, indexRow = 300, page = 500
+    /// Obsolete cache sizes from earlier builds to clean out during `fill`, leaving other
+    /// screens' sizes (such as ME's 420 and 900 trophies) intact.
+    private static let retiredSizes: Set<String> = ["240"]
 
     private static let dir: URL = {
         let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -90,6 +93,19 @@ enum ThumbStore {
         writing.async { write(image, of: file, maxPixel: maxPixel) }
     }
 
+    /// Downsamples `data` for each requested pixel size synchronously off the main thread,
+    /// writes any `ThumbStore` copies on disk, and returns display-ready images to seed `PhotoStore`.
+    static func make(from data: Data, of file: String, sizes: [Int]) -> [Int: UIImage] {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return [:] }
+        var made: [Int: UIImage] = [:]
+        for size in sizes where made[size] == nil {
+            guard let cg = PhotoStore.thumbnail(from: src, maxPixel: size) else { continue }
+            if size <= limit { write(cg, of: file, maxPixel: size) }
+            made[size] = UIImage(cgImage: cg).preparingForDisplay() ?? UIImage(cgImage: cg)
+        }
+        return made
+    }
+
     private static func write(_ image: CGImage, of file: String, maxPixel: Int) {
         guard let data = pack(image) else { return }
         try? FileManager.default.createDirectory(at: folder(file), withIntermediateDirectories: true)
@@ -142,8 +158,17 @@ enum ThumbStore {
     /// deleted takes its copies with it, so this is only for what slipped through).
     static func fill(_ wanted: [String: Set<Int>]) async {
         let fm = FileManager.default
-        for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where !PhotoStore.exists(name) {
-            try? fm.removeItem(at: folder(name))
+        for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] {
+            guard !Task.isCancelled else { return }
+            if !PhotoStore.exists(name) {
+                try? fm.removeItem(at: folder(name))
+            } else {
+                let sub = folder(name)
+                for size in retiredSizes {
+                    let old = sub.appendingPathComponent(size)
+                    if fm.fileExists(atPath: old.path) { try? fm.removeItem(at: old) }
+                }
+            }
         }
         for (file, sizes) in wanted {
             let missing = sizes.filter { $0 <= limit && !has(file, maxPixel: $0) }

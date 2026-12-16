@@ -1,4 +1,5 @@
 import ImageIO
+import os
 import Photos
 import UIKit
 import UniformTypeIdentifiers
@@ -15,7 +16,66 @@ enum PhotoStore {
     /// For Settings' storage line.
     static var folder: URL { dir }
 
-    private static let cache = NSCache<NSString, UIImage>()
+    struct CacheSnapshot: Sendable {
+        let fileGen: UInt64
+        let globalGen: UInt64
+    }
+
+    private struct CacheState {
+        var keys: [String: Set<String>] = [:]
+        var aspects: [String: Double] = [:]
+        var fileGen: [String: UInt64] = [:]
+        var globalGen: UInt64 = 0
+
+        func matches(_ snapshot: CacheSnapshot, for file: String) -> Bool {
+            (fileGen[file] ?? 0) == snapshot.fileGen && globalGen == snapshot.globalGen
+        }
+    }
+
+    private nonisolated(unsafe) static let cache = NSCache<NSString, UIImage>()
+    private static let cacheState = OSAllocatedUnfairLock(initialState: CacheState())
+    private static let exifDateFormatter: OSAllocatedUnfairLock<DateFormatter> = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return OSAllocatedUnfairLock(initialState: f)
+    }()
+
+    private static func cacheKey(_ file: String, maxPixel: Int) -> String { "\(file)@\(maxPixel)" }
+
+    static func snapshot(for file: String) -> CacheSnapshot {
+        cacheState.withLock { CacheSnapshot(fileGen: $0.fileGen[file] ?? 0, globalGen: $0.globalGen) }
+    }
+
+    static func seedCache(_ image: UIImage, for file: String, maxPixel: Int, snapshot: CacheSnapshot? = nil) {
+        if snapshot == nil, !exists(file) { return }
+        let key = cacheKey(file, maxPixel: maxPixel)
+        cacheState.withLock { state in
+            if let snapshot, !state.matches(snapshot, for: file) { return }
+            cache.setObject(image, forKey: key as NSString)
+            state.keys[file, default: []].insert(key)
+        }
+    }
+
+    @discardableResult
+    private static func storeThumbnail(_ image: UIImage, for file: String, maxPixel: Int, snapshot: CacheSnapshot) -> Bool {
+        let key = cacheKey(file, maxPixel: maxPixel)
+        return cacheState.withLock { state in
+            guard state.matches(snapshot, for: file) else { return false }
+            cache.setObject(image, forKey: key as NSString)
+            state.keys[file, default: []].insert(key)
+            return true
+        }
+    }
+
+    private static func evictCache(for file: String) {
+        cacheState.withLock { state in
+            let keys = state.keys.removeValue(forKey: file) ?? []
+            for key in keys { cache.removeObject(forKey: key as NSString) }
+            state.aspects.removeValue(forKey: file)
+            state.fileGen[file, default: 0] &+= 1
+        }
+    }
 
     static func save(_ data: Data, ext: String = "jpg") -> String? {
         let name = UUID().uuidString + "." + ext
@@ -36,12 +96,13 @@ enum PhotoStore {
         try data.write(to: url(name), options: .atomic)
         // Small copies of whatever had the name before aren't of this.
         ThumbStore.remove(name)
+        evictCache(for: name)
     }
 
     static func delete(_ file: String) {
         try? FileManager.default.removeItem(at: url(file))
         ThumbStore.remove(file)
-        cache.removeAllObjects()
+        evictCache(for: file)
     }
 
     /// Removes every stored photo and sticker (the folder itself stays).
@@ -51,7 +112,13 @@ enum PhotoStore {
             try? fm.removeItem(at: f)
         }
         ThumbStore.removeAll()
-        cache.removeAllObjects()
+        cacheState.withLock { state in
+            cache.removeAllObjects()
+            state.keys.removeAll()
+            state.aspects.removeAll()
+            state.fileGen.removeAll()
+            state.globalGen &+= 1
+        }
     }
 
     /// The book's own copy of a catch: the app never shows it bigger than a screen, so it keeps
@@ -170,6 +237,13 @@ enum PhotoStore {
 
     /// Width over height as the photo is seen (EXIF rotation applied), from its header alone.
     static func aspect(_ file: String) -> Double? {
+        let lookup = cacheState.withLock { state -> (aspect: Double?, snapshot: CacheSnapshot) in
+            if let cached = state.aspects[file] {
+                return (cached, CacheSnapshot(fileGen: 0, globalGen: 0))
+            }
+            return (nil, CacheSnapshot(fileGen: state.fileGen[file] ?? 0, globalGen: state.globalGen))
+        }
+        if let cached = lookup.aspect { return cached }
         guard let src = CGImageSourceCreateWithURL(url(file) as CFURL, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
               let w = props[kCGImagePropertyPixelWidth] as? Double, let h = props[kCGImagePropertyPixelHeight] as? Double,
@@ -177,26 +251,37 @@ enum PhotoStore {
         else { return nil }
         // Orientations 5–8 are turned a quarter.
         let turned = (props[kCGImagePropertyOrientation] as? Int).map { $0 >= 5 } ?? false
-        return turned ? h / w : w / h
+        let ratio = turned ? h / w : w / h
+        cacheState.withLock { state in
+            guard state.matches(lookup.snapshot, for: file) else { return }
+            state.aspects[file] = ratio
+        }
+        return ratio
     }
 
     static func thumbnail(_ file: String, maxPixel: Int) -> UIImage? {
-        let key = "\(file)@\(maxPixel)" as NSString
-        if let hit = cache.object(forKey: key) { return hit }
+        let key = cacheKey(file, maxPixel: maxPixel)
+        let lookup = cacheState.withLock { state -> (image: UIImage?, snapshot: CacheSnapshot) in
+            if let hit = cache.object(forKey: key as NSString) {
+                return (hit, CacheSnapshot(fileGen: 0, globalGen: 0))
+            }
+            return (nil, CacheSnapshot(fileGen: state.fileGen[file] ?? 0, globalGen: state.globalGen))
+        }
+        if let hit = lookup.image { return hit }
         // A list's size: there may be a small copy ready, far quicker to open than the picture.
         let small = maxPixel <= ThumbStore.limit
         if small, let ready = ThumbStore.load(file, maxPixel: maxPixel) {
-            cache.setObject(ready, forKey: key)
+            storeThumbnail(ready, for: file, maxPixel: maxPixel, snapshot: lookup.snapshot)
             return ready
         }
         guard let src = CGImageSourceCreateWithURL(url(file) as CFURL, nil),
               let cg = thumbnail(from: src, maxPixel: maxPixel) else { return nil }
-        if small { ThumbStore.keep(cg, of: file, maxPixel: maxPixel) }
         // Decoded once into what the screen draws as it is. A HEIC sticker decodes with straight
         // (not premultiplied) alpha, which the screen otherwise converts again on every redraw:
         // scrolling past stickers jittered.
         let img = UIImage(cgImage: cg).preparingForDisplay() ?? UIImage(cgImage: cg)
-        cache.setObject(img, forKey: key)
+        let stored = storeThumbnail(img, for: file, maxPixel: maxPixel, snapshot: lookup.snapshot)
+        if small && stored { ThumbStore.keep(cg, of: file, maxPixel: maxPixel) }
         return img
     }
 
@@ -218,10 +303,7 @@ enum PhotoStore {
         var date: Date?
         if let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any],
            let s = exif[kCGImagePropertyExifDateTimeOriginal] as? String {
-            let f = DateFormatter()
-            f.dateFormat = "yyyy:MM:dd HH:mm:ss"
-            f.locale = Locale(identifier: "en_US_POSIX")
-            date = f.date(from: s)
+            date = exifDateFormatter.withLock { $0.date(from: s) }
         }
         guard let gps = props[kCGImagePropertyGPSDictionary] as? [CFString: Any],
               var lat = gps[kCGImagePropertyGPSLatitude] as? Double,

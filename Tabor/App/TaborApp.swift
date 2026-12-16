@@ -56,6 +56,22 @@ private struct WindowClearance: ViewModifier {
 struct LaunchGate: View {
     static let onboardedKey = "onboarded"
     @AppStorage(Self.onboardedKey) private var onboarded = false
+
+    var body: some View {
+        if onboarded {
+            RootView()
+                .transition(.opacity)
+        } else {
+            UnonboardedGate { withAnimation(.easeInOut(duration: 0.35)) { onboarded = true } }
+                .transition(.opacity)
+        }
+    }
+}
+
+/// Only attached while `onboarded` is false, so onboarded launches avoid a root `@Query`
+/// that would otherwise re-evaluate `LaunchGate` whenever the book changes.
+private struct UnonboardedGate: View {
+    let finish: () -> Void
     @Query(Self.oneCatch) private var anyCatch: [Sighting]
 
     private static var oneCatch: FetchDescriptor<Sighting> {
@@ -65,11 +81,11 @@ struct LaunchGate: View {
     }
 
     var body: some View {
-        if onboarded || !anyCatch.isEmpty {
+        if !anyCatch.isEmpty {
             RootView()
                 .transition(.opacity)
         } else {
-            OnboardingView { withAnimation(.easeInOut(duration: 0.35)) { onboarded = true } }
+            OnboardingView(done: finish)
                 .transition(.opacity)
         }
     }
@@ -193,6 +209,8 @@ struct RootView: View {
     /// instant and keeps where you were: HUNT's map and pins, how far down the book you were.
     @State private var opened: Set<AppTab> = []
     @State private var tabBarHeight: CGFloat = 0
+    @State private var bottomSafeArea: CGFloat = 0
+    @State private var keyboardOpen = false
     /// An opened foldable: see `EnvironmentValues.wide` and `.tall`.
     @State private var wide = false
     @State private var tall = false
@@ -236,14 +254,23 @@ struct RootView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: undo.pending?.id)
         // An inset rather than a stacked row: lists scroll on under the frosted bar.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            TabBar(selection: $router.tab) { tab in
+            TabBar(selection: $router.tab, bottomSafeArea: bottomSafeArea, keyboardOpen: keyboardOpen) { tab in
                 // Like any tab bar: tapping BOOK again goes back to the index.
                 if tab == .book, !router.bookPath.isEmpty { router.bookPath.removeAll() }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tabBarHeight = $0 }
         }
+        // Measured outside `.safeAreaInset` so it never feeds `tabBarHeight` back into itself:
+        // live bottom inset detects the software keyboard, while the background probe ignores
+        // `.keyboard` so `bottomSafeArea` stays at the device hardware safe area.
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { keyboardOpen = $0 > bottomSafeArea + 40 }
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomSafeArea = $0 }
+                .ignoresSafeArea(.keyboard)
+        }
         .background(Palette.bg.ignoresSafeArea())
-        .background { BookChores(badges: badges) }
+        .background { BookChores(badges: badges).equatable() }
         .environment(router)
         .environment(undo)
         .environment(\.wide, wide)
@@ -364,14 +391,27 @@ struct RootView: View {
 /// badges, weather, widgets. A view of its own, with the only whole-book query outside the
 /// tabs, so `RootView` holds none: its body runs on every tab switch, and with the book in
 /// it each switch went through every catch twice over.
-private struct BookChores: View {
+private struct BookChores: View, Equatable {
+    nonisolated static func == (a: BookChores, b: BookChores) -> Bool { true }
+
     let badges: BadgeTracker
     @Query private var sightings: [Sighting]
     @Environment(\.modelContext) private var context
     @Environment(Router.self) private var router
 
+    private struct VehicleKey: Hashable {
+        let modelId: String
+        let number: Int
+    }
+
+    private struct ChoresKeys {
+        let pictureKey: Int
+        let recordsKey: Int
+        let widgetKey: String
+    }
+
     var body: some View {
-        let records = sightings.map(\.record), widgetKey = widgetKey
+        let keys = choresKeys
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
@@ -382,25 +422,26 @@ private struct BookChores: View {
                 await TaborStore.compactStickers(sightings, in: context)
             }
             // The lists' small pictures, made ahead of time and out of the way (`ThumbStore`).
-            .task(id: pictureKey, priority: .utility) {
+            .task(id: keys.pictureKey, priority: .utility) {
                 guard await settled() else { return }
                 await ThumbStore.fill(VehicleSightings(sightings).smallCopies)
             }
             // Badges: celebrate anything newly earned, and fill in weather for the weather ones.
             // A catch saves more than once in its first seconds (pictures, place, weather): let
             // it settle, then work the rules out off the main thread, which animates the book.
-            .task(id: records) {
+            .task(id: keys.recordsKey) {
                 let catalog = Fleet.catalog
                 guard await settled() else { return }
+                let records = sightings.map(\.record)
                 let earned = await Task.detached(priority: .utility) { Achievements.evaluate(records, catalog: catalog) }.value
                 guard !Task.isCancelled else { return }
                 if badges.update(earned) { router.badgeEarned() }
                 await WeatherService.backfill(sightings, context: context)
             }
             // Refresh the Home / Lock Screen widgets whenever what they show could have changed.
-            .task(id: widgetKey) {
+            .task(id: keys.widgetKey) {
                 guard await settled() else { return }
-                await WidgetBridge.publish(sightings, key: widgetKey)
+                await WidgetBridge.publish(sightings, key: keys.widgetKey)
                 // A tracked vehicle just went into the book: its Live Activity says so and ends.
                 TrackService.shared.endCaught(sightings)
             }
@@ -412,24 +453,57 @@ private struct BookChores: View {
         (try? await Task.sleep(for: .seconds(2))) != nil
     }
 
-    /// Changes when any catch's picture does.
-    private var pictureKey: Int {
-        var hasher = Hasher()
-        for s in sightings {
-            hasher.combine(s.stickerFile)
-            hasher.combine(s.photoFile)
-            hasher.combine(s.cover)
-        }
-        return hasher.finalize()
-    }
+    private var choresKeys: ChoresKeys {
+        var pictureHasher = Hasher()
+        var recordsHasher = Hasher()
+        var vehicles = Set<VehicleKey>()
+        var latest: Sighting?
+        var coverIds: [String] = []
 
-    private var widgetKey: String {
-        let latest = sightings.max { $0.date < $1.date }
-        let vehicles = Set(sightings.map { "\($0.modelId)#\($0.number)" }).count
-        return [String(sightings.count), String(vehicles), latest?.id.uuidString, latest?.modelId, latest.map { String($0.number) },
-                latest?.stickerFile, latest?.photoFile,
-                // A picture picked for the book changes the cards too.
-                sightings.filter { $0.cover == true }.map(\.id.uuidString).sorted().joined()].map { $0 ?? "-" }.joined(separator: "|")
+        for s in sightings {
+            pictureHasher.combine(s.stickerFile)
+            pictureHasher.combine(s.photoFile)
+            pictureHasher.combine(s.cover)
+
+            recordsHasher.combine(s.number)
+            recordsHasher.combine(s.modelId)
+            recordsHasher.combine(s.date)
+            recordsHasher.combine(s.line)
+            recordsHasher.combine(s.district)
+            recordsHasher.combine(s.street)
+            recordsHasher.combine(s.latitude)
+            recordsHasher.combine(s.longitude)
+            recordsHasher.combine(s.weatherCode)
+            recordsHasher.combine(s.temperature)
+            recordsHasher.combine(s.stickerFile != nil)
+            recordsHasher.combine(s.pairedWith)
+            recordsHasher.combine(s.wrap)
+
+            vehicles.insert(VehicleKey(modelId: s.modelId, number: s.number))
+            if let current = latest {
+                if current.date < s.date { latest = s }
+            } else {
+                latest = s
+            }
+            if s.cover == true { coverIds.append(s.id.uuidString) }
+        }
+
+        let widgetKey = [
+            String(sightings.count),
+            String(vehicles.count),
+            latest?.id.uuidString,
+            latest?.modelId,
+            latest.map { String($0.number) },
+            latest?.stickerFile,
+            latest?.photoFile,
+            coverIds.sorted().joined(),
+        ].map { $0 ?? "-" }.joined(separator: "|")
+
+        return ChoresKeys(
+            pictureKey: pictureHasher.finalize(),
+            recordsKey: recordsHasher.finalize(),
+            widgetKey: widgetKey
+        )
     }
 }
 

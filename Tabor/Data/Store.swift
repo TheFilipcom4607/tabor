@@ -247,29 +247,41 @@ extension Array where Element: PicturedCatch {
 
     /// The sighting picked for the book, if it still has a picture.
     func cover(number: Int, modelId: String) -> Element? {
-        of(number: number, modelId: modelId).first { $0.cover == true && $0.hasPicture }
+        of(number: number, modelId: modelId).firstCover
     }
 
     /// The vehicle's photo: the picked sighting's, else the most recent one.
     func photo(number: Int, modelId: String) -> String? {
-        let list = of(number: number, modelId: modelId)
-        if let c = list.first(where: { $0.cover == true && $0.hasPicture }), let p = c.photoFile { return p }
-        return list.lazy.compactMap(\.photoFile).first
+        of(number: number, modelId: modelId).vehiclePhoto
     }
 
     /// The sighting whose picture the book shows: the picked one, else the newest with a sticker,
     /// else the newest with a photo.
     func pictured(number: Int, modelId: String) -> Element? {
-        let list = of(number: number, modelId: modelId)
-        return list.first { $0.cover == true && $0.hasPicture } ?? list.first { $0.stickerFile != nil } ?? list.first { $0.hasPicture }
+        of(number: number, modelId: modelId).vehiclePictured
     }
 
     /// The vehicle's die-cut sticker: the picked sighting's (none if it has only a photo, so
     /// that photo shows), else the newest.
     func sticker(number: Int, modelId: String) -> String? {
-        let list = of(number: number, modelId: modelId)
-        if let c = list.first(where: { $0.cover == true && $0.hasPicture }) { return c.stickerFile }
-        return list.lazy.compactMap(\.stickerFile).first
+        of(number: number, modelId: modelId).vehicleSticker
+    }
+
+    // Shared rules once a vehicle's sightings are already grouped and sorted newest-first.
+    fileprivate var firstCover: Element? { first { $0.cover == true && $0.hasPicture } }
+
+    fileprivate var vehiclePhoto: String? {
+        if let c = firstCover, let p = c.photoFile { return p }
+        return lazy.compactMap(\.photoFile).first
+    }
+
+    fileprivate var vehiclePictured: Element? {
+        firstCover ?? first { $0.stickerFile != nil } ?? first { $0.hasPicture }
+    }
+
+    fileprivate var vehicleSticker: String? {
+        if let c = firstCover { return c.stickerFile }
+        return lazy.compactMap(\.stickerFile).first
     }
 }
 
@@ -287,16 +299,18 @@ struct VehicleSightings {
 
     init(_ sightings: [Sighting]) {
         byVehicle = Dictionary(grouping: sightings) { Key(number: $0.number, modelId: $0.modelId) }
+            .mapValues { $0.sorted { $0.date > $1.date } }
     }
 
-    /// The vehicle's own sightings, in the book's order.
+    /// The vehicle's own sightings, in the book's order (newest first).
     private func of(_ number: Int, _ modelId: String) -> [Sighting] {
         byVehicle[Key(number: number, modelId: modelId)] ?? []
     }
 
-    func sticker(number: Int, modelId: String) -> String? { of(number, modelId).sticker(number: number, modelId: modelId) }
-    func photo(number: Int, modelId: String) -> String? { of(number, modelId).photo(number: number, modelId: modelId) }
-    func pictured(number: Int, modelId: String) -> Sighting? { of(number, modelId).pictured(number: number, modelId: modelId) }
+    func latest(number: Int, modelId: String) -> Sighting? { of(number, modelId).first }
+    func sticker(number: Int, modelId: String) -> String? { of(number, modelId).vehicleSticker }
+    func photo(number: Int, modelId: String) -> String? { of(number, modelId).vehiclePhoto }
+    func pictured(number: Int, modelId: String) -> Sighting? { of(number, modelId).vehiclePictured }
 
     /// Caught in an event wrap at least once.
     func inWrap(number: Int, modelId: String) -> Bool { of(number, modelId).contains { $0.wrap != nil } }
@@ -314,9 +328,8 @@ struct VehicleSightings {
             guard let file, !file.hasSuffix(".png") else { return }
             wanted[file, default: []].formUnion(sizes)
         }
-        for (key, list) in byVehicle {
-            want(list.sticker(number: key.number, modelId: key.modelId) ?? list.photo(number: key.number, modelId: key.modelId),
-                 [ThumbStore.indexRow, ThumbStore.page])
+        for (_, list) in byVehicle {
+            want(list.vehicleSticker ?? list.vehiclePhoto, [ThumbStore.indexRow, ThumbStore.page])
             for s in list { want(s.stickerFile ?? s.photoFile, [ThumbStore.logRow]) }
         }
         return wanted
