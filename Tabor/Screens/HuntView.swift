@@ -362,35 +362,9 @@ struct HuntView: View, Equatable {
     /// Header and filters at the top, the card at the bottom, the map between them.
     private func phonePanel(shown: [WantedPin], selected: WantedPin?, picked: HuntTargets) -> some View {
         VStack(spacing: 12) {
-            header
-            filterBar
-            if !picked.isEmpty {
-                targetChips
-                    .padding(.top, -4)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            if let out = wrapsOut.first, selectedId != out.id {
-                wrapBanner(out, more: wrapsOut.count - 1)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
+            topChrome(picked: picked)
             Spacer()
-            HStack(spacing: 8) {
-                if let tracked = track.trackedId, tracked != selectedId {
-                    trackedButton(tracked)
-                        .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
-                }
-                Spacer()
-                if let selected, !following {
-                    followButton(selected)
-                        .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
-                }
-                if here != nil, offDefaultView || facing || fix.hasHeading {
-                    locationButton
-                        .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
-                }
-                mapStyleButton
-            }
-            .padding(.horizontal, 14)
+            mapButtons(selected: selected)
             bottomCard(shown: shown, selected: selected)
                 .padding(.horizontal, 14)
                 .padding(.bottom, 10)
@@ -403,17 +377,7 @@ struct HuntView: View, Equatable {
     private func widePanel(shown: [WantedPin], selected: WantedPin?, picked: HuntTargets) -> some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 12) {
-                header
-                filterBar
-                if !picked.isEmpty {
-                    targetChips
-                        .padding(.top, -4)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-                if let out = wrapsOut.first, selectedId != out.id {
-                    wrapBanner(out, more: wrapsOut.count - 1)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
+                topChrome(picked: picked)
                 bottomCard(shown: shown, selected: selected)
                     .padding(.horizontal, 14)
                 Spacer(minLength: 10)
@@ -434,7 +398,7 @@ struct HuntView: View, Equatable {
                     trackedButton(tracked)
                         .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
                 }
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     if let selected, !following {
                         followButton(selected)
                             .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
@@ -446,6 +410,7 @@ struct HuntView: View, Equatable {
                     mapStyleButton
                 }
             }
+            .glassContainer(spacing: 6)
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
         }
@@ -458,45 +423,56 @@ struct HuntView: View, Equatable {
     private func tallPanel(shown: [WantedPin], selected: WantedPin?, picked: HuntTargets) -> some View {
         FoldSplit {
             VStack(spacing: 12) {
-                header
-                filterBar
-                if !picked.isEmpty {
-                    targetChips
-                        .padding(.top, -4)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-                if let out = wrapsOut.first, selectedId != out.id {
-                    wrapBanner(out, more: wrapsOut.count - 1)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
+                topChrome(picked: picked)
                 Spacer()
-                HStack(spacing: 8) {
-                    if let tracked = track.trackedId, tracked != selectedId {
-                        trackedButton(tracked)
-                            .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
-                    }
-                    Spacer()
-                    if let selected, !following {
-                        followButton(selected)
-                            .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
-                    }
-                    if here != nil, offDefaultView || facing || fix.hasHeading {
-                        locationButton
-                            .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
-                    }
-                    mapStyleButton
-                }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 10)
+                mapButtons(selected: selected)
+                    .padding(.bottom, 10)
             }
         } bottom: {
             bottomCard(shown: shown, selected: selected)
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
+                .padding(.bottom, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Palette.bg.ignoresSafeArea(edges: [.bottom, .horizontal]))
         }
+    }
+
+    @ViewBuilder
+    private func topChrome(picked: HuntTargets) -> some View {
+        header
+        filterBar
+        if !picked.isEmpty {
+            targetChips
+                .padding(.top, -4)
+                .transition(.move(edge: .top).combined(with: .opacity))
+        }
+        if let out = wrapsOut.first, selectedId != out.id {
+            wrapBanner(out, more: wrapsOut.count - 1)
+                .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    private func mapButtons(selected: WantedPin?) -> some View {
+        HStack(spacing: 6) {
+            if let tracked = track.trackedId, tracked != selectedId {
+                trackedButton(tracked)
+                    .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
+            }
+            Spacer(minLength: 0)
+            if let selected, !following {
+                followButton(selected)
+                    .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
+            }
+            if here != nil, offDefaultView || facing || fix.hasHeading {
+                locationButton
+                    .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
+            }
+            mapStyleButton
+        }
+        .glassContainer(spacing: 6)
+        .padding(.horizontal, 14)
     }
 
     /// Rows a list shows before it scrolls: a phone keeps the map above it open, the side
@@ -859,7 +835,7 @@ struct HuntView: View, Equatable {
                 }
                 queryFocused = true
             } label: {
-                Label(String(localized: "SEARCH").capitalized, systemImage: "magnifyingglass")
+                Label(String(localized: "SEARCH").sentenceCased, systemImage: "magnifyingglass")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.ink)
                     .padding(.horizontal, 12)
@@ -883,13 +859,14 @@ struct HuntView: View, Equatable {
             .frame(height: 36)
             .controlGlass()
         }
+        .glassContainer(spacing: 8)
         .padding(.top, 6)
         .padding(.horizontal, 20)
     }
 
     /// Replaces the title row while searching: the field, and Cancel to close it.
     private var searchField: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 12, weight: .bold))
@@ -909,19 +886,28 @@ struct HuntView: View, Equatable {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 14))
                             .foregroundStyle(.white.opacity(0.5))
+                            .hitArea(top: 6, bottom: 6, sides: 6)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Clear the search")
                 }
             }
-            .padding(.vertical, 8)
             .padding(.horizontal, 12)
-            .controlGlass()
-            Button("Cancel") { endSearch() }
-                .font(TaborFont.grotesk(15, 600))
-                .foregroundStyle(Palette.radar)
+            .frame(height: 36)
+            .controlGlass(Capsule(), interactive: true)
+            Button { endSearch() } label: {
+                Text("Cancel")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 13)
+                    .frame(height: 36)
+                    .controlGlass(Capsule(), interactive: true)
+                    .hitArea(top: 4, bottom: 4, sides: 4)
+            }
+            .buttonStyle(.plain)
         }
-        .padding(.top, 2)
+        .glassContainer(spacing: 8)
+        .padding(.top, 6)
         .padding(.horizontal, 20)
         .transition(.opacity)
     }
@@ -952,8 +938,9 @@ struct HuntView: View, Equatable {
                                     .font(.system(size: 11, weight: .bold))
                                     .foregroundStyle(on ? Palette.bg : Palette.yellow)
                                     .padding(.horizontal, -2)
+                                    .frame(minHeight: 16)
                             } else {
-                                Text(f.name.capitalized)
+                                Text(f.name.sentenceCased)
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(on ? Palette.bg : Palette.ink)
                                     .lineLimit(1)
@@ -968,7 +955,7 @@ struct HuntView: View, Equatable {
                         .hitArea(top: 6, bottom: 8, sides: 0)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(f.name.capitalized)
+                    .accessibilityLabel(f.name.sentenceCased)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -977,30 +964,39 @@ struct HuntView: View, Equatable {
             Spacer(minLength: 0)
             filterButton(compact: tight)
         }
+        .glassContainer(spacing: tight ? 5 : 7)
         .padding(.horizontal, 20)
     }
 
     /// Opens the filter sheet; lit, with the number of picks, while a filter is on.
     private func filterButton(compact: Bool) -> some View {
         let on = !targets.isEmpty
+        let iconOnly = compact && !on
         return Button {
             Haptics.shared.tick()
             showFilters = true
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 11, weight: .bold))
-                if on || !compact {
-                    Text(on ? String(targets.count) : String(localized: "FILTER").capitalized)
+            Group {
+                if iconOnly {
+                    Image(systemName: "line.3.horizontal.decrease")
                         .font(.system(size: 13, weight: .semibold))
-                        .contentTransition(.numericText())
+                        .frame(width: 36, height: 36)
+                        .controlGlass(Circle(), interactive: true)
+                } else {
+                    HStack(spacing: 5) {
+                        Image(systemName: "line.3.horizontal.decrease")
+                            .font(.system(size: 11.5, weight: .bold))
+                        Text(on ? String(targets.count) : String(localized: "FILTER").sentenceCased)
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineLimit(1)
+                            .contentTransition(.numericText())
+                    }
+                    .padding(.horizontal, compact ? 11 : 12)
+                    .frame(height: 36)
+                    .controlGlass(Capsule(), tint: on ? Palette.radar : nil, interactive: true)
                 }
             }
-            .foregroundStyle(on ? Palette.bg : .white.opacity(0.75))
-            .frame(height: 36)
-            .padding(.horizontal, compact ? 12 : 11)
-            .background(on ? Palette.radar : .clear, in: Capsule())
-            .controlGlass(interactive: true)
+            .foregroundStyle(on ? Palette.bg : Palette.ink)
             // As the chips, and out towards the screen's edge too: people open their saved
             // filter in a hurry (#109).
             .hitArea(top: 6, bottom: 8, sides: 3, trailing: 14)
@@ -1015,35 +1011,39 @@ struct HuntView: View, Equatable {
         return ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 if let kind = picked.kind {
-                    targetChip(kind == .bus ? String(localized: "BUSES ONLY") : String(localized: "TRAMS ONLY"), color: Palette.ink) { targets.kind = nil }
+                    targetChip((kind == .bus ? String(localized: "BUSES ONLY") : String(localized: "TRAMS ONLY")).sentenceCased,
+                               color: Palette.ink) { targets.kind = nil }
                 }
                 ForEach(Tier.allCases.filter { picked.tiers.contains($0) }, id: \.self) { t in
-                    targetChip(t.name, color: t.mapColor) { targets.tiers.subtract([t]) }
+                    targetChip(t.name.sentenceCased, color: t.mapColor) { targets.tiers.subtract([t]) }
                 }
                 ForEach(picked.models.compactMap(catalog.model(id:)).sorted { $0.name < $1.name }) { m in
-                    targetChip(m.name.uppercased(), color: m.tier.mapColor) { targets.models.subtract([m.id]) }
+                    targetChip(m.name, color: m.tier.mapColor) { targets.models.subtract([m.id]) }
                 }
                 if let line = picked.line {
-                    targetChip(String(localized: "LINE \(line)"), color: Palette.ink) { targets.line = nil }
+                    targetChip(String(localized: "Line \(line)"), color: Palette.ink) { targets.line = nil }
                 }
                 ForEach(picked.lengths.sorted(), id: \.self) { l in
-                    targetChip(l.name, color: Palette.ink) { targets.lengths.remove(l) }
+                    targetChip(l.name.sentenceCased, color: Palette.ink) { targets.lengths.remove(l) }
                 }
                 ForEach(ModelSpecs.Drive.allCases.filter { picked.drives.contains($0) }, id: \.self) { d in
-                    targetChip(d.name, color: Palette.ink) { targets.drives.remove(d) }
+                    targetChip(d == .cng || d == .lng ? d.name : d.name.sentenceCased, color: Palette.ink) { targets.drives.remove(d) }
                 }
                 ForEach(ModelSpecs.Floor.allCases.filter { picked.floors.contains($0) }, id: \.self) { f in
-                    targetChip(f.name.uppercased(), color: Palette.ink) { targets.floors.remove(f) }
+                    targetChip(f.name, color: Palette.ink) { targets.floors.remove(f) }
                 }
                 ForEach(Livery.allCases.filter { picked.paints.contains($0) }, id: \.self) { l in
-                    targetChip(l.name, color: Palette.ink) { targets.paints.remove(l) }
+                    let label = l == .autosanPrototype ? String(localized: "Autosan prototype") : l.name.sentenceCased
+                    targetChip(label, color: Palette.ink) { targets.paints.remove(l) }
                 }
                 ForEach(picked.generations.sorted(by: >), id: \.self) { g in
-                    targetChip(g.name, color: Palette.ink) { targets.generations.remove(g) }
+                    targetChip("Urbino \(g.roman)", color: Palette.ink) { targets.generations.remove(g) }
                 }
             }
             .padding(.horizontal, 20)
+            .padding(.vertical, 5)
         }
+        .padding(.vertical, -5)
         .scrollIndicators(.hidden)
     }
 
@@ -1053,7 +1053,9 @@ struct HuntView: View, Equatable {
             withAnimation(.snappy) { remove() }
         } label: {
             HStack(spacing: 6) {
-                Mono(text, size: 10.5, weight: 600, spacing: 0.08, color: color)
+                Text(text)
+                    .font(TaborFont.grotesk(12.5, 600))
+                    .foregroundStyle(color)
                     .lineLimit(1)
                 Image(systemName: "xmark")
                     .font(.system(size: 8.5, weight: .heavy))
@@ -1062,11 +1064,11 @@ struct HuntView: View, Equatable {
             .padding(.vertical, 6)
             .padding(.leading, 11)
             .padding(.trailing, 9)
-            .glass(Capsule())
-            .overlay(Capsule().stroke(color.opacity(0.45)))
+            .controlGlass(Capsule(), tint: Palette.radar.opacity(0.18), interactive: true)
+            .hitArea(top: 5, bottom: 5, sides: 2)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Remove \(text.capitalized) from the filter")
+        .accessibilityLabel("Remove \(text) from the filter")
     }
 
     /// Like Apple Maps' arrow: away from the 3 km around you, it goes back there; on it, it
@@ -1082,18 +1084,22 @@ struct HuntView: View, Equatable {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: facing ? "location.north.line.fill" : away ? "location" : "location.fill")
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.system(size: 11.5, weight: .semibold))
                     .contentTransition(.symbolEffect(.replace))
-                Mono("3 KM", size: 11, weight: 600, spacing: 0.1, color: Palette.radar)
+                Text(String(localized: "3 KM").sentenceCased)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundStyle(Palette.radar)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .glass(Capsule())
-            .overlay(Capsule().fill(Palette.radar.opacity(facing ? 0.16 : 0)).allowsHitTesting(false))
-            .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+            .padding(.horizontal, 11)
+            .frame(height: 36)
+            .controlGlass(Capsule(), tint: facing ? Palette.radar.opacity(0.22) : nil, interactive: true)
+            .preGlassShadow()
+            .hitArea(top: 4, bottom: 4, sides: 2)
         }
         .buttonStyle(.plain)
+        .layoutPriority(1)
         .accessibilityLabel(facing ? "Turn the map back to north"
                             : away ? "Back to 3 kilometres around you" : "Turn the map the way you're facing")
     }
@@ -1106,16 +1112,21 @@ struct HuntView: View, Equatable {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "scope")
-                    .font(.system(size: 10.5, weight: .bold))
-                Mono("FOLLOW", size: 11, weight: 600, spacing: 0.1, color: Palette.radar)
+                    .font(.system(size: 11.5, weight: .semibold))
+                Text(String(localized: "FOLLOW").sentenceCased)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundStyle(Palette.radar)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .glass(Capsule())
-            .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+            .padding(.horizontal, 11)
+            .frame(height: 36)
+            .controlGlass(Capsule(), interactive: true)
+            .preGlassShadow()
+            .hitArea(top: 4, bottom: 4, sides: 2)
         }
         .buttonStyle(.plain)
+        .layoutPriority(1)
         .accessibilityLabel("Follow #\(pin.vehicle.number) on the map")
     }
 
@@ -1128,15 +1139,18 @@ struct HuntView: View, Equatable {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "dot.radiowaves.left.and.right")
-                    .font(.system(size: 10.5, weight: .bold))
-                Mono("TRACKING #\(number)", size: 11, weight: 600, spacing: 0.1, color: Palette.radar)
+                    .font(.system(size: 11.5, weight: .semibold))
+                Text(verbatim: "\(String(localized: "TRACKING").sentenceCased) #\(number)")
+                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .foregroundStyle(Palette.radar)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .glass(Capsule())
-            .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+            .padding(.horizontal, 11)
+            .frame(height: 36)
+            .controlGlass(Capsule(), interactive: true)
+            .preGlassShadow()
+            .hitArea(top: 4, bottom: 4, sides: 2)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Show tracked #\(number) on the map")
@@ -1150,13 +1164,15 @@ struct HuntView: View, Equatable {
         } label: {
             Image(systemName: satellite ? "map.fill" : "globe.europe.africa.fill")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Palette.ink)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 36, height: 36)
-                .glass(Circle())
-                .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+                .controlGlass(Circle(), interactive: true)
+                .preGlassShadow()
+                .hitArea(top: 4, bottom: 4, sides: 4)
         }
         .buttonStyle(.plain)
+        .layoutPriority(1)
         .accessibilityLabel(satellite ? "Show the map" : "Show satellite")
     }
 
@@ -1265,18 +1281,20 @@ struct HuntView: View, Equatable {
     private func searchCard(_ results: HuntSearch.Results) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                SectionLabel(text: String(localized: "SEARCH"))
+                SectionHeading(String(localized: "SEARCH").sentenceCased)
                 Text("Type a fleet number to find that vehicle, or a line to see everything running on it.")
                     .font(TaborFont.grotesk(14))
                     .foregroundStyle(Palette.sub)
                     .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
             } else if results.isEmpty {
-                SectionLabel(text: String(localized: "NOTHING FOUND"))
+                SectionHeading(String(localized: "NOTHING FOUND").sentenceCased)
                 Text("No line “\(query)” is running right now, and no vehicle has that number.")
                     .font(TaborFont.grotesk(14))
                     .foregroundStyle(Palette.sub)
                     .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
             } else {
                 ScrollView {
@@ -1292,7 +1310,7 @@ struct HuntView: View, Equatable {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(16)
         .huntCard()
     }
 
@@ -1316,7 +1334,7 @@ struct HuntView: View, Equatable {
             .frame(height: Self.rowHeight)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 
     private func searchedVehicleRow(_ v: HuntSearch.Vehicle) -> some View {
@@ -1335,9 +1353,11 @@ struct HuntView: View, Equatable {
                         Text(v.model.name(of: v.number))
                             .font(TaborFont.grotesk(14.5, 600))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     Mono(searchedSubtitle(v, mine: mine), size: 10.5, color: v.live == nil ? Palette.faint : Palette.sub)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: v.live == nil ? "book.closed" : "location.fill")
@@ -1347,7 +1367,7 @@ struct HuntView: View, Equatable {
             .frame(height: Self.rowHeight)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 
     /// "LINE 523 · 2.1 KM · IN YOUR BOOK", or "NOT OUT NOW · OPEN IN BOOK".
@@ -1442,7 +1462,7 @@ struct HuntView: View, Equatable {
     /// The vehicles in a tapped bubble; picking one opens its card (and ✕ on that card
     /// comes back here).
     private func groupList(_ members: [WantedPin]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 SectionLabel(text: String(localized: "\(members.count) HERE"))
                 Spacer()
@@ -1453,7 +1473,7 @@ struct HuntView: View, Equatable {
                 follow(pin)
             }
         }
-        .padding(14)
+        .padding(16)
         .huntCard()
     }
 
@@ -1486,6 +1506,7 @@ struct HuntView: View, Equatable {
                         Text(pin.model.name(of: pin.vehicle.number))
                             .font(TaborFont.grotesk(14.5, 600))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     Mono(pin.subtitle(showDistance: false), size: 10.5, color: Palette.sub)
                         .lineLimit(1)
@@ -1508,7 +1529,7 @@ struct HuntView: View, Equatable {
             .frame(height: Self.rowHeight)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 
     /// The ★ view is the whole city's worth of them: the map goes to where they all are, as
@@ -1565,16 +1586,18 @@ struct HuntView: View, Equatable {
 
     private func wantedList(_ near: [WantedPin]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 8) {
                 // One line even with the count beside it on a 390 pt phone ("BRAKUJĄCE MODELE TRAMWAJÓW").
                 SectionLabel(text: !cityWideHunt ? nearbyTitle
                              : filter == .starred && !targets.isCityWide ? String(localized: "YOUR STARRED MODELS")
                              : String(localized: "MATCHING YOUR FILTER"))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
-                Spacer()
+                Spacer(minLength: 4)
                 Mono(cityWideHunt ? "\(near.count) OUT NOW" : hasFix ? "\(near.count) WITHIN 3 KM" : "AROUND THE MAP CENTRE",
                      size: 9.5, color: Palette.faint)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             if filter != .newModels {
                 HStack(spacing: 12) {
@@ -1587,7 +1610,7 @@ struct HuntView: View, Equatable {
             Spacer().frame(height: 6)
             pinList(near, visibleRows: rows(3.5)) { select($0) }
         }
-        .padding(14)
+        .padding(16)
         .huntCard()
     }
 
@@ -1625,7 +1648,7 @@ struct HuntView: View, Equatable {
             }
             return MessageCard(icon: "line.3.horizontal.decrease.circle", title: String(localized: "Nothing out that matches"),
                                text: targets.line == nil && filter == .newModels
-                                   ? String(localized: "None of it is a model you're missing. Switch to UNCAUGHT, or widen the filter.")
+                                   ? String(localized: "None of it is a model you're missing. Switch to Uncaught, or widen the filter.")
                                    : targets.line != nil || withCaught
                                    ? String(localized: "Nothing on your filter is running right now. It shows up here the moment one is.")
                                    : String(localized: "Nothing on your filter that you haven't caught is running right now. It shows up here the moment one is."),
@@ -1671,7 +1694,7 @@ struct HuntView: View, Equatable {
             case (.starred, _): String(localized: "None of your starred models is out")
             }
             let text = switch (filter, targets.kind) {
-            case (.newModels, _): String(localized: "Everything running around here is a model you have. Switch to UNCAUGHT for more of them.")
+            case (.newModels, _): String(localized: "Everything running around here is a model you have. Switch to Uncaught for more of them.")
             case (.everything, _), (.starred, _): String(localized: "Nothing running within 3 km right now.")
             case (.uncaught, nil): String(localized: "Every vehicle running around here is already in your book.")
             case (.uncaught, .bus): String(localized: "Every bus running around here is already in your book.")
@@ -1868,15 +1891,15 @@ struct HuntView: View, Equatable {
             return PinCard.Track(state: .off(String(localized: "Live Activities are off for TABOR. Turn them on in Settings › TABOR to track it.")))
         }
         guard let here else {
-            return PinCard.Track(state: .off(String(localized: "TRACK counts down to your stop, so it needs your location.")))
+            return PinCard.Track(state: .off(String(localized: "Track counts down to your stop, so it needs your location.")))
         }
         let motion = motion(of: pin)
         guard motion == .approaching, let m = creeping(pin) ?? routeMatch(pin),
               let plan = TrackPlan.make(match: m, lat: here.latitude, lon: here.longitude) else {
             let why = switch motion {
-            case nil: String(localized: "Still watching which way it goes. TRACK works once it's coming your way.")
+            case nil: String(localized: "Still watching which way it goes. Track works once it's coming your way.")
             case .offRoute: String(localized: "It's off its line's route (a depot run or a detour), so there's no stop to count down to.")
-            default: String(localized: "TRACK works once it's coming your way: it counts down to your stop.")
+            default: String(localized: "Track works once it's coming your way: it counts down to your stop.")
             }
             return PinCard.Track(state: .off(why))
         }
@@ -2147,10 +2170,11 @@ private struct GroupBubble: View {
     var body: some View {
         let filled = group.hasNewModel
         let accent = group.lead.accent
+        let ink = filled ? (group.lead.wrap != nil ? Palette.foilDeep : group.lead.model.tier.onMapColor) : accent
         let size = min(38, 22 + sqrt(CGFloat(group.pins.count)) * 2.5)
         Text("\(group.pins.count)")
             .font(TaborFont.mono(group.pins.count > 99 ? 11 : 12.5, 700))
-            .foregroundStyle(filled ? group.lead.model.tier.onMapColor : accent)
+            .foregroundStyle(ink)
             .frame(width: size, height: size)
             .background(filled ? accent : Palette.bg.opacity(0.88), in: Circle())
             .overlay(Circle().strokeBorder(filled ? Palette.bg.opacity(0.6) : accent, lineWidth: 1.5))
@@ -2176,6 +2200,8 @@ private struct LegendSwatch: View {
                 .strokeBorder(Palette.routeInk, lineWidth: 1.5)
                 .frame(width: 12, height: 9)
             Mono(text, size: 9.5, color: Palette.faint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
     }
 }
@@ -2262,7 +2288,7 @@ private struct StopList: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(on ? Palette.radar : Palette.sub)
                 .frame(width: Self.bellWidth, height: Self.rowHeight, alignment: .trailing)
-                .contentShape(Rectangle())
+                .hitArea(top: 0, bottom: 0, sides: 8, trailing: 12)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(on ? Text("Stop tracking it") : Text("Track it to \(stop.label) on the Lock Screen"))
@@ -2467,6 +2493,7 @@ private struct PinCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Mono(pin.subtitle(showDistance: showDistance, showKind: false), size: 11, weight: 600, color: Palette.routeInk)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
                 SeenAgo(time: pin.vehicle.time)
             }
@@ -2475,6 +2502,7 @@ private struct PinCard: View {
                     Circle().fill(motionLine.color).frame(width: 6, height: 6)
                     Mono(motionLine.text, size: 11, weight: 600, color: motionLine.color)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .contentTransition(.opacity)
                 }
                 .animation(.easeInOut(duration: 0.3), value: motionLine.text)
@@ -2550,11 +2578,14 @@ private struct PinCard: View {
                 Button(action: onOpen) {
                     HStack(spacing: 6) {
                         Image(systemName: AppTab.book.symbol)
-                            .font(.system(size: 11, weight: .bold))
-                        Mono("BOOK", size: 12, weight: 700, spacing: 0.12, color: Palette.ink)
+                            .font(.system(size: 12, weight: .bold))
+                        Text("Book")
+                            .font(TaborFont.grotesk(13.5, 700))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
                     }
                     .foregroundStyle(Palette.ink)
-                    .padding(.vertical, 13)
+                    .frame(height: 44)
                     .padding(.horizontal, 12)
                     .background(Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.white.opacity(0.1)))
@@ -2562,17 +2593,20 @@ private struct PinCard: View {
                 .buttonStyle(StickerPressStyle())
                 .accessibilityLabel("Open \(pin.model.name) in the book")
                 trackButton
+                let catchInk = pin.wrap != nil ? Palette.foilDeep : pin.model.tier.onMapColor
                 Button(action: onCatch) {
-                    HStack(spacing: 7) {
+                    HStack(spacing: 6) {
                         Image(systemName: AppTab.catchTab.symbol)
                             .font(.system(size: 13, weight: .bold))
-                        Mono("CATCH IT", size: 12, weight: 700, spacing: 0.12, color: pin.model.tier.onMapColor)
+                        Text(String(localized: "CATCH IT").sentenceCased)
+                            .font(TaborFont.grotesk(13.5, 700))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.78)
                     }
-                    .foregroundStyle(pin.model.tier.onMapColor)
+                    .foregroundStyle(catchInk)
                     .frame(maxWidth: .infinity)
-                    .padding(13)
+                    .frame(height: 44)
+                    .padding(.horizontal, 10)
                     .background(pin.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 }
                 .buttonStyle(StickerPressStyle())
@@ -2627,13 +2661,14 @@ private struct PinCard: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: on ? "bell.fill" : "bell")
-                    .font(.system(size: 11, weight: .bold))
-                Mono(on ? "TRACKING" : "TRACK", size: 12, weight: 700, spacing: 0.12, color: ink)
+                    .font(.system(size: 12, weight: .bold))
+                Text((on ? String(localized: "TRACKING") : String(localized: "TRACK")).sentenceCased)
+                    .font(TaborFont.grotesk(13.5, 700))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.78)
             }
             .foregroundStyle(ink)
-            .padding(.vertical, 13)
+            .frame(height: 44)
             .padding(.horizontal, 11)
             .background(on ? Palette.radar : Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
@@ -2655,16 +2690,25 @@ private struct SeenAgo: View {
     let time: Date
     /// Past this, the pin may well be somewhere else by now.
     static let stale: TimeInterval = 60
+    @Environment(\.tabActive) private var tabActive
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let age = max(0, ctx.date.timeIntervalSince(time))
-            let seconds = Int(age)
-            Mono(age < Self.stale ? "\(seconds) S AGO" : "\(seconds / 60) MIN AGO",
-                 size: 10, weight: 600, spacing: 0.08, color: age < Self.stale ? Palette.sub : Palette.faint)
-                .lineLimit(1)
-                .fixedSize()
+        if tabActive {
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                label(at: ctx.date)
+            }
+        } else {
+            label(at: .now)
         }
+    }
+
+    private func label(at date: Date) -> some View {
+        let age = max(0, date.timeIntervalSince(time))
+        let seconds = Int(age)
+        return Mono(age < Self.stale ? "\(seconds) S AGO" : "\(seconds / 60) MIN AGO",
+                    size: 10, weight: 600, spacing: 0.08, color: age < Self.stale ? Palette.sub : Palette.faint)
+            .lineLimit(1)
+            .fixedSize()
     }
 }
 
@@ -2764,20 +2808,40 @@ private struct MessageCard: View {
                 .foregroundStyle(Palette.sub)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(TaborFont.grotesk(15, 600))
+                Text(title)
+                    .font(TaborFont.grotesk(15, 600))
+                    .fixedSize(horizontal: false, vertical: true)
                 if let text {
-                    Text(text).font(TaborFont.grotesk(13)).foregroundStyle(Palette.sub)
+                    Text(text)
+                        .font(TaborFont.grotesk(13))
+                        .foregroundStyle(Palette.sub)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let action {
-                    Button(action.0, action: action.1)
-                        .font(TaborFont.grotesk(14, 600))
-                        .tint(Palette.yellow)
-                        .padding(.top, 4)
+                    Button {
+                        Haptics.shared.tick()
+                        action.1()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(action.0)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .font(TaborFont.grotesk(13.5, 600))
+                        .foregroundStyle(Palette.radar)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(Palette.radar.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().stroke(Palette.radar.opacity(0.35)))
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(RowPressStyle())
+                    .padding(.top, 6)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(15)
+        .padding(16)
         .huntCard()
     }
 }
@@ -2785,9 +2849,27 @@ private struct MessageCard: View {
 private extension View {
     /// A card floating over the map. Solid: pins and street names showing through the
     /// text made it hard to read.
-    func huntCard(radius: CGFloat = 18, stroke: Color = Palette.hairline) -> some View {
+    func huntCard(radius: CGFloat = 20, stroke: Color = Palette.hairline) -> some View {
         background(Palette.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(stroke))
             .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
+    }
+
+    @ViewBuilder
+    func preGlassShadow() -> some View {
+        if #available(iOS 26, *) {
+            self
+        } else {
+            shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+        }
+    }
+
+    @ViewBuilder
+    func glassContainer(spacing: CGFloat = 8) -> some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: spacing) { self }
+        } else {
+            self
+        }
     }
 }

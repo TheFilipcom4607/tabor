@@ -30,24 +30,24 @@ struct PartnerSheet: View {
                         .lineSpacing(3)
 
                     if !suggestions.isEmpty {
-                        SectionLabel(text: String(localized: "COUPLED TO \(String(number))?"))
+                        SectionHeading(String(localized: "COUPLED TO \(String(number))?").sentenceCased)
                             .padding(.top, 22)
                             .padding(.bottom, 8)
                         VStack(spacing: 6) {
                             ForEach(suggestions, id: \.number) { s in
                                 Button { pick(s.number) } label: { row(s) }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(RowPressStyle())
                             }
                         }
                     }
 
-                    SectionLabel(text: suggestions.isEmpty ? String(localized: "ITS FLEET NUMBER") : String(localized: "OR TYPE IT"))
+                    SectionHeading((suggestions.isEmpty ? String(localized: "ITS FLEET NUMBER") : String(localized: "OR TYPE IT")).sentenceCased)
                         .padding(.top, 22)
                     TextField("", text: $text, prompt: Text("0000").foregroundStyle(Palette.ghost))
-                        .font(TaborFont.mono(44, 700))
+                        .font(TaborFont.mono(52, 700))
                         .keyboardType(.numberPad)
                         .focused($focused)
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 6)
                         .onChange(of: text) { old, new in
                             let digits = String(new.filter(\.isNumber).prefix(5))
                             if digits != new { text = digits; return }
@@ -56,8 +56,30 @@ struct PartnerSheet: View {
                     Rectangle().fill(focused ? Palette.yellow : Palette.track).frame(height: 2)
                         .animation(.easeInOut(duration: 0.2), value: focused)
                     if let typed {
-                        Mono(problem ?? "+ \(typed) · \(tag(typed))", size: 10.5, color: problem == nil ? Palette.green : Palette.red)
+                        Text(problem ?? "+ \(typed) · \(tag(typed))")
+                            .font(TaborFont.grotesk(13, 600))
+                            .foregroundStyle(problem == nil ? Palette.green : Palette.red)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 8)
+                    }
+
+                    if partner != nil {
+                        Button(role: .destructive) {
+                            Haptics.shared.tick()
+                            partner = nil
+                            dismiss()
+                        } label: {
+                            Label("Remove the second car", systemImage: "minus.circle")
+                                .font(TaborFont.grotesk(14, 600))
+                                .foregroundStyle(Palette.red)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 44)
+                                .background(Palette.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.red.opacity(0.3)))
+                                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(RowPressStyle())
+                        .padding(.top, 22)
                     }
                 }
                 .padding(22)
@@ -78,6 +100,7 @@ struct PartnerSheet: View {
         }
         .tint(Palette.yellow)
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .onAppear {
             text = partner.map(String.init) ?? ""
@@ -90,11 +113,17 @@ struct PartnerSheet: View {
         return HStack(spacing: 12) {
             Text(String(s.number))
                 .font(TaborFont.mono(22, 700))
+                .fixedSize()
             VStack(alignment: .leading, spacing: 2) {
-                Mono(tag(s.number), size: 10, weight: 700, color: owned.contains(s.number) ? Palette.sub : Palette.green)
-                Mono(why(s.source), size: 9.5)
+                Text(tag(s.number))
+                    .font(TaborFont.grotesk(13, 600))
+                    .foregroundStyle(owned.contains(s.number) ? Palette.sub : Palette.green)
+                Text(why(s.source))
+                    .font(TaborFont.grotesk(12.5))
+                    .foregroundStyle(Palette.sub)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Image(systemName: on ? "checkmark.circle.fill" : "plus.circle")
                 .font(.system(size: 20))
                 .foregroundStyle(on ? Palette.yellow : Palette.ghost)
@@ -103,7 +132,7 @@ struct PartnerSheet: View {
         .padding(.vertical, 10)
         .padding(.horizontal, 12)
         .background(on ? Palette.yellow.opacity(0.08) : Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Palette.yellow.opacity(0.5) : .clear))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Palette.yellow.opacity(0.5) : Palette.hairline))
         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
@@ -114,11 +143,12 @@ struct PartnerSheet: View {
     }
 
     private func tag(_ n: Int) -> String {
-        owned.contains(n) ? String(localized: "SEEN AGAIN") : String(localized: "NEW", comment: "Reveal tile: a model new to you")
+        (owned.contains(n) ? String(localized: "SEEN AGAIN")
+         : String(localized: "NEW", comment: "Reveal tile: a model new to you")).sentenceCased
     }
 
     private func why(_ source: CoupledSet.Suggestion.Source) -> String {
-        switch source {
+        let raw = switch source {
         case .fixed: String(localized: "ALWAYS RUNS WITH IT")
         case .usual: String(localized: "USUALLY RUNS WITH IT", comment: "Second-car suggestion: the set tramwar.pl lists it in")
         case .photo: String(localized: "ALSO READ IN YOUR PHOTO")
@@ -126,15 +156,16 @@ struct PartnerSheet: View {
         case .trailer: String(localized: "VINTAGE TRAILER")
         case .neighbour: String(localized: "ONE NUMBER AWAY")
         }
+        return raw.sentenceCased
     }
 
     /// Why a typed number can't be the other car, or nil if it can.
     private func problem(with n: Int) -> String? {
-        if n == number { return String(localized: "THAT'S THE CAR YOU SHOT") }
+        if n == number { return String(localized: "THAT'S THE CAR YOU SHOT").sentenceCased }
         if catalog.secondCarModel(n, of: number, model: model) != nil { return nil }
-        if model.isTrailer(number) { return String(localized: "NOT A CAR THAT PULLS TRAILERS") }
-        if model.pullsTrailers(number) { return String(localized: "NOT A VINTAGE TRAILER") }
-        if !model.has(n) { return String(localized: "NOT A \(model.name.uppercased()) NUMBER") }
-        return String(localized: "THAT CAR DOESN'T RUN COUPLED")
+        if model.isTrailer(number) { return String(localized: "NOT A CAR THAT PULLS TRAILERS").sentenceCased }
+        if model.pullsTrailers(number) { return String(localized: "NOT A VINTAGE TRAILER").sentenceCased }
+        if !model.has(n) { return String(localized: "Not a \(model.name) number") }
+        return String(localized: "THAT CAR DOESN'T RUN COUPLED").sentenceCased
     }
 }

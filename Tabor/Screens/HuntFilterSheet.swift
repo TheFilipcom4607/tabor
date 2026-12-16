@@ -45,21 +45,19 @@ struct HuntFilterSheet: View {
                 VStack(alignment: .leading, spacing: 0) {
                     savedRow(picked: picked)
 
-                    HStack(alignment: .firstTextBaseline) {
-                        SectionLabel(text: String(localized: "TYPE"))
-                        Spacer()
-                        Mono(withCaught ? String(localized: "OUT NOW") : String(localized: "UNCAUGHT, OUT NOW"), size: 9.5, color: Palette.faint)
+                    SectionHeading("Type") {
+                        trailingNote((withCaught ? String(localized: "OUT NOW") : String(localized: "UNCAUGHT, OUT NOW")).sentenceCased)
                     }
-                    .padding(.bottom, 9)
+                    .padding(.bottom, 8)
                     HStack(spacing: 7) {
                         ForEach(VehicleKind.allCases, id: \.self) { k in
                             kindChip(k, count: byKind[k]?.count ?? 0, on: picked.kind == k)
                         }
                     }
 
-                    SectionLabel(text: String(localized: "RARITY"))
-                        .padding(.top, 24)
-                        .padding(.bottom, 9)
+                    SectionHeading("Rarity")
+                        .padding(.top, 20)
+                        .padding(.bottom, 8)
                     FlowRow(spacing: 7) {
                         // Works cars aren't on the live feed, so HUNT never has one to show.
                         ForEach(Tier.allCases.filter { $0 != .works }, id: \.self) { t in
@@ -69,23 +67,43 @@ struct HuntFilterSheet: View {
 
                     specs(picked: picked, running: ofKind)
 
-                    SectionLabel(text: String(localized: "MODELS"))
-                        .padding(.top, 24)
-                        .padding(.bottom, 9)
-                    TextField("", text: $search, prompt: Text("Search models").foregroundStyle(Palette.faint))
-                        .font(TaborFont.grotesk(15))
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .submitLabel(.done)
-                        .padding(.vertical, 10)
-                        .padding(.horizontal, 12)
-                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    SectionHeading("Models")
+                        .padding(.top, 20)
                         .padding(.bottom, 8)
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.faint)
+                        TextField("", text: $search, prompt: Text("Search models").foregroundStyle(Palette.faint))
+                            .font(TaborFont.grotesk(15))
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .submitLabel(.done)
+                        if !search.isEmpty {
+                            Button {
+                                search = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Palette.faint)
+                                    .hitArea(top: 8, bottom: 8, sides: 8)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clear the search")
+                        }
+                    }
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 12)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.hairline))
+                    .padding(.bottom, 8)
                     LazyVStack(spacing: 6) {
                         ForEach(models) { m in modelRow(m, out: byModel[m.id] ?? [], on: picked.models.contains(m.id)) }
                     }
                     if models.isEmpty {
-                        Mono("NO MODEL MATCHES “\(search.uppercased())”", size: 10.5, color: Palette.faint)
+                        Text("No model matches “\(search)”")
+                            .font(TaborFont.grotesk(13.5))
+                            .foregroundStyle(Palette.sub)
                             .padding(.top, 10)
                     }
                 }
@@ -111,6 +129,7 @@ struct HuntFilterSheet: View {
         }
         .tint(Palette.radar)
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .alert(String(localized: "Name this filter"), isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
             TextField(String(localized: "Name"), text: $name)
@@ -130,16 +149,14 @@ struct HuntFilterSheet: View {
     private func savedRow(picked: HuntTargets) -> some View {
         let unsaved = !picked.isEmpty && saved.saved(picked) == nil
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "SAVED"))
-                Spacer()
+            SectionHeading(String(localized: "SAVED").sentenceCased) {
                 if unsaved, saved.isFull {
-                    Mono(String(localized: "DELETE ONE TO SAVE ANOTHER"), size: 9.5, color: Palette.faint)
+                    trailingNote(String(localized: "DELETE ONE TO SAVE ANOTHER").sentenceCased)
                 } else if !saved.list.isEmpty {
-                    Mono(String(localized: "HOLD TO RENAME"), size: 9.5, color: Palette.faint)
+                    trailingNote(String(localized: "HOLD TO RENAME").sentenceCased)
                 }
             }
-            .padding(.bottom, 9)
+            .padding(.bottom, 8)
             FlowRow(spacing: 7) {
                 ForEach(saved.list) { s in savedChip(s, on: s.targets == picked) }
                 if !saved.isFull {
@@ -149,20 +166,22 @@ struct HuntFilterSheet: View {
                         naming = picked
                     } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: "plus").font(.system(size: 10, weight: .heavy))
-                            Mono(String(localized: "SAVE THIS FILTER"), size: 11, weight: 700, spacing: 0.1)
+                            Image(systemName: "plus").font(.system(size: 11, weight: .bold))
+                            Text(String(localized: "SAVE THIS FILTER").sentenceCased)
+                                .font(TaborFont.grotesk(13, 600))
+                                .lineLimit(1)
                         }
                         .foregroundStyle(Palette.radar)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 7)
                         .padding(.horizontal, 12)
                         .overlay(Capsule().stroke(Palette.radar.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                         .opacity(unsaved ? 1 : 0.35)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowPressStyle())
                     .disabled(!unsaved)
                 }
             }
-            .padding(.bottom, 24)
+            .padding(.bottom, 20)
         }
     }
 
@@ -190,7 +209,7 @@ struct HuntFilterSheet: View {
             .background(on ? Palette.ink : Palette.chip, in: Capsule())
             .overlay(Capsule().stroke(Palette.ink.opacity(on ? 0 : 0.2)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
         .contextMenu {
             Button(String(localized: "Rename"), systemImage: "pencil") {
                 name = s.name
@@ -202,6 +221,14 @@ struct HuntFilterSheet: View {
         }
         .accessibilityLabel("\(s.name), \(count) out now")
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func trailingNote(_ text: String) -> some View {
+        Text(text)
+            .font(TaborFont.grotesk(12))
+            .foregroundStyle(Palette.faint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 
     /// Length, drive, floor, paint and Solaris generation. Only what this type has: trams have
@@ -219,68 +246,64 @@ struct HuntFilterSheet: View {
         let generations = UrbinoGeneration.allCases.reversed().filter { g in models.contains { $0.generations[String(g.rawValue)] != nil } }
         let generationsOut = running.map { $0.model.generation(of: $0.vehicle.number) }
 
-        SectionLabel(text: String(localized: "LENGTH"))
-            .padding(.top, 24)
-            .padding(.bottom, 9)
+        SectionHeading(String(localized: "LENGTH").sentenceCased)
+            .padding(.top, 20)
+            .padding(.bottom, 8)
         FlowRow(spacing: 7) {
             ForEach(lengths, id: \.self) { b in
-                specChip(b.name, count: specsOut.filter { $0?.length.map(HuntTargets.LengthBand.of) == b }.count,
+                specChip(b.name.sentenceCased, count: specsOut.filter { $0?.length.map(HuntTargets.LengthBand.of) == b }.count,
                          on: picked.lengths.contains(b)) { targets.lengths.formSymmetricDifference([b]) }
             }
         }
         if !drives.isEmpty {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "DRIVE"))
-                Spacer()
-                if picked.kind == nil { Mono(String(localized: "BUSES"), size: 9.5, color: Palette.faint) }
+            SectionHeading(String(localized: "DRIVE").sentenceCased) {
+                if picked.kind == nil { trailingNote(String(localized: "BUSES").sentenceCased) }
             }
-            .padding(.top, 24)
-            .padding(.bottom, 9)
+            .padding(.top, 20)
+            .padding(.bottom, 8)
             FlowRow(spacing: 7) {
                 ForEach(drives, id: \.self) { d in
-                    specChip(d.name, count: specsOut.filter { $0?.drive == d }.count,
+                    let label = d == .cng || d == .lng ? d.name : d.name.sentenceCased
+                    specChip(label, count: specsOut.filter { $0?.drive == d }.count,
                              on: picked.drives.contains(d)) { targets.drives.formSymmetricDifference([d]) }
                 }
             }
         }
-        SectionLabel(text: String(localized: "FLOOR"))
-            .padding(.top, 24)
-            .padding(.bottom, 9)
+        SectionHeading(String(localized: "FLOOR").sentenceCased)
+            .padding(.top, 20)
+            .padding(.bottom, 8)
         FlowRow(spacing: 7) {
             ForEach(floors, id: \.self) { f in
-                specChip(f.name.uppercased(), count: specsOut.filter { $0?.floor == f }.count,
+                specChip(f.name, count: specsOut.filter { $0?.floor == f }.count,
                          on: picked.floors.contains(f)) { targets.floors.formSymmetricDifference([f]) }
             }
         }
         if !paints.isEmpty {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "PAINT"))
-                Spacer()
+            SectionHeading(String(localized: "PAINT").sentenceCased) {
                 // Buses only, until a tram has a paint of its own (#1388+1389 since 2026-11-09).
                 if picked.kind == nil, !models.contains(where: { $0.kind == .tram && !($0.liveries ?? [:]).isEmpty }) {
-                    Mono(String(localized: "BUSES"), size: 9.5, color: Palette.faint)
+                    trailingNote(String(localized: "BUSES").sentenceCased)
                 }
             }
-            .padding(.top, 24)
-            .padding(.bottom, 9)
+            .padding(.top, 20)
+            .padding(.bottom, 8)
             FlowRow(spacing: 7) {
                 ForEach(paints, id: \.self) { l in
-                    specChip(l.name, count: paintsOut.filter { $0 == l }.count,
+                    let label = l == .autosanPrototype ? String(localized: "Autosan prototype") : l.name.sentenceCased
+                    specChip(label, count: paintsOut.filter { $0 == l }.count,
                              on: picked.paints.contains(l)) { targets.paints.formSymmetricDifference([l]) }
                 }
             }
         }
         if !generations.isEmpty {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "SOLARIS GENERATION"))
-                Spacer()
-                if picked.kind == nil { Mono(String(localized: "BUSES"), size: 9.5, color: Palette.faint) }
+            SectionHeading("Solaris generation") {
+                if picked.kind == nil { trailingNote(String(localized: "BUSES").sentenceCased) }
             }
-            .padding(.top, 24)
-            .padding(.bottom, 9)
+            .padding(.top, 20)
+            .padding(.bottom, 8)
             FlowRow(spacing: 7) {
                 ForEach(generations, id: \.self) { g in
-                    specChip(g.name, count: generationsOut.filter { $0 == g }.count,
+                    specChip("Urbino \(g.roman)", count: generationsOut.filter { $0 == g }.count,
                              on: picked.generations.contains(g)) { targets.generations.formSymmetricDifference([g]) }
                 }
             }
@@ -293,16 +316,21 @@ struct HuntFilterSheet: View {
             withAnimation(.snappy) { toggle() }
         } label: {
             HStack(spacing: 6) {
-                Mono(text, size: 11, weight: 700, spacing: 0.1, color: on ? Palette.bg : Palette.ink)
+                Text(text)
+                    .font(TaborFont.grotesk(13, 600))
+                    .foregroundStyle(on ? Palette.bg : Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Mono("\(count)", size: 11, weight: 500, spacing: 0, color: on ? Palette.bg.opacity(0.65) : Palette.faint)
+                    .fixedSize()
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 7)
             .padding(.horizontal, 12)
             .background(on ? Palette.ink : Palette.chip, in: Capsule())
             .overlay(Capsule().stroke(Palette.ink.opacity(on ? 0 : 0.2)))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(text.capitalized), \(count) out now")
+        .buttonStyle(RowPressStyle())
+        .accessibilityLabel("\(text), \(count) out now")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -321,17 +349,19 @@ struct HuntFilterSheet: View {
             HStack(spacing: 6) {
                 Image(systemName: k == .bus ? "bus.fill" : "tram.fill")
                     .font(.system(size: 11, weight: .bold))
-                Mono(k == .bus ? "BUSES" : "TRAMS", size: 11, weight: 700, spacing: 0.1,
-                     color: on ? Palette.bg : Palette.ink)
+                Text((k == .bus ? String(localized: "BUSES") : String(localized: "TRAMS")).sentenceCased)
+                    .font(TaborFont.grotesk(13, 600))
+                    .lineLimit(1)
                 Mono("\(count)", size: 11, weight: 500, spacing: 0, color: on ? Palette.bg.opacity(0.65) : Palette.faint)
+                    .fixedSize()
             }
             .foregroundStyle(on ? Palette.bg : Palette.ink)
-            .padding(.vertical, 8)
+            .padding(.vertical, 7)
             .padding(.horizontal, 12)
             .background(on ? Palette.ink : Palette.chip, in: Capsule())
             .overlay(Capsule().stroke(Palette.ink.opacity(on ? 0 : 0.2)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
         .accessibilityLabel(k == .bus ? "Buses only, \(count) out now" : "Trams only, \(count) out now")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -342,16 +372,20 @@ struct HuntFilterSheet: View {
             withAnimation(.snappy) { targets.tiers.formSymmetricDifference([t]) }
         } label: {
             HStack(spacing: 6) {
-                Mono(t.name, size: 11, weight: 700, spacing: 0.1, color: on ? t.onMapColor : t.mapColor)
+                Text(t.name.sentenceCased)
+                    .font(TaborFont.grotesk(13, 600))
+                    .foregroundStyle(on ? t.onMapColor : t.mapColor)
+                    .lineLimit(1)
                 Mono("\(count)", size: 11, weight: 500, spacing: 0, color: on ? t.onMapColor.opacity(0.65) : Palette.faint)
+                    .fixedSize()
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 7)
             .padding(.horizontal, 12)
             .background(on ? t.mapColor : Palette.chip, in: Capsule())
             .overlay(Capsule().stroke(t.mapColor.opacity(on ? 0 : 0.3)))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(t.name.capitalized), \(count) out now")
+        .buttonStyle(RowPressStyle())
+        .accessibilityLabel("\(t.name.sentenceCased), \(count) out now")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -370,9 +404,11 @@ struct HuntFilterSheet: View {
                         .minimumScaleFactor(0.85)
                     HStack(spacing: 7) {
                         Mono(m.tier.name, size: 9.5, weight: 700, spacing: 0.1, color: m.tier.mapColor)
+                            .fixedSize()
                         Mono(Self.outText(out.count, nearest: nearest), size: 9.5,
                              color: out.isEmpty ? Palette.faint : Palette.sub)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
                 Spacer(minLength: 6)
@@ -385,10 +421,10 @@ struct HuntFilterSheet: View {
             .padding(.vertical, 10)
             .padding(.horizontal, 12)
             .background(on ? Palette.radar.opacity(0.08) : Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Palette.radar.opacity(0.5) : .clear))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Palette.radar.opacity(0.5) : Palette.hairline))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

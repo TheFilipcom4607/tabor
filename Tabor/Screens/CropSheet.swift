@@ -8,6 +8,8 @@ struct CropSheet: View {
     /// The part of the photo in the frame, in 0–1 of the upright photo.
     let onRead: (CGRect) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.wide) private var wide
+    @Environment(\.tall) private var tall
 
     @State private var image: UIImage?
     @State private var scale: CGFloat = 1
@@ -23,23 +25,23 @@ struct CropSheet: View {
             HStack {
                 Spacer()
                 Button { dismiss() } label: {
-                    Mono("CANCEL", size: 12)
-                        .padding(.vertical, 12)
+                    Text("Cancel")
+                        .font(.body)
+                        .foregroundStyle(Palette.ink)
+                        .frame(minHeight: 44)
                         .padding(.horizontal, 22)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.top, -2)
 
             VStack(alignment: .leading, spacing: 7) {
                 Mono("CROP", size: 12, spacing: 0.16, color: Palette.yellow)
-                Text("Zoom in on the vehicle")
-                    .font(TaborFont.grotesk(30, 700))
-                    .em(-0.03, size: 30)
+                ScreenTitle(text: String(localized: "Zoom in on the vehicle"))
                 Text("Pinch until it fills the frame, or double-tap it. The number is read again from what's inside.")
-                    .font(TaborFont.grotesk(13))
+                    .font(TaborFont.grotesk(14.5))
                     .foregroundStyle(Palette.sub)
+                    .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 26)
@@ -61,6 +63,7 @@ struct CropSheet: View {
                 }
                 .frame(width: fit.width, height: fit.height)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
                 .contentShape(Rectangle())
                 .gesture(pinch(fit).simultaneously(with: pan(fit)))
                 .onTapGesture(count: 2) { point in zoom(at: point, in: fit) }
@@ -70,25 +73,38 @@ struct CropSheet: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 18)
 
-            Button {
-                Haptics.shared.tick()
-                onRead(Self.region(scale: scale, offset: offset, in: frame))
-            } label: {
-                Text("Read this")
-                    .font(TaborFont.grotesk(16, 700))
+            VStack(spacing: 8) {
+                Text("Pinch or double-tap to zoom in before reading.")
+                    .font(TaborFont.grotesk(12.5))
+                    .foregroundStyle(Palette.sub)
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .padding(17)
-                    .foregroundStyle(Palette.bg)
-                    .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .opacity(scale < 1.3 ? 1 : 0)
+                    .accessibilityHidden(scale >= 1.3)
+                    .animation(.easeInOut(duration: 0.2), value: scale < 1.3)
+
+                Button {
+                    Haptics.shared.tick()
+                    onRead(Self.region(scale: scale, offset: offset, in: frame))
+                } label: {
+                    Text("Read this")
+                        .font(TaborFont.grotesk(16, 700))
+                        .frame(maxWidth: .infinity)
+                        .padding(17)
+                        .foregroundStyle(Palette.bg)
+                        .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(StickerPressStyle())
+                .disabled(scale < 1.3)
+                .opacity(scale < 1.3 ? 0.4 : 1)
             }
-            .buttonStyle(StickerPressStyle())
-            .disabled(scale < 1.3)
-            .opacity(scale < 1.3 ? 0.4 : 1)
             .padding(.horizontal, 26)
             .padding(.bottom, 20)
         }
+        .wideColumn(wide || tall)
         .foregroundStyle(Palette.ink)
         .background(Palette.bg.ignoresSafeArea())
+        .windowControlsClearance()
         .task {
             // The reveal's preview is only 900 px: too coarse to aim at a far vehicle.
             let photo = photo

@@ -48,7 +48,7 @@ struct CorrectionSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    SectionLabel(text: String(localized: "FLEET NUMBER"))
+                    SectionHeading("Fleet number")
                     TextField("", text: $numberText, prompt: Text(verbatim: codeMode ? "S-9" : "0000").foregroundStyle(Palette.ghost))
                         .font(TaborFont.mono(52, 700))
                         .keyboardType(codeMode ? .asciiCapable : .numberPad)
@@ -69,17 +69,18 @@ struct CorrectionSheet: View {
                     Rectangle().fill(numberFocused ? Palette.yellow : Palette.track).frame(height: 2)
                         .animation(.easeInOut(duration: 0.2), value: numberFocused)
 
-                    HStack(alignment: .firstTextBaseline) {
-                        Mono(status(match, number: number), size: 10.5, color: statusColor(match, number: number))
-                        Spacer(minLength: 8)
-                        // A few works cars have a code painted on instead of a number. Nothing read
-                        // is all the camera gets off one, so then it asks in the works colour.
-                        Button(action: toggleCode) {
-                            Mono(codeMode ? String(localized: "A NUMBER")
-                                 : offersCode ? String(localized: "A WORKS TRAM?") : String(localized: "A CODE, LIKE S-9?"),
-                                 size: 10.5, weight: 600, color: offersCode && !codeMode ? Tier.works.color : Palette.yellow)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            Mono(status(match, number: number), size: 10.5, color: statusColor(match, number: number))
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                            toggleCodeButton
                         }
-                        .buttonStyle(.plain)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Mono(status(match, number: number), size: 10.5, color: statusColor(match, number: number))
+                                .fixedSize(horizontal: false, vertical: true)
+                            toggleCodeButton
+                        }
                     }
                     .padding(.top, 8)
 
@@ -95,7 +96,7 @@ struct CorrectionSheet: View {
                     // Missed the number? What was running right there when you shot (#41).
                     let running = nearbyChoices
                     if !running.isEmpty {
-                        SectionLabel(text: String(localized: "RUNNING NEARBY"))
+                        SectionHeading(String(localized: "RUNNING NEARBY").sentenceCased)
                             .padding(.top, 18)
                             .padding(.bottom, 8)
                         ScrollView(.horizontal) {
@@ -127,7 +128,7 @@ struct CorrectionSheet: View {
 
                     // A typed line used to change nothing on screen (#50): now it lists what runs it.
                     if !onLine.running.isEmpty {
-                        SectionLabel(text: String(localized: "ON LINE \(lineName) NOW"))
+                        SectionHeading("On line \(lineName) now")
                             .padding(.top, 18)
                             .padding(.bottom, 8)
                         ScrollView(.horizontal) {
@@ -148,7 +149,7 @@ struct CorrectionSheet: View {
 
                     // Only for the vehicle the reveal checked: another number gets checked afresh.
                     if let finding = draft.wrapFinding, number == draft.number {
-                        SectionLabel(text: String(localized: "EVENT WRAP"))
+                        SectionHeading("Event wrap")
                             .padding(.top, 22)
                             .padding(.bottom, 8)
                         Toggle(isOn: $wrapOn) {
@@ -160,18 +161,24 @@ struct CorrectionSheet: View {
                             }
                         }
                         .tint(Palette.foilInk)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 12)
+                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.hairline))
                         .onChange(of: wrapOn) { Haptics.shared.detent() }
                     }
 
                     if !candidates.isEmpty {
-                        SectionLabel(text: candidates.count > 1 ? String(localized: "THIS NUMBER EXISTS ON") : String(localized: "IN THE ZTM DATABASE"))
+                        SectionHeading(candidates.count > 1 ? String(localized: "THIS NUMBER EXISTS ON").sentenceCased : String(localized: "In the ZTM database"))
                             .padding(.top, 22)
                             .padding(.bottom, 8)
-                        ForEach(candidates) { m in modelRow(m, number: number) }
+                        VStack(spacing: 6) {
+                            ForEach(candidates) { m in modelRow(m, number: number) }
+                        }
                     }
 
                     if !lineModels.isEmpty {
-                        SectionLabel(text: String(localized: "MODELS ON LINE \(lineName)"))
+                        SectionHeading("Models on line \(lineName)")
                             .padding(.top, 22)
                             .padding(.bottom, 8)
                         VStack(spacing: 6) {
@@ -179,15 +186,36 @@ struct CorrectionSheet: View {
                         }
                     }
 
-                    SectionLabel(text: candidates.isEmpty ? String(localized: "PICK THE MODEL") : String(localized: "SOMETHING ELSE"))
+                    SectionHeading((candidates.isEmpty ? String(localized: "PICK THE MODEL") : String(localized: "SOMETHING ELSE")).sentenceCased)
                         .padding(.top, 22)
                         .padding(.bottom, 8)
-                    TextField("", text: $search, prompt: Text("Search models").foregroundStyle(Palette.faint))
-                        .font(TaborFont.grotesk(15))
-                        .padding(.vertical, 10)
-                        .padding(.horizontal, 12)
-                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .padding(.bottom, 8)
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.faint)
+                        TextField("", text: $search, prompt: Text("Search models").foregroundStyle(Palette.faint))
+                            .font(TaborFont.grotesk(15))
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .submitLabel(.done)
+                        if !search.isEmpty {
+                            Button {
+                                search = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Palette.faint)
+                                    .hitArea(top: 8, bottom: 8, sides: 8)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clear the search")
+                        }
+                    }
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 12)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.hairline))
+                    .padding(.bottom, 8)
                     LazyVStack(spacing: 6) {
                         ForEach(Array(others)) { m in modelRow(m, number: number) }
                     }
@@ -225,6 +253,7 @@ struct CorrectionSheet: View {
         }
         .tint(Palette.yellow)
         .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .onAppear {
             codeMode = draft.number.map(FleetNumber.isCoded) ?? false
@@ -274,6 +303,27 @@ struct CorrectionSheet: View {
             : "\((metres / 1000).formatted(.number.precision(.fractionLength(1)))) km"
     }
 
+    private var toggleCodeButton: some View {
+        // A few works cars have a code painted on instead of a number. Nothing read
+        // is all the camera gets off one, so then it asks in the works colour.
+        let accent = offersCode && !codeMode ? Tier.works.color : Palette.yellow
+        let label = codeMode ? String(localized: "A NUMBER").sentenceCased
+            : offersCode ? String(localized: "A WORKS TRAM?").sentenceCased : String(localized: "A code, like S-9?")
+        return Button(action: toggleCode) {
+            Text(label)
+                .font(TaborFont.grotesk(12.5, 600))
+                .foregroundStyle(accent)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.vertical, 6)
+                .padding(.horizontal, 11)
+                .background(accent.opacity(0.12), in: Capsule())
+                .overlay(Capsule().stroke(accent.opacity(0.35)))
+                .hitArea(top: 8, bottom: 8, sides: 4)
+        }
+        .buttonStyle(RowPressStyle())
+    }
+
     private func vehicleChip(_ v: LiveVehicle, detail: String, on: Bool) -> some View {
         Button {
             Haptics.shared.tick()
@@ -302,19 +352,22 @@ struct CorrectionSheet: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
             .background(on ? Palette.yellow : Palette.card, in: Capsule())
+            .overlay(Capsule().stroke(on ? .clear : Palette.hairline))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 
     @ViewBuilder private var kindChips: some View {
-        kindChip(nil, String(localized: "ANY", comment: "Vehicle kind: bus or tram"))
-        kindChip(.bus, VehicleKind.bus.name)
-        kindChip(.tram, VehicleKind.tram.name)
+        kindChip(nil, String(localized: "ANY", comment: "Vehicle kind: bus or tram").sentenceCased)
+        kindChip(.bus, VehicleKind.bus.name.sentenceCased)
+        kindChip(.tram, VehicleKind.tram.name.sentenceCased)
     }
 
     private var lineField: some View {
         HStack(spacing: 6) {
-            Mono("LINE", size: 10.5)
+            Text("Line")
+                .font(TaborFont.grotesk(13, 600))
+                .foregroundStyle(Palette.sub)
                 .fixedSize()
             TextField("", text: $line, prompt: Text("—").foregroundStyle(Palette.ghost))
                 .font(TaborFont.mono(15, 700))
@@ -324,25 +377,32 @@ struct CorrectionSheet: View {
                 .focused($lineFocused)
                 .frame(width: 54)
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .padding(.horizontal, 12)
         .background(Palette.card, in: Capsule())
+        .overlay(Capsule().stroke(lineFocused ? Palette.yellow.opacity(0.6) : Palette.hairline))
+        .animation(.easeInOut(duration: 0.2), value: lineFocused)
         .fixedSize()
     }
 
     private func kindChip(_ k: VehicleKind?, _ label: String) -> some View {
-        Button {
+        let on = kind == k
+        return Button {
             Haptics.shared.tick()
             kind = k
             kindFromLine = nil
             autoPick()
         } label: {
-            Mono(label, size: 11, weight: 600, color: kind == k ? Palette.bg : Palette.sub)
-                .padding(.vertical, 7)
-                .padding(.horizontal, 11)
-                .background(kind == k ? Palette.ink : Palette.chip, in: Capsule())
+            Text(label)
+                .font(TaborFont.grotesk(13, 600))
+                .foregroundStyle(on ? Palette.bg : Palette.sub)
+                .lineLimit(1)
+                .frame(height: 34)
+                .padding(.horizontal, 12)
+                .background(on ? Palette.ink : Palette.card, in: Capsule())
+                .overlay(Capsule().stroke(on ? .clear : Palette.hairline))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 
     private func modelRow(_ m: VehicleModel, number: Int?) -> some View {
@@ -357,9 +417,14 @@ struct CorrectionSheet: View {
             HStack(spacing: 10) {
                 KindTag(kind: m.kind)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(m.name).font(TaborFont.grotesk(15, 600)).lineLimit(1)
+                    Text(m.name)
+                        .font(TaborFont.grotesk(15, 600))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     Mono([m.operators.first?.uppercased(), m.yearsDisplay, String(localized: "\(m.progressFleet) EXIST")]
                         .compactMap { $0 }.joined(separator: " · "), size: 9.5)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 Spacer()
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
@@ -371,9 +436,10 @@ struct CorrectionSheet: View {
             .padding(.vertical, 10)
             .padding(.horizontal, 12)
             .background(on ? Palette.yellow.opacity(0.08) : Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Palette.yellow.opacity(0.5) : .clear))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? Palette.yellow.opacity(0.5) : Palette.hairline))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 
     /// Nothing was read, which is all the camera gets off a works car with a code painted on

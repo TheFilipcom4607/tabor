@@ -8,45 +8,50 @@ struct NoteSheet: View {
     let note: VehicleNote?
     let remark: VehicleRemark?
     @Environment(\.dismiss) private var dismiss
-    @State private var height: CGFloat = 360
+    @State private var height: CGFloat = 300
+    @State private var topChrome: CGFloat = 56
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Mono("\(String(localized: "NOTE")) · \(FleetNumber.isCoded(number) ? "" : "#")\(FleetNumber.label(number))" as String,
-                     size: 10.5, weight: 700, spacing: 0.12, color: Palette.yellow)
-                Text(title)
-                    .font(TaborFont.grotesk(22, 700))
-                    .em(-0.02, size: 22)
-                    .foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 4)
-                NotesCard(note: note, remark: remark)
-                    .padding(.top, 14)
-                Button {
-                    dismiss()
-                } label: {
-                    Mono("CLOSE", size: 11.5, weight: 600, spacing: 0.12, color: Palette.sub)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title)
+                        .font(TaborFont.grotesk(22, 700))
+                        .em(-0.02, size: 22)
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    NotesCard(note: note, remark: remark)
+                        .padding(.top, 14)
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 6)
+                .padding(.horizontal, 22)
+                .padding(.top, 12)
+                .padding(.bottom, 22)
+                .fitScrollWidth()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 26)
-            .padding(.bottom, 4)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { if $0 > 0 { topChrome = $0 } }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Palette.bg)
+            .navigationTitle(Text(verbatim: "\(String(localized: "NOTE").sentenceCased) · \(FleetNumber.isCoded(number) ? "" : "#")\(FleetNumber.label(number))"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .fontWeight(.bold)
+                }
+            }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.height(min(height, Self.screenHeight * 0.8))])
+        .tint(Palette.yellow)
+        .presentationDetents([.height(max(200, min(height + topChrome, Self.screenHeight * 0.8)))])
         .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .environment(\.colorScheme, .dark)
     }
 
     private static var screenHeight: CGFloat {
-        UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first?.screen.bounds.height ?? 800
+        UIApplication.shared.connectedScenes.lazy
+            .compactMap { $0 as? UIWindowScene }
+            .compactMap(\.keyWindow)
+            .first?.bounds.height ?? 800
     }
 }
