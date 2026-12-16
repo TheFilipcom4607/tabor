@@ -52,29 +52,39 @@ struct RapidArt: View {
         .accessibilityHidden(true)
         // Only once it's on screen: a TabView builds its neighbours early.
         .task(id: active) {
-            guard active else { return }
+            guard active else {
+                shots = 0; dealt = false; flipped = 0; flash = false; cleared = false
+                return
+            }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled else { return }
                 for i in 0..<3 {
                     guard !Task.isCancelled else { return }
                     withAnimation(.easeOut(duration: 0.06)) { flash = true }
                     Haptics.shared.tick()
                     try? await Task.sleep(for: .milliseconds(90))
+                    guard !Task.isCancelled else { return }
                     withAnimation(.easeOut(duration: 0.3)) { flash = false }
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { shots = i + 1 }
                     try? await Task.sleep(for: .milliseconds(520))
+                    guard !Task.isCancelled else { return }
                 }
                 try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { return }
                 withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { dealt = true }
                 try? await Task.sleep(for: .milliseconds(750))
+                guard !Task.isCancelled else { return }
                 for i in 0..<3 {
                     guard !Task.isCancelled else { return }
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { flipped = i + 1 }
                     if i == 2 { Haptics.shared.stick() } else { Haptics.shared.tick() }
                     try? await Task.sleep(for: .milliseconds(i == 2 ? 2400 : 650))
+                    guard !Task.isCancelled else { return }
                 }
                 withAnimation(.easeOut(duration: 0.35)) { cleared = true }
                 try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled else { return }
                 var reset = Transaction()
                 reset.disablesAnimations = true
                 withTransaction(reset) { shots = 0; flipped = 0; cleared = false }
@@ -172,46 +182,8 @@ struct RapidTipCard: View {
     var dismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button(action: open) {
-                HStack(spacing: 11) {
-                    Image(systemName: "square.stack.3d.down.right.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Palette.bg)
-                        .frame(width: 34, height: 34)
-                        .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Mono("NEW: RAPID FIRE", size: 9.5, weight: 700, spacing: 0.12, color: Palette.yellow)
-                        Text("Shoot a bunch, flip them like cards")
-                            .font(TaborFont.grotesk(13.5, 600))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.5))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Button(action: dismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
-        }
-        .padding(.vertical, 9)
-        .padding(.leading, 9)
-        .padding(.trailing, 6)
-        .glass(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        TipCard(icon: "square.stack.3d.down.right.fill", kicker: "NEW: RAPID FIRE",
+                title: "Shoot a bunch, flip them like cards", glass: true, open: open, dismiss: dismiss)
     }
 }
 
@@ -223,49 +195,91 @@ struct RapidTipSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Capsule().fill(Palette.track).frame(width: 36, height: 4)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 10)
-            RapidArt(active: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Mono(RapidTip.kicker, size: 11, weight: 600, spacing: 0.16, color: Palette.yellow)
-            Text(RapidTip.title)
-                .font(TaborFont.grotesk(28, 700))
-                .em(-0.03, size: 28)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            Text(RapidTip.text)
-                .font(TaborFont.grotesk(15))
-                .foregroundStyle(Palette.sub)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            Button {
-                Haptics.shared.tick()
-                rapid = true
-                dismiss()
-            } label: {
-                Mono(rapid ? "IT'S ON" : "TURN ON RAPID FIRE", size: 13, weight: 700, spacing: 0.14, color: Palette.bg)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 17)
-                    .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    RapidArt(active: !howTo)
+                        .aspectRatio(340 / 230, contentMode: .fit)
+                        .frame(maxWidth: 340)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
+
+                    Mono(RapidTip.kicker, size: 11, weight: 600, spacing: 0.16, color: Palette.yellow)
+                        .padding(.top, 18)
+                    ScreenTitle(text: RapidTip.title, size: 27)
+                        .padding(.top, 8)
+                    Text(RapidTip.text)
+                        .font(TaborFont.grotesk(15))
+                        .foregroundStyle(Palette.sub)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
+
+                    Button {
+                        Haptics.shared.tick()
+                        rapid = true
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 8) {
+                            if rapid {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                            }
+                            Text(rapid ? "It's on" : "Turn on rapid fire")
+                                .font(TaborFont.grotesk(16, 700))
+                                .em(-0.01, size: 16)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
+                        .foregroundStyle(rapid ? Palette.green : Palette.bg)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 56)
+                        .background(
+                            rapid ? Palette.green.opacity(0.14) : Palette.yellow,
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(rapid ? Palette.green.opacity(0.35) : .clear)
+                        )
+                    }
+                    .buttonStyle(StickerPressStyle())
+                    .padding(.top, 22)
+
+                    Button { howTo = true } label: {
+                        Text("Put Catch on the Lock Screen")
+                            .font(.body)
+                            .foregroundStyle(Palette.routeInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(RowPressStyle())
+                    .padding(.top, 6)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .fitScrollWidth()
             }
-            .buttonStyle(StickerPressStyle())
-            .padding(.top, 22)
-            Button { howTo = true } label: {
-                Mono("PUT CATCH ON THE LOCK SCREEN", size: 12, color: Palette.sub)
-                    .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .contentShape(Rectangle())
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Palette.bg)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
             }
-            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 12)
+        .tint(Palette.yellow)
         .foregroundStyle(Palette.ink)
         .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
+        .environment(\.colorScheme, .dark)
         .sheet(isPresented: $howTo) { CatchControlHowTo() }
     }
 }

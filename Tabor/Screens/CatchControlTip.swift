@@ -14,63 +14,27 @@ struct CatchControlTipCard: View {
     var dismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button(action: open) {
-                HStack(spacing: 11) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Palette.bg)
-                        .frame(width: 34, height: 34)
-                        .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Mono("BUSES DON'T WAIT", size: 9.5, weight: 700, spacing: 0.12, color: Palette.yellow)
-                        Text("Catch straight from the Lock Screen")
-                            .font(TaborFont.grotesk(13.5, 600))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.5))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Button(action: dismiss) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
-        }
-        .padding(.vertical, 9)
-        .padding(.leading, 9)
-        .padding(.trailing, 6)
-        .glass(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        TipCard(icon: "lock.fill", kicker: "BUSES DON'T WAIT", title: "Catch straight from the Lock Screen",
+                glass: true, open: open, dismiss: dismiss)
     }
 }
 
 /// How to put the catch control where a thumb can reach it without unlocking.
 struct CatchControlHowTo: View {
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
-        VStack(spacing: 0) {
-            Capsule().fill(Palette.track).frame(width: 36, height: 4).padding(.top, 10)
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
                         Mono("CATCH FASTER", size: 10.5, weight: 600, spacing: 0.14, color: Palette.yellow)
-                        Text("One tap, camera on")
-                            .font(TaborFont.grotesk(26, 600))
+                        ScreenTitle(text: String(localized: "One tap, camera on"), size: 27)
                         Text("TABOR has a Catch button for your Lock Screen, Control Center and Action button. It opens straight to the camera, even from a locked phone. There's a Hunt button too, for the live map.")
                             .font(TaborFont.grotesk(14))
                             .foregroundStyle(Palette.sub)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     HowToSteps(icon: "lock.fill", title: String(localized: "Lock Screen"), steps: [
                         String(localized: "Touch and hold the Lock Screen, then tap Customize."),
@@ -88,16 +52,26 @@ struct CatchControlHowTo: View {
                     ])
                 }
                 .padding(.horizontal, 22)
-                .padding(.top, 18)
+                .padding(.top, 8)
                 .padding(.bottom, 28)
                 .fitScrollWidth()
             }
             .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Palette.bg)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
+        .tint(Palette.yellow)
         .foregroundStyle(Palette.ink)
         .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
+        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -108,21 +82,23 @@ struct HowToSteps: View {
     let steps: [String]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 9) {
                 Image(systemName: icon)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.yellow)
-                    .frame(width: 20)
-                Text(title).font(TaborFont.grotesk(16, 600))
+                    .frame(width: 22)
+                Text(title).font(TaborFont.grotesk(16, 650))
             }
             ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Mono("\(i + 1)", size: 11, weight: 700, color: Palette.faint)
-                        .frame(width: 20)
+                    Mono("\(i + 1)", size: 11, weight: 700, spacing: 0, color: Palette.yellow)
+                        .frame(width: 22, height: 22)
+                        .background(Palette.yellow.opacity(0.14), in: Circle())
                     Text(step)
                         .font(TaborFont.grotesk(14))
                         .foregroundStyle(Palette.routeInk)
+                        .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -11587,6 +11587,536 @@
           }
         }
       }
+    },
+    "On test": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na testach"
+          }
+        }
+      }
+    },
+    "Past trials · not part of the fleet %": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakończone testy · nie liczą się do % taboru"
+          }
+        }
+      }
+    },
+    "Buses on trial · not part of the fleet %": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobusy na testach · nie liczą się do % taboru"
+          }
+        }
+      }
+    },
+    "Vintage": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zabytkowe"
+          }
+        }
+      }
+    },
+    "Tourist lines on summer weekends · not part of the fleet %": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linie turystyczne w letnie weekendy · nie liczą się do % taboru"
+          }
+        }
+      }
+    },
+    "Works": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Techniczne"
+          }
+        }
+      }
+    },
+    "Tramwaje Warszawskie's own cars · not part of the fleet %": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Własne wagony Tramwajów Warszawskich · nie liczą się do % taboru"
+          }
+        }
+      }
+    },
+    "Retired": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wycofane"
+          }
+        }
+      }
+    },
+    "No longer in Warsaw · not part of the fleet %": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Już nie w Warszawie · nie liczą się do % taboru"
+          }
+        }
+      }
+    },
+    "All caught up": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystko na bieżąco"
+          }
+        }
+      }
+    },
+    "You've caught at least a quarter of every model in Warsaw.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masz co najmniej ćwierć każdego modelu w Warszawie."
+          }
+        }
+      }
+    },
+    "No models match this filter": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żaden model nie pasuje do filtra"
+          }
+        }
+      }
+    },
+    "Try switching the filter above to see more models.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przełącz filtr powyżej, aby zobaczyć więcej modeli."
+          }
+        }
+      }
+    },
+    "Show on map": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż na mapie"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatka"
+          }
+        }
+      }
+    },
+    "Seen on lines": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widziany na liniach"
+          }
+        }
+      }
+    },
+    "Your sightings": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje obserwacje"
+          }
+        }
+      }
+    },
+    "Editions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersje"
+          }
+        }
+      }
+    },
+    "No photo yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze bez zdjęcia"
+          }
+        }
+      }
+    },
+    "Not in your book": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma w albumie"
+          }
+        }
+      }
+    },
+    "On line %@ now": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teraz na linii %@"
+          }
+        }
+      }
+    },
+    "Find it in HUNT": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajdź w HUNT"
+          }
+        }
+      }
+    },
+    "English": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angielski"
+          }
+        }
+      }
+    },
+    "Polish": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polski"
+          }
+        }
+      }
+    },
+    "Solaris generation": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generacja Solarisa"
+          }
+        }
+      }
+    },
+    "Autosan prototype": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prototyp Autosana"
+          }
+        }
+      }
+    },
+    "No model matches “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żaden model nie pasuje do „%@”"
+          }
+        }
+      }
+    },
+    "A code, like S-9?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznaczenie, np. S-9?"
+          }
+        }
+      }
+    },
+    "In the ZTM database": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W bazie ZTM"
+          }
+        }
+      }
+    },
+    "Models on line %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modele na linii %@"
+          }
+        }
+      }
+    },
+    "Pinch or double-tap to zoom in before reading.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozsuń palce lub stuknij dwukrotnie, aby przybliżyć przed odczytem."
+          }
+        }
+      }
+    },
+    "Not a %@ number": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tego numeru nie ma w modelu %@"
+          }
+        }
+      }
+    },
+    "None of it is a model you're missing. Switch to Uncaught, or widen the filter.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żaden z nich nie jest modelem, którego ci brakuje. Przełącz na Niezłapane albo poszerz filtr."
+          }
+        }
+      }
+    },
+    "Everything running around here is a model you have. Switch to Uncaught for more of them.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystko, co jeździ w okolicy, to modele, które już masz. Przełącz na Niezłapane, żeby zobaczyć więcej."
+          }
+        }
+      }
+    },
+    "Track counts down to your stop, so it needs your location.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obserwuj odlicza do twojego przystanku, więc potrzebuje twojej lokalizacji."
+          }
+        }
+      }
+    },
+    "Still watching which way it goes. Track works once it's coming your way.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze sprawdzam, dokąd jedzie. Obserwuj działa, gdy jedzie w twoją stronę."
+          }
+        }
+      }
+    },
+    "Track works once it's coming your way: it counts down to your stop.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obserwuj działa, gdy jedzie w twoją stronę: odlicza do twojego przystanku."
+          }
+        }
+      }
+    },
+    "First catch in an event wrap": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pierwsze złapanie w oklejeniu okolicznościowym"
+          }
+        }
+      }
+    },
+    "No catches match this filter.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak złapań pasujących do tego filtra."
+          }
+        }
+      }
+    },
+    "Share your %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udostępnij: %@"
+          }
+        }
+      }
+    },
+    "%lld BUSES": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUTOBUSY: %lld"
+          }
+        }
+      }
+    },
+    "%lld TRAMS": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TRAMWAJE: %lld"
+          }
+        }
+      }
+    },
+    "Write a review": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napisz opinię"
+          }
+        }
+      }
+    },
+    "Owned": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kupione"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomiń"
+          }
+        }
+      }
+    },
+    "Let's go": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaczynamy"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalej"
+          }
+        }
+      }
+    },
+    "Allow camera": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daj dostęp do aparatu"
+          }
+        }
+      }
+    },
+    "Allow location": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daj dostęp do lokalizacji"
+          }
+        }
+      }
+    },
+    "Start catching": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zacznij łapać"
+          }
+        }
+      }
+    },
+    "It's on": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włączone"
+          }
+        }
+      }
+    },
+    "Turn on rapid fire": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz zdjęcia seryjne"
+          }
+        }
+      }
+    },
+    "Put Catch on the Lock Screen": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj Złap do ekranu blokady"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

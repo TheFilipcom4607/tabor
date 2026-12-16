@@ -14,15 +14,18 @@ enum WidgetTip {
     }
 }
 
-/// A one-line nudge on ME (the widget tip, the support tip): tap to see more, ✕ to never see it again.
+/// A one-line nudge on ME (the widget tip, the support tip) or over CATCH's live camera (`glass`):
+/// tap to see more, ✕ to never see it again.
 struct TipCard: View {
     let icon: String
     let kicker: LocalizedStringKey
     let title: LocalizedStringKey
+    var glass = false
     var open: () -> Void
     var dismiss: () -> Void
 
     var body: some View {
+        let ink: Color = glass ? .white : Palette.ink
         HStack(spacing: 12) {
             Button(action: open) {
                 HStack(spacing: 11) {
@@ -30,30 +33,30 @@ struct TipCard: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Palette.bg)
                         .frame(width: 34, height: 34)
-                        .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     VStack(alignment: .leading, spacing: 3) {
                         Mono(kicker, size: 9.5, weight: 700, spacing: 0.12, color: Palette.yellow)
                         Text(title)
                             .font(TaborFont.grotesk(13.5, 600))
-                            .foregroundStyle(Palette.ink)
+                            .foregroundStyle(ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Palette.ink.opacity(0.5))
+                        .foregroundStyle(ink.opacity(0.5))
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RowPressStyle())
 
             Button(action: dismiss) {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Palette.ink.opacity(0.6))
+                    .foregroundStyle(ink.opacity(0.6))
                     .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
+                    .hitArea(top: 10, bottom: 10, sides: 10)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss")
@@ -61,9 +64,25 @@ struct TipCard: View {
         .padding(.vertical, 9)
         .padding(.leading, 9)
         .padding(.trailing, 6)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
-        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+        .modifier(TipCardSurface(glass: glass))
+    }
+
+    private struct TipCardSurface: ViewModifier {
+        let glass: Bool
+
+        func body(content: Content) -> some View {
+            let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+            if glass {
+                content
+                    .controlGlass(shape)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                content
+                    .background(Palette.card, in: shape)
+                    .overlay(shape.stroke(Palette.hairline))
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            }
+        }
     }
 }
 
@@ -71,19 +90,20 @@ struct TipCard: View {
 struct WidgetHowTo: View {
     @State private var snapshot = WidgetSnapshot.load() ?? .empty
     @State private var showControls = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 0) {
-            Capsule().fill(Palette.track).frame(width: 36, height: 4).padding(.top, 10)
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
                         Mono("WIDGETS", size: 10.5, weight: 600, spacing: 0.14, color: Palette.yellow)
-                        Text("Your book, one glance away")
-                            .font(TaborFont.grotesk(26, 600))
+                        ScreenTitle(text: String(localized: "Your book, one glance away"), size: 27)
                         Text("Your stats, a catch from this day in the past, your newest stickers, your rarity sets, or a different sticker every hour. They update after every catch.")
                             .font(TaborFont.grotesk(14))
                             .foregroundStyle(Palette.sub)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     previews
@@ -101,30 +121,49 @@ struct WidgetHowTo: View {
                     Button {
                         showControls = true
                     } label: {
-                        HStack {
+                        HStack(spacing: 11) {
+                            Image(systemName: "switch.2")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Palette.yellow)
+                                .frame(width: 22)
                             Text("Catch and Hunt buttons for Control Center")
                                 .font(TaborFont.grotesk(14, 600))
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Palette.yellow)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Palette.yellow)
                         }
-                        .foregroundStyle(Palette.yellow)
                         .padding(15)
                         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowPressStyle())
                 }
                 .padding(.horizontal, 22)
-                .padding(.top, 18)
+                .padding(.top, 8)
                 .padding(.bottom, 28)
                 .fitScrollWidth()
             }
             .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Palette.bg)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
+        .tint(Palette.yellow)
         .foregroundStyle(Palette.ink)
         .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
+        .environment(\.colorScheme, .dark)
         .sheet(isPresented: $showControls) { CatchControlHowTo() }
         .onAppear { snapshot = WidgetSnapshot.load() ?? .empty }
     }
@@ -168,7 +207,7 @@ struct WidgetHowTo: View {
                 .padding(15)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(WidgetPalette.bg, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.09)))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.hairline))
                 .aspectRatio(family == .systemSmall ? 1 : 364 / 170, contentMode: .fit)
             Mono(name.uppercased(), size: 9.5, weight: 600, spacing: 0.1, color: Palette.sub)
         }

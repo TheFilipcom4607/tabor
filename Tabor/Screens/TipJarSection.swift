@@ -76,15 +76,41 @@ extension View {
 struct TipRows: View {
     let checkout: TipCheckout
     var cards = false
+    @State private var retrying = false
     private var jar: TipJar { .shared }
 
     var body: some View {
         if jar.products.isEmpty {
-            HStack {
-                Text(jar.loadFailed ? "Tips aren't available right now." : "Loading…")
+            let loading = retrying || !jar.loadFailed
+            HStack(spacing: 12) {
+                Text(loading ? "Loading…" : "Tips aren't available right now.")
+                    .font(cards ? TaborFont.grotesk(14) : .body)
                     .foregroundStyle(Palette.sub)
-                Spacer()
-                if !jar.loadFailed { ProgressView().controlSize(.small) }
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if loading {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button {
+                        retrying = true
+                        Task {
+                            await TipJar.shared.load()
+                            retrying = false
+                        }
+                    } label: {
+                        Text("Try again")
+                            .font(TaborFont.grotesk(13.5, 650))
+                            .foregroundStyle(Palette.yellow)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 10)
+                            .background(Palette.yellow.opacity(0.14), in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    // Borderless so tapping inside SettingsSheet's List doesn't highlight the whole row.
+                    .buttonStyle(.borderless)
+                }
             }
             .modifier(CardRow(on: cards))
         }
@@ -100,32 +126,60 @@ struct TipRows: View {
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(product.displayName).foregroundStyle(Palette.ink)
-                    Text(product.description).font(.footnote).foregroundStyle(Palette.sub)
+                    Text(product.displayName)
+                        .font(cards ? TaborFont.grotesk(15, 650) : .body)
+                        .foregroundStyle(Palette.ink)
+                    Text(product.description)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.sub)
                 }
                 // Wrapped, not cut off: the sheet takes its height from what's in it.
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 if jar.buying == product.id {
                     ProgressView().controlSize(.small)
+                        .frame(minWidth: 44)
                 } else if owned {
-                    Image(systemName: "checkmark").foregroundStyle(Palette.green)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Palette.green)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Palette.green.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().stroke(Palette.green.opacity(0.28)))
+                        .accessibilityLabel("Owned")
                 } else {
                     Text(product.displayPrice)
                         .font(TaborFont.mono(13, 700))
                         .foregroundStyle(Palette.bg)
+                        .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
+                        .padding(.vertical, 6)
                         // One width for all three, so the prices line up.
-                        .frame(minWidth: 104)
+                        .frame(minWidth: 88)
                         .background(Palette.yellow, in: Capsule())
                 }
             }
             .contentShape(Rectangle())
             .modifier(CardRow(on: cards))
         }
-        .buttonStyle(.plain)
+        .modifier(TipRowButtonStyle(cards: cards))
         .disabled(owned || jar.buying != nil)
+    }
+
+    /// Cards on TipSheet press down with `RowPressStyle()`; rows in SettingsSheet's `List` keep
+    /// the native cell highlight.
+    private struct TipRowButtonStyle: ViewModifier {
+        let cards: Bool
+
+        func body(content: Content) -> some View {
+            if cards {
+                content.buttonStyle(RowPressStyle())
+            } else {
+                content
+            }
+        }
     }
 
     private struct CardRow: ViewModifier {
@@ -135,8 +189,10 @@ struct TipRows: View {
             if on {
                 content
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.vertical, 12)
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
+                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             } else {
                 content
             }

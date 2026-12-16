@@ -9,6 +9,8 @@ struct OnboardingView: View {
     let done: () -> Void
     @State private var page: Page = .welcome
     @State private var askedLocation = false
+    @State private var wide = false
+    @State private var tall = false
     private let location = LocationService.shared
 
     enum Page: Int, CaseIterable { case welcome, book, rarity, camera, buttons, rapid, hunt, specials, wraps }
@@ -19,21 +21,30 @@ struct OnboardingView: View {
                 Mono("TABOR", size: 12, weight: 600, spacing: 0.3, color: Palette.ink)
                 Spacer()
                 if page != .wraps {
-                    Button("SKIP") { finish() }
-                        .font(TaborFont.mono(12, 500))
-                        .foregroundStyle(Palette.dim)
+                    Button {
+                        finish()
+                    } label: {
+                        Text("Skip")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Palette.routeInk)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 6)
+                            .controlGlass(Capsule(), interactive: true)
+                            .hitArea(top: 6, bottom: 6, sides: 6)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 24)
             .padding(.top, 8)
-            .frame(height: 36)
+            .frame(minHeight: 36)
 
             TabView(selection: $page) {
                 WelcomePage().tag(Page.welcome)
                 BookPage().tag(Page.book)
                 RarityPage().tag(Page.rarity)
                 CameraPage().tag(Page.camera)
-                ButtonsPage().tag(Page.buttons)
+                ButtonsPage(active: page == .buttons).tag(Page.buttons)
                 RapidPage(active: page == .rapid).tag(Page.rapid)
                 HuntPage().tag(Page.hunt)
                 SpecialsPage(active: page == .specials).tag(Page.specials)
@@ -46,27 +57,44 @@ struct OnboardingView: View {
                 if page == .rapid { UserDefaults.standard.set(true, forKey: RapidTip.seenKey) }
             }
 
-            dots
-                .padding(.bottom, 22)
-            Button(action: primary) {
-                Mono(primaryLabel, size: 13, weight: 700, spacing: 0.14, color: Palette.bg)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 17)
-                    .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            VStack(spacing: 0) {
+                dots
+                    .padding(.bottom, 22)
+                Button(action: primary) {
+                    Text(primaryLabel)
+                        .font(TaborFont.grotesk(16, 700))
+                        .em(-0.01, size: 16)
+                        .foregroundStyle(Palette.bg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 56)
+                        .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(StickerPressStyle())
+                // Room for "Not now" on the permission pages, so the button doesn't jump.
+                Button("Not now") { advance() }
+                    .font(.body)
+                    .foregroundStyle(Palette.routeInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .buttonStyle(RowPressStyle())
+                    .opacity(needsPermission ? 1 : 0)
+                    .disabled(!needsPermission)
+                    .padding(.bottom, 6)
             }
-            .buttonStyle(StickerPressStyle())
             .padding(.horizontal, 24)
-            // Room for "Not now" on the permission pages, so the button doesn't jump.
-            Button("Not now") { advance() }
-                .font(TaborFont.grotesk(15, 500))
-                .foregroundStyle(Palette.dim)
-                .opacity(needsPermission ? 1 : 0)
-                .disabled(!needsPermission)
-                .frame(height: 44)
-                .padding(.bottom, 6)
+            .wideColumn(wide || tall)
         }
         .background(Palette.bg.ignoresSafeArea())
         .foregroundStyle(Palette.ink)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            wide = WideLayout.isWide(size)
+            tall = WideLayout.isTall(size)
+        }
         // Location asks asynchronously; go on once the user has answered.
         .onChange(of: location.authorization) { _, status in
             if askedLocation, status != .notDetermined { askedLocation = false; advance() }
@@ -97,11 +125,11 @@ struct OnboardingView: View {
 
     private var primaryLabel: String {
         switch page {
-        case .welcome: String(localized: "LET'S GO")
-        case .book, .rarity, .buttons, .rapid, .specials: String(localized: "NEXT")
-        case .camera: needsPermission ? String(localized: "ALLOW CAMERA") : String(localized: "NEXT")
-        case .hunt: needsPermission ? String(localized: "ALLOW LOCATION") : String(localized: "NEXT")
-        case .wraps: String(localized: "START CATCHING")
+        case .welcome: String(localized: "Let's go")
+        case .book, .rarity, .buttons, .rapid, .specials: String(localized: "Next")
+        case .camera: needsPermission ? String(localized: "Allow camera") : String(localized: "Next")
+        case .hunt: needsPermission ? String(localized: "Allow location") : String(localized: "Next")
+        case .wraps: String(localized: "Start catching")
         }
     }
 
@@ -147,27 +175,35 @@ private struct PageLayout<Art: View>: View {
     @ViewBuilder var art: () -> Art
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            art()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Mono(kicker, size: 11, weight: 600, spacing: 0.16, color: Palette.yellow)
-                .opacity(wordsShown ? 1 : 0)
-            Text(title)
-                .font(TaborFont.grotesk(30, 700))
-                .em(-0.03, size: 30)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            Text(text)
-                .font(TaborFont.grotesk(16))
-                .foregroundStyle(Palette.sub)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-                .opacity(wordsShown ? 1 : 0)
-                .offset(y: wordsShown ? 0 : 8)
+        GeometryReader { geo in
+            let compact = geo.size.height < 520
+            let titleSize: CGFloat = compact ? 26 : 30
+            let bodySize: CGFloat = compact ? 14.5 : 16
+            VStack(alignment: .leading, spacing: 0) {
+                art()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Mono(kicker, size: 11, weight: 600, spacing: 0.16, color: Palette.yellow)
+                    .opacity(wordsShown ? 1 : 0)
+                Text(title)
+                    .font(TaborFont.grotesk(titleSize, 700))
+                    .em(-0.03, size: titleSize)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, compact ? 8 : 10)
+                Text(text)
+                    .font(TaborFont.grotesk(bodySize))
+                    .foregroundStyle(Palette.sub)
+                    .lineSpacing(3)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, compact ? 8 : 12)
+                    .opacity(wordsShown ? 1 : 0)
+                    .offset(y: wordsShown ? 0 : 8)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, compact ? 16 : 26)
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 26)
     }
 }
 
@@ -188,6 +224,7 @@ private struct WelcomePage: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: 300, maxHeight: 300)
+                    .shadow(color: .black.opacity(0.55), radius: 14, y: 12)
                     .scaleEffect(landed ? 1 : 1.6)
                     .rotationEffect(.degrees(landed ? 0 : -14))
                     .opacity(landed ? 1 : 0)
@@ -207,6 +244,7 @@ private struct WelcomePage: View {
 /// something before the first catch does.
 private struct BookPage: View {
     @State private var filled = false
+    @State private var rowsHeight: CGFloat = 316
 
     /// The biggest regular model in each tier, buses and trams taking turns: real names,
     /// and the fleet sizes that make the rarity obvious (a dozen against hundreds).
@@ -224,13 +262,19 @@ private struct BookPage: View {
         PageLayout(kicker: String(localized: "BOOK"),
                    title: String(localized: "Fill the book, model by model."),
                    text: String(localized: "Every model has a page and every vehicle a slot, and badges come along the way. The colours are rarity: more on that next.")) {
-            VStack(spacing: 8) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
-                    MiniRow(model: row.model, share: filled ? row.share : 0)
-                        .animation(.spring(response: 0.7, dampingFraction: 0.85).delay(Double(i) * 0.12), value: filled)
+            GeometryReader { g in
+                let scale = min(1, g.size.height / max(rowsHeight, 1))
+                VStack(spacing: 7) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                        MiniRow(model: row.model, share: filled ? row.share : 0)
+                            .animation(.spring(response: 0.7, dampingFraction: 0.85).delay(Double(i) * 0.12), value: filled)
+                    }
                 }
+                .frame(maxWidth: 320)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
+                .scaleEffect(scale)
+                .frame(width: g.size.width, height: g.size.height)
             }
-            .frame(width: 310)
         }
         .task {
             try? await Task.sleep(for: .milliseconds(300))
@@ -238,36 +282,49 @@ private struct BookPage: View {
         }
     }
 
-    /// A slimmer book row: name and rarity, then how much of the model is caught.
+    /// A slimmer book row matching `DexRow`: name, metadata with rarity, then how much of the model is caught.
     private struct MiniRow: View {
         let model: VehicleModel
         let share: Double
 
         var body: some View {
             let owned = Int((Double(model.fleet) * share).rounded(.up))
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(model.name)
+                    .font(TaborFont.grotesk(15, 650))
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                HStack(spacing: 4) {
                     Image(systemName: model.kind == .tram ? "tram.fill" : "bus.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Palette.sub)
-                    Text(model.name)
-                        .font(TaborFont.grotesk(14, 600))
+                        .font(.system(size: 10))
+                        .accessibilityLabel(model.kind.name)
+                    Mono(detail, size: 10, spacing: 0, color: Palette.sub)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Mono(model.tier.name, size: 10, weight: 700, spacing: 0.12, color: model.tier.color)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    Mono(model.tier.name, size: 9.5, weight: 700, spacing: 0.04, color: model.tier.bar)
+                        .fixedSize()
                 }
+                .foregroundStyle(Palette.sub)
                 HStack(spacing: 10) {
-                    ProgressBar(fraction: share, color: model.tier.bar, height: 5)
+                    ProgressBar(fraction: share, color: model.tier.bar, height: 4)
                     OwnedCount(owned: owned, fleet: model.fleet, size: 12)
                         .contentTransition(.numericText())
-                        .frame(minWidth: 58, alignment: .trailing)
+                        .frame(minWidth: 54, alignment: .trailing)
                 }
             }
-            .padding(.vertical, 11)
+            .padding(.vertical, 10)
             .padding(.horizontal, 14)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.06)))
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
+        }
+
+        /// "2005—2016 · 9 BATCHES", or the number span for single-batch models.
+        private var detail: String {
+            let years = model.yearsDisplay ?? model.trialDisplay ?? String(localized: "YEAR ?")
+            if model.batches.count > 1 { return String(localized: "\(years) · \(model.batches.count) BATCHES") }
+            return "\(years) · \(model.rangeDisplay)"
         }
     }
 }
@@ -373,14 +430,19 @@ private struct SpecialsPage: View {
         }
         // Only once it's the page on screen: a TabView builds its neighbours early.
         .task(id: active) {
-            guard active, stuck == 0 else { return }
-            try? await Task.sleep(for: .milliseconds(1300))
-            for i in Self.stickers.indices {
+            guard active, !told else { return }
+            if stuck == 0 {
+                try? await Task.sleep(for: .milliseconds(1300))
+                guard !Task.isCancelled else { return }
+            }
+            for i in stuck..<Self.stickers.count {
                 guard !Task.isCancelled else { return }
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { stuck = i + 1 }
                 try? await Task.sleep(for: .milliseconds(110))
+                guard !Task.isCancelled else { return }
                 Haptics.shared.stick()
                 try? await Task.sleep(for: .milliseconds(i == Self.stickers.count - 1 ? 400 : 480))
+                guard !Task.isCancelled else { return }
             }
             withAnimation(.easeOut(duration: 0.45)) { told = true }
         }
@@ -439,6 +501,7 @@ private struct WrapsPage: View {
                         .scaledToFit()
                         .frame(width: 290)
                         .modifier(FoilIf(on: dressed, image: Image("IntroStickerWrap"), width: 6, animated: true))
+                        .environment(\.tabActive, active)
                         .shadow(color: Palette.foilInk.opacity(dressed ? 0.45 : 0), radius: 18)
                         .scaleEffect(dressed ? 1.04 : 1)
                         .overlay { if dressed { SparkleBurst(color: Palette.foilInk, colors: Palette.foil, reach: 0.8) } }
@@ -458,18 +521,25 @@ private struct WrapsPage: View {
         }
         // Only once it's the page on screen: a TabView builds its neighbours early.
         .task(id: active) {
-            guard active, !dressed else { return }
-            try? await Task.sleep(for: .milliseconds(900))
-            Haptics.shared.wrapReveal()
-            try? await Task.sleep(for: .seconds(Haptics.wrapBuild + 0.1))
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.5)) { dressed = true }
-            try? await Task.sleep(for: .milliseconds(700))
-            for i in Self.tags.indices {
+            guard active, !told else { return }
+            if !dressed {
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                Haptics.shared.wrapReveal()
+                try? await Task.sleep(for: .seconds(Haptics.wrapBuild + 0.1))
+                guard !Task.isCancelled else { return }
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.5)) { dressed = true }
+                try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled else { return }
+            }
+            for i in stuck..<Self.tags.count {
                 guard !Task.isCancelled else { return }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { stuck = i + 1 }
                 try? await Task.sleep(for: .milliseconds(90))
+                guard !Task.isCancelled else { return }
                 Haptics.shared.tick()
                 try? await Task.sleep(for: .milliseconds(220))
+                guard !Task.isCancelled else { return }
             }
             withAnimation(.easeOut(duration: 0.45)) { told = true }
         }
@@ -497,32 +567,33 @@ private struct CameraPage: View {
                    title: String(localized: "Get the whole bus in the shot."),
                    text: String(localized: "Front, side or back, with its fleet number in view: the number painted on the vehicle, not the line number. TABOR finds it, knows the model and cuts the vehicle out as your sticker. The rarer it is, the bigger the reveal.")) {
             VStack(spacing: 14) {
-                ZStack {
-                    Image("ViewfinderBus")
-                        .resizable()
-                        .scaledToFill()
-                    GeometryReader { g in
-                        mark(Self.line, in: g.size, color: .white.opacity(0.75), label: String(localized: "LINE"), above: true)
-                            .opacity(found ? 1 : 0)
-                        mark(Self.number, in: g.size, color: Palette.green, label: String(localized: "FLEET NO."), above: false)
-                            .scaleEffect(found ? 1 : 2.2)
-                            .opacity(found ? 1 : 0)
+                Color.clear
+                    .aspectRatio(320 / 200, contentMode: .fit)
+                    .frame(maxWidth: 320, maxHeight: 200)
+                    .overlay {
+                        ZStack {
+                            Image("ViewfinderBus")
+                                .resizable()
+                                .scaledToFill()
+                            GeometryReader { g in
+                                mark(Self.line, in: g.size, color: .white.opacity(0.75), label: String(localized: "LINE"), above: true)
+                                    .opacity(found ? 1 : 0)
+                                mark(Self.number, in: g.size, color: Palette.green, label: String(localized: "FLEET NO."), above: false)
+                                    .scaleEffect(found ? 1 : 2.2)
+                                    .opacity(found ? 1 : 0)
+                            }
+                            ViewfinderBrackets()
+                                .padding(12)
+                        }
                     }
-                    Brackets()
-                        .stroke(Palette.yellow, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                        .shadow(color: .black.opacity(0.4), radius: 3)
-                        .padding(12)
-                }
-                .frame(width: 320, height: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 HStack(spacing: 7) {
                     Circle().fill(Palette.green).frame(width: 6, height: 6)
                     Mono("1972 · YUTONG U12", size: 11, weight: 600, spacing: 0.1, color: Palette.ink)
                 }
                 .padding(.vertical, 9)
                 .padding(.horizontal, 14)
-                .background(Palette.chip, in: Capsule())
-                .overlay(Capsule().stroke(Palette.hairline))
+                .controlGlass(Capsule())
                 .opacity(found ? 1 : 0.35)
             }
         }
@@ -557,6 +628,7 @@ private struct CameraPage: View {
 /// button, not both. Camera Control only on phones that have it (iPhone 16 and later, not
 /// the 16e), which the capture session knows without a list of models.
 private struct ButtonsPage: View {
+    let active: Bool
     private enum Press { case none, volumeUp, volumeDown, control }
     private static let hasCameraControl = AVCaptureSession().supportsControls
     @State private var press = Press.none
@@ -572,35 +644,48 @@ private struct ButtonsPage: View {
                    text: Self.hasCameraControl
                        ? String(localized: "Click Camera Control or either volume button to take the shot: quicker than finding the shutter as a bus pulls away. Slide along Camera Control to zoom.")
                        : String(localized: "Press either volume button to take the shot: quicker than finding the shutter as a bus pulls away.")) {
-            let r = Self.phone
-            ZStack {
-                // Where they sit along an iPhone 16 Pro, from the Dynamic Island end. Bottom
-                // edge: Action button, volume up, volume down; top edge: the side button
-                // across from the volume buttons, then Camera Control.
-                key(x: r.minX + 0.22 * r.width, length: 12, top: false, shutter: false, pressed: false)
-                key(x: r.minX + 0.32 * r.width, length: 22, top: false, shutter: true, pressed: press == .volumeUp)
-                key(x: r.minX + 0.43 * r.width, length: 22, top: false, shutter: true, pressed: press == .volumeDown)
-                label(String(localized: "VOLUME"), x: r.minX + 0.375 * r.width, top: false,
-                      pressed: press == .volumeUp || press == .volumeDown)
-                key(x: r.minX + 0.375 * r.width, length: 32, top: true, shutter: false, pressed: false)
-                if Self.hasCameraControl {
-                    key(x: r.minX + 0.66 * r.width, length: 24, top: true, shutter: true, pressed: press == .control)
-                    label(String(localized: "CAMERA CONTROL"), x: r.minX + 0.66 * r.width, top: true, pressed: press == .control)
+            GeometryReader { g in
+                let scale = min(1, g.size.width / Self.size.width, g.size.height / Self.size.height)
+                let r = Self.phone
+                ZStack {
+                    // Where they sit along an iPhone 16 Pro, from the Dynamic Island end. Bottom
+                    // edge: Action button, volume up, volume down; top edge: the side button
+                    // across from the volume buttons, then Camera Control.
+                    key(x: r.minX + 0.22 * r.width, length: 12, top: false, shutter: false, pressed: false)
+                    key(x: r.minX + 0.32 * r.width, length: 22, top: false, shutter: true, pressed: press == .volumeUp)
+                    key(x: r.minX + 0.43 * r.width, length: 22, top: false, shutter: true, pressed: press == .volumeDown)
+                    label(String(localized: "VOLUME"), x: r.minX + 0.375 * r.width, top: false,
+                          pressed: press == .volumeUp || press == .volumeDown)
+                    key(x: r.minX + 0.375 * r.width, length: 32, top: true, shutter: false, pressed: false)
+                    if Self.hasCameraControl {
+                        key(x: r.minX + 0.66 * r.width, length: 24, top: true, shutter: true, pressed: press == .control)
+                        label(String(localized: "CAMERA CONTROL"), x: r.minX + 0.66 * r.width, top: true, pressed: press == .control)
+                    }
+                    phone
+                        .frame(width: r.width, height: r.height)
+                        .position(x: r.midX, y: r.midY)
                 }
-                phone
-                    .frame(width: r.width, height: r.height)
-                    .position(x: r.midX, y: r.midY)
+                .frame(width: Self.size.width, height: Self.size.height)
+                .scaleEffect(scale)
+                .frame(width: g.size.width, height: g.size.height)
             }
-            .frame(width: Self.size.width, height: Self.size.height)
         }
-        .task {
+        // Only once it's the page on screen: a TabView builds its neighbours early.
+        .task(id: active) {
+            guard active else {
+                press = .none
+                return
+            }
             // One button per shot, each in turn, slowly enough to read, for as long as the
             // page is up.
             while !Task.isCancelled {
                 for p in Self.hasCameraControl ? [Press.volumeUp, .control, .volumeDown] : [.volumeUp, .volumeDown] {
+                    guard !Task.isCancelled else { return }
                     try? await Task.sleep(for: .milliseconds(1200))
+                    guard !Task.isCancelled else { return }
                     withAnimation(.spring(response: 0.15, dampingFraction: 0.6)) { press = p }
                     try? await Task.sleep(for: .milliseconds(450))
+                    guard !Task.isCancelled else { return }
                     withAnimation(.easeOut(duration: 0.35)) { press = .none }
                 }
             }
@@ -760,7 +845,7 @@ private struct HuntPage: View {
             .allowsHitTesting(false)
             .frame(maxWidth: 360, maxHeight: 280)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.hairline))
         }
     }
 
