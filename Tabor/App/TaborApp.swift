@@ -100,16 +100,23 @@ enum BookRoute: Hashable {
 final class Router {
     var tab: AppTab = .catchTab
     var bookPath: [BookRoute] = []
-    /// Goes up when a photo shared from another app is waiting in `ShareInbox`: CATCH takes it.
-    var sharedPhotos = 0
+    /// CATCH checks both the share inbox and Lock Screen folders when either gets a photo.
+    var incomingPhotos = 0
     /// A model sent from its page in the book (#45): HUNT frames where it's running, then clears it.
     var huntModel: String?
     /// A running vehicle ("BUS#1998") HUNT centres on and opens, from a Live Activity tap (#61).
     var huntVehicle: String?
     /// Rapid fire's shots waiting to be dealt out: kept here, so leaving CATCH keeps them.
     let burst = BurstQueue()
-    /// Goes up when the Lock Screen camera has left shots: CATCH takes them as a burst.
-    var lockedShots = 0
+    /// CATCH goes away on a tab switch. Keep its reads and their results together so
+    /// returning can't start a second Finish or leave the cards on the old screen.
+    var capturing = false
+    var finishing = false
+    var draft: CatchDraft?
+    var cards: BurstCards?
+    var hasReveal: Bool { draft != nil || cards != nil }
+    var canCapture: Bool { !capturing && !finishing && !hasReveal }
+
     /// The Lock Screen camera's session folders, kept from the system's updates: on the first
     /// phone test, checking its list once as the app came up didn't find the shots.
     var lockedFolders: [URL] = []
@@ -119,7 +126,7 @@ final class Router {
         guard lockedFolders.contains(where: LockedShot.hasShots) else { return }
         tab = .catchTab
         bookPath.removeAll()
-        lockedShots += 1
+        incomingPhotos += 1
     }
 
     /// A photo shared to TABOR: catch it on CATCH, like one picked from the library.
@@ -127,7 +134,7 @@ final class Router {
         guard !ShareInbox.isEmpty else { return }
         tab = .catchTab
         bookPath.removeAll()
-        sharedPhotos += 1
+        incomingPhotos += 1
     }
 
     /// The number just stuck in: its model page scrolls to it, then clears it (#51).
@@ -227,7 +234,7 @@ struct RootView: View {
             // CATCH goes when you leave it: that's what turns the camera off.
             // The others are compared by what they're handed (`equatable`), which is next to
             // nothing: as plain views each counted as changed on every pass of this body.
-            if router.tab == .catchTab { CatchView() }
+            if router.tab == .catchTab { CatchView(router: router) }
             if keeps(.hunt) { HuntView().equatable().tabLayer(on: router.tab == .hunt) }
             if keeps(.book) { BookTab(tabBarHeight: tabBarHeight).equatable().tabLayer(on: router.tab == .book) }
             if keeps(.me) { MeView().equatable().tabLayer(on: router.tab == .me) }

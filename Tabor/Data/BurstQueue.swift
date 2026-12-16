@@ -57,6 +57,9 @@ final class BurstQueue {
     /// The cards to show, in order, once every shot is read and cut; the queue starts over.
     /// `book` is everything caught before these.
     func finish(book: [Sighting]) async -> [BurstCard] {
+        // Someone can switch to BOOK and delete a sighting while the last shots are read.
+        let stats = book.stats
+        let dates = book.map(\.date)
         // A shot joining while we wait has its own read. Don't clear it with the finished ones.
         while let pending = tail {
             await pending.value
@@ -67,7 +70,6 @@ final class BurstQueue {
         tail = nil
         guard !drafts.isEmpty else { return [] }
         let catalog = Fleet.catalog
-        let stats = book.stats
         var order: [Burst.Shot] = []
         for (i, d) in drafts.enumerated() {
             let model = d.modelId.flatMap(catalog.model(id:))
@@ -80,7 +82,6 @@ final class BurstQueue {
                 isNew: d.number.map { n in model.map { stats.vehicle(number: n, modelId: $0.id) == nil } ?? true } ?? true,
                 mayWearWrap: d.number.map { n in model.map { !catalog.wraps(kind: $0.kind, number: n, on: d.date).isEmpty } ?? false } ?? false))
         }
-        let dates = book.map(\.date)
         let calendar = Calendar.current
         var streaks: [Date: Int] = [:]
         return Burst.deal(order).map { card in

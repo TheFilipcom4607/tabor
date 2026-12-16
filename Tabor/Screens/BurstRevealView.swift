@@ -51,6 +51,7 @@ struct BurstRevealView: View {
                     dismiss()
                 } openBook: { modelId in
                     router.openModel(modelId)
+                    dismiss()
                 }
                 .transition(.opacity)
             }
