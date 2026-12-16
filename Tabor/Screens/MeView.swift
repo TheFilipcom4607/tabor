@@ -562,6 +562,9 @@ struct SpotMap: View {
             .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
             .mapControls {}
             .environment(\.colorScheme, .dark)
+            // The map runs to the screen's edges, and so did its Maps logo: into the rounded
+            // corner, half off the glass. Room for it, clear of the corner.
+            .safeAreaPadding(interactive ? EdgeInsets(top: 0, leading: 24, bottom: 22, trailing: 24) : EdgeInsets())
             .ignoresSafeArea(edges: interactive ? .all : [])
 
             if let selected, let onOpen {
