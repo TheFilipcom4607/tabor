@@ -1,5 +1,95 @@
 import SwiftUI
 
+/// Caches period calculations and sticker lookups so switching tabs, paging calendar months,
+/// or receiving the rendered share card never recomputes `PeriodStats`.
+private final class StatsCache {
+    struct Snapshot {
+        let fingerprint: Int
+        let records: [SightingRecord]
+        let periods: [StatsPeriod]
+        let firstDate: Date?
+        let allDaysOut: Int
+        let perDay: [Date: Int]
+        let monthRange: ClosedRange<Date>
+        let currentStreak: Int
+        let pictures: VehicleSightings
+        let periodStats: PeriodStats
+        let rarestOwned: Int
+    }
+
+    private var fingerprint: Int?
+    private var cachedPeriod: StatsPeriod?
+    private var records: [SightingRecord] = []
+    private var periods: [StatsPeriod] = [.all]
+    private var firstDate: Date?
+    private var allDaysOut = 0
+    private var perDay: [Date: Int] = [:]
+    private var monthRange: ClosedRange<Date> = Date.now...Date.now
+    private var currentStreak = 0
+    private var pictures = VehicleSightings([])
+    private var periodStats: PeriodStats?
+    private var rarestOwned = 0
+
+    func snapshot(sightings: [Sighting], period: StatsPeriod, catalog: FleetCatalog) -> Snapshot {
+        let next = Self.fingerprint(for: sightings)
+        if next != fingerprint {
+            fingerprint = next
+            let recs = sightings.map(\.record)
+            records = recs
+            let dates = recs.map(\.date)
+            periods = StatsPeriod.available(dates, calendar: .current)
+            firstDate = dates.min()
+            let days = PeriodStats.perDay(recs)
+            perDay = days
+            allDaysOut = days.count
+            let cal = Calendar.current
+            let now = cal.dateInterval(of: .month, for: .now)?.start ?? .now
+            let firstMonth = firstDate.flatMap { cal.dateInterval(of: .month, for: $0)?.start } ?? now
+            monthRange = min(firstMonth, now)...now
+            currentStreak = Streak.days(dates)
+            pictures = VehicleSightings(sightings)
+            cachedPeriod = nil
+            periodStats = nil
+        }
+        if cachedPeriod != period || periodStats == nil {
+            cachedPeriod = period
+            let stats = PeriodStats(records, period: period, catalog: catalog)
+            periodStats = stats
+            rarestOwned = stats.records.rarest.map { r in
+                let m = catalog.model(id: r.modelId)
+                return Set(records.filter { $0.modelId == r.modelId && (m?.counts($0.number) ?? true) }.map(\.number)).count
+            } ?? 0
+        }
+        return Snapshot(fingerprint: next, records: records, periods: periods, firstDate: firstDate,
+                        allDaysOut: allDaysOut, perDay: perDay, monthRange: monthRange,
+                        currentStreak: currentStreak, pictures: pictures,
+                        periodStats: periodStats!, rarestOwned: rarestOwned)
+    }
+
+    private static func fingerprint(for sightings: [Sighting]) -> Int {
+        var hasher = Hasher()
+        hasher.combine(sightings.count)
+        hasher.combine(Calendar.current.startOfDay(for: .now))
+        for s in sightings {
+            hasher.combine(s.id)
+            hasher.combine(s.number)
+            hasher.combine(s.modelId)
+            hasher.combine(s.date)
+            hasher.combine(s.line)
+            hasher.combine(s.district)
+            hasher.combine(s.street)
+            hasher.combine(s.temperature)
+            hasher.combine(s.weatherCode)
+            hasher.combine(s.photoFile)
+            hasher.combine(s.stickerFile)
+            hasher.combine(s.cover)
+            hasher.combine(s.wrap)
+            hasher.combine(s.pairedWith)
+        }
+        return hasher.finalize()
+    }
+}
+
 /// Every number in the book, Flighty-passport style: a period to look at, the headline
 /// totals, when and where you catch, your top models and lines, and the records.
 struct StatsSheet: View {
@@ -10,158 +100,155 @@ struct StatsSheet: View {
     @State private var tab: TopTab = .models
     @State private var month: Date?
     @State private var share: StatsShare?
+    @State private var cache = StatsCache()
+    @Namespace private var periodPill
+    @Namespace private var tabPill
     private let catalog = Fleet.catalog
+
+    private struct ShareKey: Equatable {
+        let period: StatsPeriod
+        let fingerprint: Int
+    }
 
     enum TopTab: CaseIterable {
         case models, places, depots, vehicles
 
         var label: String {
             switch self {
-            case .models: String(localized: "MODELS")
-            case .places: String(localized: "PLACES")
-            case .depots: String(localized: "DEPOTS")
-            case .vehicles: String(localized: "VEHICLES")
+            case .models: String(localized: "MODELS").sentenceCased
+            case .places: String(localized: "PLACES").sentenceCased
+            case .depots: String(localized: "DEPOTS").sentenceCased
+            case .vehicles: String(localized: "VEHICLES").sentenceCased
             }
         }
     }
 
     var body: some View {
-        let records = sightings.map(\.record)
-        let periods = StatsPeriod.available(records.map(\.date), calendar: .current)
-        let s = PeriodStats(records, period: period, catalog: catalog)
+        let snap = cache.snapshot(sightings: sightings, period: period, catalog: catalog)
+        let s = snap.periodStats
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                TopBar {
-                    Button { dismiss() } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "chevron.left").font(.system(size: 12, weight: .bold))
-                            Mono("ME", size: 12, weight: 600, color: Palette.ink)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                } trailing: {
-                    if let share {
-                        ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
-                                  preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
-                            Mono("SHARE", size: 12, weight: 600, color: Palette.yellow)
-                        }
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    ScreenTitle(text: String(localized: "Your stats"), size: 34)
-                    if let first = records.map(\.date).min() {
-                        Mono("SINCE \(Self.dayMonthYear(first)) · \(PeriodStats(records, period: .all, catalog: catalog).daysOut) DAYS OUT",
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let first = snap.firstDate {
+                        Mono("SINCE \(Self.dayMonthYear(first)) · \(snap.allDaysOut) DAYS OUT",
                              size: 11, color: Palette.sub)
+                            .padding(.top, 10)
+                            .padding(.horizontal, 22)
+                    }
+
+                    periodPicker(snap.periods)
+                        .padding(.top, 12)
+
+                    HeroCard(stats: s, isAll: period == .all)
+                        .padding(.top, 14)
+                        .padding(.horizontal, 22)
+
+                    section(String(localized: "ACTIVITY"),
+                            trailing: s.records.bestStreak.map { String(localized: "\($0.days)-DAY BEST STREAK") })
+                    CalendarCard(perDay: snap.perDay, month: shownMonth(snap.records),
+                                 range: snap.monthRange, onMonth: { month = $0 })
+                        .padding(.horizontal, 22)
+
+                    if s.catches > 0 {
+                        section(String(localized: "WHEN YOU CATCH"))
+                        WhenCard(hours: s.hours, weekdays: s.weekdays)
+                            .padding(.horizontal, 22)
+
+                        section(String(localized: "YOUR TOP"))
+                        topTabs
+                        TopList(rows: topRows(s, tab: tab))
+                            .padding(.horizontal, 22)
+
+                        if !s.topLines.isEmpty {
+                            section(String(localized: "LINES"), trailing: String(localized: "\(s.lines) IN ALL"))
+                            LinesGrid(lines: s.topLines)
+                                .padding(.horizontal, 22)
+                        }
+
+                        if !s.operators.isEmpty {
+                            section(String(localized: "WHO RUNS WHAT YOU CATCH"))
+                            OperatorsCard(operators: s.operators, depots: s.depots, catalog: catalog)
+                                .padding(.horizontal, 22)
+                        }
+
+                        section(String(localized: "RECORDS"))
+                        RecordsView(records: s.records, pictures: snap.pictures, rarestOwned: snap.rarestOwned,
+                                    currentStreak: snap.currentStreak, catalog: catalog, onOpen: onOpen)
+                            .padding(.horizontal, 22)
+
+                        if let share {
+                            ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
+                                      preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .bold))
+                                    Text(Self.shareLabel(period))
+                                        .font(TaborFont.grotesk(16, 700))
+                                }
+                                .foregroundStyle(Palette.bg)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 54)
+                                .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            }
+                            .buttonStyle(StickerPressStyle())
+                            .padding(.top, 28)
+                            .padding(.horizontal, 22)
+                        }
                     }
                 }
-                .padding(.top, 16)
-                .padding(.horizontal, 22)
-
-                periodPicker(periods)
-                    .padding(.top, 16)
-
-                HeroCard(stats: s, isAll: period == .all)
-                    .padding(.top, 14)
-                    .padding(.horizontal, 22)
-
-                section(String(localized: "ACTIVITY"),
-                        trailing: s.records.bestStreak.map { String(localized: "\($0.days)-DAY BEST STREAK") })
-                CalendarCard(perDay: PeriodStats.perDay(records), month: shownMonth(records),
-                             range: monthRange(records), onMonth: { month = $0 })
-                    .padding(.horizontal, 22)
-
-                if s.catches > 0 {
-                    section(String(localized: "WHEN YOU CATCH"))
-                    WhenCard(hours: s.hours, weekdays: s.weekdays)
-                        .padding(.horizontal, 22)
-
-                    section(String(localized: "YOUR TOP"))
-                    topTabs
-                    TopList(rows: topRows(s, tab: tab))
-                        .padding(.horizontal, 22)
-
-                    if !s.topLines.isEmpty {
-                        section(String(localized: "LINES"), trailing: String(localized: "\(s.lines) IN ALL"))
-                        LinesGrid(lines: s.topLines)
-                            .padding(.horizontal, 22)
-                    }
-
-                    if !s.operators.isEmpty {
-                        section(String(localized: "WHO RUNS WHAT YOU CATCH"))
-                        OperatorsCard(operators: s.operators, depots: s.depots, catalog: catalog)
-                            .padding(.horizontal, 22)
-                    }
-
-                    section(String(localized: "RECORDS"))
-                    RecordsView(records: s.records, sightings: sightings, catalog: catalog, onOpen: onOpen)
-                        .padding(.horizontal, 22)
-
-                    if let share {
+                .padding(.bottom, 40)
+                .fitScrollWidth()
+            }
+            .scrollIndicators(.hidden)
+            .background(Palette.bg)
+            .navigationTitle("Your stats")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let share {
+                    ToolbarItem(placement: .topBarLeading) {
                         ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
                                   preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .bold))
-                                Mono(Self.shareLabel(period), size: 13, weight: 700, spacing: 0.1, color: Palette.bg)
-                            }
-                            .foregroundStyle(Palette.bg)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            Label(String(localized: "SHARE").sentenceCased, systemImage: "square.and.arrow.up")
                         }
-                        .padding(.top, 28)
-                        .padding(.horizontal, 22)
+                        .tint(Palette.yellow)
                     }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
                 }
             }
-            .padding(.bottom, 40)
-            .fitScrollWidth()
         }
-        .scrollIndicators(.hidden)
+        .tint(Palette.yellow)
         .foregroundStyle(Palette.ink)
+        .environment(\.colorScheme, .dark)
         .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .onChange(of: period) { month = nil }
         // Render the card up front so SHARE opens instantly.
-        .task(id: period) {
-            share = StatsShare.make(stats: s, period: period, sightings: sightings, catalog: catalog)
+        .task(id: ShareKey(period: period, fingerprint: snap.fingerprint)) {
+            share = StatsShare.make(stats: s, period: period, sightings: sightings, catalog: catalog,
+                                    pictures: snap.pictures, rarestOwned: snap.rarestOwned)
         }
     }
 
     // MARK: Pieces
 
     private func periodPicker(_ periods: [StatsPeriod]) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(periods, id: \.self) { p in
-                    Pill(text: Self.label(p), on: p == period) {
-                        withAnimation(.snappy) { period = p }
-                    }
-                }
-            }
-            .padding(.horizontal, 22)
+        SlidingPillBar(options: periods, selected: period, namespace: periodPill, title: Self.label) { p in
+            period = p
         }
-        .scrollIndicators(.hidden)
     }
 
     private var topTabs: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(TopTab.allCases, id: \.self) { t in
-                    Pill(text: t.label, on: t == tab) { withAnimation(.snappy) { tab = t } }
-                }
-            }
-            .padding(.horizontal, 22)
+        SlidingPillBar(options: TopTab.allCases, selected: tab, namespace: tabPill, title: \.label) { t in
+            tab = t
         }
-        .scrollIndicators(.hidden)
         .padding(.bottom, 10)
     }
 
     private func section(_ title: String, trailing: String? = nil) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            SectionLabel(text: title)
-            Spacer()
+        SectionHeading(title.sentenceCased) {
             if let trailing { Mono(trailing, size: 10.5, weight: 600, color: Palette.yellow) }
         }
         .padding(.top, 28)
@@ -209,17 +296,11 @@ struct StatsSheet: View {
         return monthStart(inPeriod.max() ?? .now)
     }
 
-    private func monthRange(_ records: [SightingRecord]) -> ClosedRange<Date> {
-        let now = monthStart(.now)
-        let first = records.map(\.date).min().map(monthStart) ?? now
-        return min(first, now)...now
-    }
-
     // MARK: Words
 
     static func label(_ p: StatsPeriod) -> String {
         switch p {
-        case .all: return String(localized: "ALL TIME")
+        case .all: return String(localized: "ALL TIME").sentenceCased
         case .year(let y): return String(y)
         case .month(let y, let m):
             let name = monthName(m)
@@ -230,11 +311,16 @@ struct StatsSheet: View {
     static func monthName(_ m: Int) -> String {
         var cal = Calendar.current
         cal.locale = .app
-        return cal.standaloneMonthSymbols[m - 1].uppercased(with: .app)
+        return firstUppercased(cal.standaloneMonthSymbols[m - 1])
+    }
+
+    static func firstUppercased(_ s: String) -> String {
+        guard let first = s.first else { return s }
+        return String(first).uppercased(with: .app) + s.dropFirst()
     }
 
     private static func shareLabel(_ p: StatsPeriod) -> String {
-        p == .all ? String(localized: "SHARE YOUR STATS") : String(localized: "SHARE YOUR \(label(p))")
+        p == .all ? String(localized: "SHARE YOUR STATS").sentenceCased : String(localized: "Share your \(label(p))")
     }
 
     static func dayMonthYear(_ d: Date) -> String {
@@ -248,20 +334,49 @@ struct StatsSheet: View {
 
 // MARK: - Bits
 
-private struct Pill: View {
-    let text: String
-    let on: Bool
-    let action: () -> Void
+private struct SlidingPillBar<Option: Hashable>: View {
+    let options: [Option]
+    let selected: Option
+    let namespace: Namespace.ID
+    let title: (Option) -> String
+    let onSelect: (Option) -> Void
 
     var body: some View {
-        Button(action: action) {
-            Mono(text, size: 11, weight: 600, spacing: 0.08, color: on ? Palette.bg : Palette.sub)
-                .padding(.vertical, 8)
-                .padding(.horizontal, 13)
-                .background(on ? Palette.ink : Palette.chip, in: Capsule())
-                .overlay(Capsule().stroke(on ? Palette.ink : Palette.hairline))
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(options, id: \.self) { option in
+                    let on = option == selected
+                    Button {
+                        guard !on else { return }
+                        Haptics.shared.tick()
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
+                            onSelect(option)
+                        }
+                    } label: {
+                        Text(title(option))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(on ? Palette.bg : Palette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.vertical, 7)
+                            .padding(.horizontal, 12)
+                            .background {
+                                if on {
+                                    Capsule().fill(Palette.ink).matchedGeometryEffect(id: "pill", in: namespace)
+                                }
+                            }
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(3)
+            .controlGlass(Capsule())
+            .padding(.horizontal, 22)
+            .padding(.vertical, 2)
         }
-        .buttonStyle(.plain)
+        .scrollIndicators(.hidden)
     }
 }
 
@@ -381,11 +496,12 @@ private struct HeroCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 12)
                 .padding(.horizontal, 10)
-                .background(Palette.card)
+                .background(Palette.slot)
             }
         }
         .background(Palette.hairline)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Palette.hairline))
     }
 
     /// Buses against trams, like Flighty's domestic / international bar.
@@ -403,9 +519,15 @@ private struct HeroCard: View {
             }
             .frame(height: 8)
             HStack {
-                Mono("● \(stats.buses) BUSES", size: 10, spacing: 0.08, color: Palette.ink)
+                HStack(spacing: 6) {
+                    Circle().fill(Palette.ink).frame(width: 6, height: 6)
+                    Mono("\(stats.buses) BUSES", size: 10, spacing: 0.08, color: Palette.ink)
+                }
                 Spacer()
-                Mono("\(stats.trams) TRAMS ●", size: 10, spacing: 0.08, color: Palette.radar)
+                HStack(spacing: 6) {
+                    Mono("\(stats.trams) TRAMS", size: 10, spacing: 0.08, color: Palette.radar)
+                    Circle().fill(Palette.radar).frame(width: 6, height: 6)
+                }
             }
         }
     }
@@ -436,8 +558,9 @@ private struct CalendarCard: View {
                 HStack {
                     arrow("chevron.left", to: cal.date(byAdding: .month, value: -1, to: month))
                     Spacer()
-                    Mono(month.formatted(.dateTime.month(.wide).year().locale(.app)).uppercased(with: .app),
-                         size: 12, weight: 600, spacing: 0.1, color: Palette.ink)
+                    Text(StatsSheet.firstUppercased(month.formatted(.dateTime.month(.wide).year().locale(.app))))
+                        .font(TaborFont.grotesk(15, 650))
+                        .foregroundStyle(Palette.ink)
                     Spacer()
                     arrow("chevron.right", to: cal.date(byAdding: .month, value: 1, to: month))
                 }
@@ -463,13 +586,15 @@ private struct CalendarCard: View {
     private func arrow(_ symbol: String, to target: Date?) -> some View {
         let ok = target.map { range.contains($0) } ?? false
         return Button {
-            if let target { withAnimation(.snappy) { onMonth(target) } }
+            guard let target else { return }
+            Haptics.shared.tick()
+            withAnimation(.snappy) { onMonth(target) }
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(ok ? Palette.sub : Palette.ghost)
                 .frame(width: 36, height: 30)
-                .contentShape(Rectangle())
+                .hitArea(top: 7, bottom: 7, sides: 4)
         }
         .buttonStyle(.plain)
         .disabled(!ok)
@@ -575,7 +700,7 @@ private struct WhenCard: View {
     private func header(_ title: String, _ trailing: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(TaborFont.grotesk(20, 500))
+                .font(TaborFont.grotesk(18, 650))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Spacer()
@@ -611,7 +736,7 @@ private struct TopList: View {
                     let r = rows[i]
                     if let open = r.open {
                         Button(action: open) { row(r, rank: i + 1, top: top) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(RowPressStyle())
                     } else {
                         row(r, rank: i + 1, top: top)
                     }
@@ -623,23 +748,31 @@ private struct TopList: View {
     }
 
     private func row(_ r: Row, rank: Int, top: Int) -> some View {
-        VStack(spacing: 7) {
-            HStack(spacing: 10) {
-                Mono("\(rank)", size: 11, color: Palette.dim).frame(width: 14, alignment: .leading)
-                Circle().fill(r.color).frame(width: 8, height: 8)
-                Text(r.name)
-                    .font(TaborFont.grotesk(15, 500))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(r.count.formatted()).font(TaborFont.mono(13, 700))
+        HStack(spacing: 10) {
+            VStack(spacing: 7) {
+                HStack(spacing: 10) {
+                    Mono("\(rank)", size: 11, color: Palette.dim).frame(width: 14, alignment: .leading)
+                    Circle().fill(r.color).frame(width: 8, height: 8)
+                    Text(r.name)
+                        .font(TaborFont.grotesk(15, 500))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(r.count.formatted()).font(TaborFont.mono(13, 700))
+                }
+                HStack(spacing: 10) {
+                    ProgressBar(fraction: Double(r.count) / Double(top), color: r.color, height: 4)
+                    Mono(r.sub, size: 9.5, color: Palette.sub)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .fixedSize()
+                }
+                .padding(.leading, 24)
             }
-            HStack(spacing: 10) {
-                ProgressBar(fraction: Double(r.count) / Double(top), color: r.color, height: 4)
-                Mono(r.sub, size: 9.5, color: Palette.sub)
-                    .frame(width: 96, alignment: .trailing)
-                    .lineLimit(1)
+            if r.open != nil {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.faint)
             }
-            .padding(.leading, 24)
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 16)
@@ -673,8 +806,8 @@ private struct LinesGrid: View {
                         .minimumScaleFactor(0.6)
                 }
                 .padding(12)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
             }
         }
     }
@@ -707,9 +840,13 @@ private struct OperatorsCard: View {
                     ForEach(operators.indices, id: \.self) { i in
                         HStack(spacing: 6) {
                             RoundedRectangle(cornerRadius: 2).fill(color(i)).frame(width: 8, height: 8)
-                            Mono(operators[i].name.uppercased(with: .app), size: 10.5, color: Palette.ink).lineLimit(1)
+                            Text(operators[i].name)
+                                .font(TaborFont.grotesk(13, 500))
+                                .foregroundStyle(Palette.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Spacer(minLength: 2)
-                            Mono("\(operators[i].count)", size: 10.5, color: Palette.sub)
+                            Mono("\(operators[i].count)", size: 11, weight: 600, color: Palette.sub)
                         }
                     }
                 }
@@ -727,7 +864,9 @@ private struct OperatorsCard: View {
 
 private struct RecordsView: View {
     let records: StatsRecords
-    let sightings: [Sighting]
+    let pictures: VehicleSightings
+    let rarestOwned: Int
+    let currentStreak: Int
     let catalog: FleetCatalog
     let onOpen: (BookRoute) -> Void
 
@@ -743,9 +882,8 @@ private struct RecordsView: View {
     var body: some View {
         VStack(spacing: 10) {
             if let r = records.rarest, let model = catalog.model(id: r.modelId) {
-                let owned = Set(sightings.filter { $0.modelId == r.modelId && model.counts($0.number) }.map(\.number)).count
                 wide(String(localized: "RAREST"), number: r.number, model: model,
-                     detail: String(localized: "\(model.tier.name) · \(owned) OF \(model.progressFleet)"), detailColor: model.tier.bar)
+                     detail: String(localized: "\(model.tier.name) · \(rarestOwned) OF \(model.progressFleet)"), detailColor: model.tier.bar)
             }
             if let m = records.mostSeen, let model = catalog.model(id: m.modelId) {
                 wide(String(localized: "MOST SEEN"), number: m.number, model: model,
@@ -756,7 +894,7 @@ private struct RecordsView: View {
                     // A plain view when there's nothing to open: a disabled button would grey it out.
                     if let route = item.open {
                         Button { onOpen(route) } label: { tile(item) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(RowPressStyle())
                     } else {
                         tile(item)
                     }
@@ -777,12 +915,11 @@ private struct RecordsView: View {
                             foot: r.busiestTies.first.map { String(localized: "AND AGAIN ON \(StatsSheet.dayMonth($0))") } ?? ""))
         }
         if let run = r.bestStreak {
-            let current = Streak.days(sightings.map(\.date))
+            let short = { (d: Date) in d.formatted(.dateTime.day().month(.abbreviated).locale(.app)) }
             out.append(Item(id: "streak", label: String(localized: "BEST STREAK"),
                             value: run.days == 1 ? String(localized: "1 day") : String(localized: "\(run.days) days"),
-                            detail: run.days == 1 ? StatsSheet.dayMonth(run.start).capitalized(with: .app)
-                                : "\(StatsSheet.dayMonth(run.start).capitalized(with: .app)) – \(StatsSheet.dayMonth(run.end).capitalized(with: .app))",
-                            foot: String(localized: "NOW: \(current)")))
+                            detail: run.days == 1 ? short(run.start) : "\(short(run.start)) – \(short(run.end))",
+                            foot: String(localized: "NOW: \(currentStreak)")))
         }
         if let o = r.oldest {
             out.append(Item(id: "oldest", label: String(localized: "OLDEST"), value: String(o.year), detail: name(o.record),
@@ -838,7 +975,17 @@ private struct RecordsView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Mono(item.foot, size: 9.5, color: Palette.sub).lineLimit(1).minimumScaleFactor(0.8)
+            HStack(alignment: .center, spacing: 6) {
+                Mono(item.foot, size: 9.5, color: Palette.sub)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if item.open != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.faint)
+                }
+            }
         }
         .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
         .padding(14)
@@ -849,24 +996,27 @@ private struct RecordsView: View {
     private func wide(_ label: String, number: Int, model: VehicleModel, detail: String, detailColor: Color) -> some View {
         Button { onOpen(.vehicle(modelId: model.id, number: number)) } label: {
             HStack(spacing: 14) {
-                StickerArt(number: number, modelId: model.id, sightings: sightings)
+                StickerArt(number: number, modelId: model.id, pictures: pictures)
                     .frame(width: 112, height: 80)
                 VStack(alignment: .leading, spacing: 4) {
                     Mono(label, size: 10.5, weight: 500, spacing: 0.12, color: Palette.sub)
-                    Text(model.name).font(TaborFont.grotesk(17, 500)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(model.name).font(TaborFont.grotesk(17, 600)).lineLimit(1).minimumScaleFactor(0.8)
                     HStack(spacing: 6) {
                         TierNumber(number: number, tier: model.tier)
                         Mono(detail, size: 10, weight: 600, color: detailColor).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.faint)
             }
             .padding(.vertical, 14)
             .padding(.horizontal, 16)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
     }
 }
 
@@ -874,19 +1024,23 @@ private struct RecordsView: View {
 private struct StickerArt: View {
     let number: Int
     let modelId: String
-    let sightings: [Sighting]
+    let pictures: VehicleSightings
 
     var body: some View {
-        let sticker = sightings.sticker(number: number, modelId: modelId)
-        let photo = sightings.photo(number: number, modelId: modelId)
+        let sticker = pictures.sticker(number: number, modelId: modelId)
+        let photo = pictures.photo(number: number, modelId: modelId)
+        let wrapped = pictures.inWrap(number: number, modelId: modelId)
         if let sticker, let img = PhotoStore.thumbnail(sticker, maxPixel: 400) {
             Image(uiImage: img).resizable().scaledToFit()
+                .modifier(FoilIf(on: wrapped, image: Image(uiImage: img), width: 2.5, animated: false))
                 .shadow(color: .black.opacity(0.5), radius: 3, y: 3)
         } else if photo != nil {
             CatchPhoto(file: photo, maxPixel: 400)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .padding(4)
-                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(wrapped ? AnyShapeStyle(LinearGradient(colors: Palette.foil, startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    : AnyShapeStyle(Palette.paper),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else {
             EmptySlot(label: FleetNumber.label(number))
         }
@@ -902,14 +1056,17 @@ struct StatsShare {
     let message: String
 
     @MainActor
-    static func make(stats: PeriodStats, period: StatsPeriod, sightings: [Sighting], catalog: FleetCatalog) -> StatsShare? {
+    static func make(stats: PeriodStats, period: StatsPeriod, sightings: [Sighting], catalog: FleetCatalog,
+                     pictures: VehicleSightings? = nil, rarestOwned: Int? = nil) -> StatsShare? {
         guard stats.catches > 0 else { return nil }
-        let rarestOwned = stats.records.rarest.map { r in
+        let lookup = pictures ?? VehicleSightings(sightings)
+        let owned = rarestOwned ?? (stats.records.rarest.map { r in
             let m = catalog.model(id: r.modelId)
             return Set(sightings.filter { $0.modelId == r.modelId && (m?.counts($0.number) ?? true) }.map(\.number)).count
-        } ?? 0
-        let card = StatsShareCard(stats: stats, period: period, stickers: stickers(stats: stats, period: period, sightings: sightings, catalog: catalog),
-                                  rarestOwned: rarestOwned, catalog: catalog)
+        } ?? 0)
+        let card = StatsShareCard(stats: stats, period: period,
+                                  stickers: stickers(period: period, sightings: sightings, pictures: lookup, catalog: catalog),
+                                  rarestOwned: owned, catalog: catalog)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3 // 360×640 pt → 1080×1920 px, a story.
         guard let image = renderer.uiImage else { return nil }
@@ -920,7 +1077,8 @@ struct StatsShare {
 
     /// Up to five stickers from the period, rarest model first.
     @MainActor
-    private static func stickers(stats: PeriodStats, period: StatsPeriod, sightings: [Sighting], catalog: FleetCatalog) -> [(Int, Tier, UIImage)] {
+    private static func stickers(period: StatsPeriod, sightings: [Sighting], pictures: VehicleSightings,
+                                 catalog: FleetCatalog) -> [(Int, Tier, UIImage)] {
         var seen = Set<String>()
         var vehicles: [(sighting: Sighting, model: VehicleModel)] = []
         for s in sightings where s.pairedWith == nil && period.contains(s.date, calendar: .current) {
@@ -932,7 +1090,7 @@ struct StatsShare {
         }
         var out: [(Int, Tier, UIImage)] = []
         for (s, model) in vehicles {
-            guard let file = sightings.sticker(number: s.number, modelId: s.modelId),
+            guard let file = pictures.sticker(number: s.number, modelId: s.modelId),
                   let img = PhotoStore.thumbnail(file, maxPixel: 700) else { continue }
             out.append((s.number, model.tier, img))
             if out.count == 5 { break }
@@ -950,7 +1108,7 @@ private struct StatsShareCard: View {
     let catalog: FleetCatalog
 
     static func heading(_ p: StatsPeriod) -> String {
-        p == .all ? String(localized: "MY TABOR") : String(localized: "MY \(StatsSheet.label(p))")
+        p == .all ? String(localized: "MY TABOR") : String(localized: "MY \(StatsSheet.label(p).uppercased(with: .app))")
     }
 
     var body: some View {
@@ -958,7 +1116,10 @@ private struct StatsShareCard: View {
         let rarest = s.records.rarest.flatMap { r in catalog.model(id: r.modelId).map { (r, $0) } }
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text("TABOR").font(TaborFont.mono(13, 700)).em(0.2, size: 13)
+                Text("TABOR")
+                    .font(TaborFont.grotesk(15, 700))
+                    .em(0.02, size: 15)
+                    .foregroundStyle(Palette.ink)
                 SupporterMark()
                 Spacer()
                 Mono(dateLine, size: 10.5, color: Palette.sub)
@@ -966,23 +1127,27 @@ private struct StatsShareCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Mono(Self.heading(period), size: 11, weight: 600, spacing: 0.14, color: Palette.yellow)
                 Text(s.catches.formatted())
-                    .font(TaborFont.grotesk(96, 500))
-                    .em(-0.045, size: 96)
+                    .font(TaborFont.grotesk(92, 500))
+                    .em(-0.045, size: 92)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 Text("buses and trams caught")
                     .font(TaborFont.grotesk(22))
                     .foregroundStyle(Palette.routeInk)
             }
-            .padding(.top, 16)
+            .padding(.top, 12)
 
             pile
-                .frame(height: 230)
-                .padding(.top, 8)
+                .frame(height: 214)
+                .padding(.top, 6)
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 8)
 
             grid(rarest: rarest?.1)
+
+            Rectangle().fill(Palette.hairline).frame(height: 1)
+                .padding(.top, 12)
+                .padding(.bottom, 10)
 
             // The rarest catch beside the QR code, wrapping to two lines rather than pushing the
             // code off the bottom of the story.
@@ -996,14 +1161,22 @@ private struct StatsShareCard: View {
                 Spacer(minLength: 0)
                 ShareQR()
             }
-            .padding(.top, 14)
         }
         .foregroundStyle(Palette.ink)
         .padding(.horizontal, 24)
-        .padding(.top, 28)
-        .padding(.bottom, 22)
+        .padding(.top, 24)
+        .padding(.bottom, 20)
         .frame(width: 360, height: 640, alignment: .topLeading)
-        .background(Palette.bg)
+        .background {
+            ZStack {
+                Palette.bg
+                RadialGradient(stops: [
+                    .init(color: Palette.yellow.opacity(0.18), location: 0),
+                    .init(color: Palette.yellow.opacity(0.05), location: 0.48),
+                    .init(color: Palette.yellow.opacity(0), location: 1),
+                ], center: .init(x: 0.5, y: 0.44), startRadius: 8, endRadius: 245)
+            }
+        }
         .supporterRim()
         .environment(\.colorScheme, .dark)
     }
@@ -1020,7 +1193,7 @@ private struct StatsShareCard: View {
     /// The rarest in the middle, the others tucked around it.
     private var pile: some View {
         let spots: [(x: Double, y: Double, w: Double, tilt: Double)] = [
-            (0, 0, 196, -2), (-92, -62, 150, -7), (92, -66, 146, 6), (-86, 64, 140, 4), (88, 62, 146, -5),
+            (0, 0, 192, -2), (-92, -56, 148, -7), (92, -60, 144, 6), (-86, 58, 138, 4), (88, 56, 144, -5),
         ]
         return ZStack {
             ForEach(Array(stickers.enumerated()).reversed(), id: \.offset) { i, s in
@@ -1058,12 +1231,13 @@ private struct StatsShareCard: View {
                     Mono(items[i].1, size: 9, color: Palette.sub).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 12)
+                .padding(.vertical, 10)
                 .padding(.horizontal, 10)
                 .background(Palette.card)
             }
         }
-        .background(Color.white.opacity(0.08))
+        .background(Palette.hairline)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
     }
 }

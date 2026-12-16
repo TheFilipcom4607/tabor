@@ -54,9 +54,13 @@ struct AppIconSection: View {
         Section {
             row(AppIconChoice.allCases.filter { !$0.forSupporters })
             VStack(alignment: .leading, spacing: 8) {
-                Text("FOR SUPPORTERS")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Palette.sub)
+                HStack(spacing: 5) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 10, weight: .bold))
+                    Text(String(localized: "FOR SUPPORTERS").sentenceCased)
+                        .font(TaborFont.grotesk(12.5, 600))
+                }
+                .foregroundStyle(Palette.yellow)
                 row(AppIconChoice.allCases.filter(\.forSupporters))
             }
         } header: {
@@ -64,6 +68,7 @@ struct AppIconSection: View {
         } footer: {
             if !jar.isSupporter { Text("Any tip in Support TABOR unlocks these.") }
         }
+        .animation(.snappy, value: current)
         // A refunded tip takes its icons back with it.
         .task(id: jar.isSupporter) {
             guard current.forSupporters, !jar.isSupporter else { return }
@@ -72,18 +77,17 @@ struct AppIconSection: View {
     }
 
     private func row(_ choices: [AppIconChoice]) -> some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 12) {
             ForEach(choices) { button($0) }
-            Spacer(minLength: 0)
         }
         .padding(.vertical, 6)
     }
 
     private func select(_ choice: AppIconChoice) {
-        current = choice
+        withAnimation(.snappy) { current = choice }
         UIApplication.shared.setAlternateIconName(choice.iconName) { error in
             // Refused (it happens while the app is mid-transition): show what's really set.
-            if error != nil { Task { @MainActor in current = .current } }
+            if error != nil { Task { @MainActor in withAnimation(.snappy) { current = .current } } }
         }
     }
 
@@ -110,9 +114,9 @@ struct AppIconSection: View {
                         if locked {
                             Image(systemName: "heart.fill")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Palette.red)
+                                .foregroundStyle(Palette.yellow)
                                 .padding(5)
-                                .background(Palette.bg, in: Circle())
+                                .background(Palette.card, in: Circle())
                                 .offset(x: 4, y: 4)
                         }
                     }
@@ -124,10 +128,14 @@ struct AppIconSection: View {
                 Text(choice.label)
                     .font(.footnote)
                     .foregroundStyle(on ? Palette.ink : Palette.sub)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        // Plain, or a List row fires every button in it on any tap.
-        .buttonStyle(.plain)
+        // Custom ButtonStyle rather than the list default, or a List row fires every button in it on any tap.
+        .buttonStyle(RowPressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityHint(locked ? Text("Any tip in Support TABOR unlocks these.") : Text(verbatim: ""))
     }

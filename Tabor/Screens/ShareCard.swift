@@ -101,12 +101,9 @@ struct ShareCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 7) {
                     if let model {
-                        Mono(model.kind.name, size: 9.5, weight: 700, spacing: 0.12, color: Palette.sub)
-                            .padding(.vertical, 3)
-                            .padding(.horizontal, 6)
-                            .background(Palette.track, in: RoundedRectangle(cornerRadius: 4))
+                        KindTag(kind: model.kind)
                         if let wrap {
-                            WrapTag(wrap: wrap)
+                            WrapTag(wrap: wrap, animated: false)
                         } else {
                             TierPill(tier: model.tier, fleet: model.fleet)
                         }
@@ -180,7 +177,7 @@ struct ShareCard: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: 312, maxHeight: 200)
-                    .modifier(FoilIf(on: wrap != nil, image: Image(uiImage: img), width: 5))
+                    .modifier(FoilIf(on: wrap != nil, image: Image(uiImage: img), width: 5, animated: false))
                     .shadow(color: .black.opacity(0.6), radius: 14, y: 12)
                     .padding(.bottom, 16)
             } else if let photo, let img = PhotoStore.thumbnail(photo, maxPixel: 1400) {
@@ -192,11 +189,11 @@ struct ShareCard: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: size.width, height: size.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .padding(7)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .padding(6)
                     .background(wrap != nil ? AnyShapeStyle(LinearGradient(colors: Palette.foil, startPoint: .topLeading, endPoint: .bottomTrailing))
                                             : AnyShapeStyle(Palette.paper),
-                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                     .shadow(color: .black.opacity(0.6), radius: 14, y: 12)
                     .padding(.bottom, 16)
             }
@@ -290,10 +287,11 @@ struct BadgeShare {
         let firsts = ranked.filter { models.insert($0.key.modelId).inserted }
         let first = Set(firsts.map(\.key))
         let sorted = firsts + ranked.filter { !first.contains($0.key) }
+        let pictures = VehicleSightings(sightings)
         var picks: [Pick] = []
         for v in sorted where picks.count < fits {
-            let sticker = sightings.sticker(number: v.key.number, modelId: v.key.modelId)
-            let photo = sightings.photo(number: v.key.number, modelId: v.key.modelId)
+            let sticker = pictures.sticker(number: v.key.number, modelId: v.key.modelId)
+            let photo = pictures.photo(number: v.key.number, modelId: v.key.modelId)
             guard sticker != nil || photo != nil else { continue }
             picks.append(Pick(number: v.key.number, sticker: sticker, photo: photo, note: v.note))
         }
@@ -324,6 +322,10 @@ struct BadgeShareCard: View {
             Medallion(badge: badge, size: 96, still: true)
                 .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
                 .padding(.top, 12)
+            if badge.tiered {
+                LevelPips(badge: badge)
+                    .padding(.top, 10)
+            }
             Text(badge.title)
                 .font(TaborFont.grotesk(24, 700))
                 .em(-0.02, size: 24)
@@ -331,7 +333,7 @@ struct BadgeShareCard: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
-                .padding(.top, 12)
+                .padding(.top, badge.tiered ? 8 : 12)
             Text(badge.reached)
                 .font(TaborFont.grotesk(13))
                 .foregroundStyle(Palette.sub)

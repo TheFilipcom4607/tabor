@@ -34,8 +34,11 @@ struct MeView: View, Equatable {
 
     var body: some View {
         // Behind another tab the page isn't looked at: a save there (a catch has a few) keeps
-        // the last figures, and the pass that brings ME back on screen catches up.
-        let now = onScreen ? figures.of(sightings.map(\.record), catalog: catalog) : figures.last
+        // the last figures, and the pass that brings ME back on screen catches up — unless a
+        // catch was deleted meanwhile, in which case rebuild so nothing touches a deleted model.
+        let currentSightings = sightings
+        let hasDeleted = figures.builtFromDeleted
+        let now = (onScreen || hasDeleted) ? figures.of(currentSightings, catalog: catalog) : figures.last
         let stats = now.stats
         let trophies = now.trophies
 
@@ -75,10 +78,10 @@ struct MeView: View, Equatable {
                     // beside it, scrolling together.
                     HStack(alignment: .top, spacing: 0) {
                         VStack(alignment: .leading, spacing: 0) {
-                            shelf(trophies, stats: stats)
-                            statsSection(stats, streak: now.streak)
+                            shelf(trophies, stats: stats, pictures: now.pictures, wrapped: now.wrappedTrophies)
+                            statsSection(stats, streak: now.streak, depots: now.depotsTouched)
                             tipCard
-                            spotMap
+                            spotMap(sightings: currentSightings, district: now.topDistrict, pins: now.pinCount)
                         }
                         .frame(maxWidth: .infinity)
                         VStack(alignment: .leading, spacing: 0) {
@@ -88,12 +91,12 @@ struct MeView: View, Equatable {
                         .frame(maxWidth: .infinity)
                     }
                 } else {
-                    shelf(trophies, stats: stats)
-                    statsSection(stats, streak: now.streak)
+                    shelf(trophies, stats: stats, pictures: now.pictures, wrapped: now.wrappedTrophies)
+                    statsSection(stats, streak: now.streak, depots: now.depotsTouched)
                     tipCard
                     badgeShelf(now.badges)
                     catchLog(now.marks)
-                    spotMap
+                    spotMap(sightings: currentSightings, district: now.topDistrict, pins: now.pinCount)
                 }
             }
             .fitScrollWidth()
@@ -126,11 +129,14 @@ struct MeView: View, Equatable {
                     showMap = false
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Palette.ink)
-                        .frame(width: 44, height: 44)
-                        .background(.ultraThinMaterial, in: Circle())
+                        .frame(width: 36, height: 36)
+                        .controlGlass(Circle(), interactive: true)
+                        .hitArea(top: 4, bottom: 4, sides: 4)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
                 .padding(.leading, 18)
                 .padding(.top, 8)
             }
@@ -139,7 +145,8 @@ struct MeView: View, Equatable {
         }
     }
 
-    private func shelf(_ trophies: [OwnedVehicle], stats: CollectionStats) -> some View {
+    private func shelf(_ trophies: [OwnedVehicle], stats: CollectionStats, pictures: VehicleSightings,
+                       wrapped: [String: (sticker: String?, photo: String?)]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 ScreenTitle(text: String(localized: "Trophy shelf"))
@@ -150,30 +157,17 @@ struct MeView: View, Equatable {
             .padding(.top, 16)
             .padding(.horizontal, 22)
 
-            TrophyShelf(trophies: trophies, sightings: sightings)
+            TrophyShelf(trophies: trophies, pictures: pictures, wrapped: wrapped)
                 .padding(.top, 20)
                 .padding(.horizontal, 22)
         }
     }
 
-    private func statsSection(_ stats: CollectionStats, streak: Int) -> some View {
+    private func statsSection(_ stats: CollectionStats, streak: Int, depots: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Stats").font(TaborFont.grotesk(18, 650))
-                Spacer()
+            SectionHeading("Stats") {
                 if !sightings.isEmpty {
-                    Button {
-                        showStats = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("All stats")
-                            Image(systemName: "chevron.forward").font(.caption.bold())
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.yellow)
-                        .hitArea(top: 10, bottom: 10, sides: 4)
-                    }
-                    .buttonStyle(.plain)
+                    SectionChevronLink("All stats") { showStats = true }
                 }
             }
             .padding(.top, 18)
@@ -187,10 +181,11 @@ struct MeView: View, Equatable {
                     (stats.caught.grouped, String(localized: "CAUGHT"), Palette.ink),
                     (fleetShareText(stats.fleetShare(catalog: catalog)), String(localized: "OF FLEET"), Palette.yellow),
                     ("\(streak)", String(localized: "DAY STREAK"), Palette.ink),
-                    (depotsTouched(stats), String(localized: "DEPOTS"), Palette.ink),
+                    (depots, String(localized: "DEPOTS"), Palette.ink),
                 ])
             }
-            .buttonStyle(StickerPressStyle())
+            .buttonStyle(RowPressStyle())
+            .disabled(sightings.isEmpty)
             .padding(.horizontal, 22)
         }
     }
@@ -235,73 +230,50 @@ struct MeView: View, Equatable {
         }
     }
 
-    private var spotMap: some View {
+    private func spotMap(sightings: [Sighting], district: String?, pins: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Where you spot").font(TaborFont.grotesk(18, 650))
-                Spacer()
-                Button {
-                    showMap = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Text("Open map")
-                        Image(systemName: "chevron.forward").font(.caption.bold())
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.yellow)
-                    .hitArea(top: 10, bottom: 10, sides: 4)
-                }
-                .buttonStyle(.plain)
+            SectionHeading("Where you spot") {
+                SectionChevronLink("Open map") { showMap = true }
             }
             .padding(.top, 16)
             .padding(.bottom, 9)
             .padding(.horizontal, 22)
 
-            SpotSnapshot(sightings: sightings)
-                .frame(height: 190)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.06)))
-                .onTapGesture {
-                    showMap = true
-                }
-                .padding(.horizontal, 22)
-            mapCaption
+            Button {
+                showMap = true
+            } label: {
+                SpotSnapshot(sightings: sightings)
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
+                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(RowPressStyle())
+            .padding(.horizontal, 22)
+            mapCaption(district: district, pins: pins)
                 .padding(.horizontal, 22)
                 .padding(.top, 8)
                 .padding(.bottom, 22)
         }
     }
 
-    private var mapCaption: some View {
-        let geotagged = sightings.filter { $0.latitude != nil && $0.pairedWith == nil }
-        let patch = Dictionary(grouping: geotagged.compactMap(\.district), by: { $0 })
-            .max { $0.value.count < $1.value.count }?.key
-        return HStack {
-            Mono(patch.map { String(localized: "\($0.uppercased()) IS YOUR PATCH") } ?? String(localized: "GEOTAG A CATCH TO START YOUR MAP"),
+    private func mapCaption(district: String?, pins: Int) -> some View {
+        HStack {
+            Mono(district.map { String(localized: "\($0.uppercased()) IS YOUR PATCH") } ?? String(localized: "GEOTAG A CATCH TO START YOUR MAP"),
                  size: 9.5, color: Palette.sub)
             Spacer()
-            Mono("\(geotagged.count) PINS", size: 9.5, color: Palette.faint)
+            Mono("\(pins) PINS", size: 9.5, color: Palette.faint)
         }
         .padding(.horizontal, 4)
-    }
-
-    /// Depots whose vehicles you've caught, out of all depots in the snapshot.
-    private func depotsTouched(_ stats: CollectionStats) -> String {
-        var hit = Set<String>()
-        for v in stats.vehicles {
-            if let b = catalog.model(id: v.modelId)?.batch(containing: v.number) {
-                hit.insert(b.depotCode + b.depotName)
-            }
-        }
-        return "\(hit.count)/\(catalog.depots.count)"
     }
 }
 
 /// What ME shows that takes going through the whole book: the stats, the trophies, every
-/// badge rule, the streak and the log's marks. Worked out when the book changes, not on each
-/// redraw: opening a sheet redraws ME, and with a few hundred catches doing it all again each
-/// time held the tap up (about 20 ms in the simulator on a Mac, several times that on an
-/// older phone). A plain class in `@State`: filling it in doesn't redraw anything.
+/// badge rule, the streak, the log's marks, map caption and sticker lookup. Worked out when
+/// the book changes, not on each redraw: opening a sheet redraws ME, and with a few hundred
+/// catches doing it all again each time held the tap up (about 20 ms in the simulator on a
+/// Mac, several times that on an older phone). A plain class in `@State`: filling it in
+/// doesn't redraw anything.
 private final class MeFigures {
     struct Figures {
         var stats = CollectionStats(sightings: [])
@@ -310,8 +282,20 @@ private final class MeFigures {
         var streak = 0
         /// One per catch, in the book's order (see `CatchLog.marks`).
         var marks: [CatchLog.Mark] = []
+        var depotsTouched = "0/\(Fleet.catalog.depots.count)"
+        var topDistrict: String?
+        var pinCount = 0
+        var pictures = VehicleSightings([])
+        var wrappedTrophies: [String: (sticker: String?, photo: String?)] = [:]
     }
 
+    private struct Fingerprint: Equatable {
+        let count: Int
+        let digest: Int
+        let day: Date
+    }
+
+    private var fingerprint: Fingerprint?
     private var records: [SightingRecord]?
     /// The streak ends at midnight without the book changing.
     private var day = Date.distantPast
@@ -319,17 +303,93 @@ private final class MeFigures {
     var last: Figures { figures }
     /// The book those figures are of (see `MeView.sightings`).
     var book: [Sighting] = []
+    /// Exact sightings the cached `figures` (including `pictures` and `wrappedTrophies`) hold.
+    private var builtFrom: [Sighting] = []
 
-    func of(_ records: [SightingRecord], catalog: FleetCatalog) -> Figures {
+    var builtFromDeleted: Bool {
+        builtFrom.contains { $0.isDeleted || $0.modelContext == nil }
+    }
+
+    func of(_ sightings: [Sighting], catalog: FleetCatalog) -> Figures {
         let today = Calendar.current.startOfDay(for: Date())
-        if records == self.records, today == day { return figures }
-        let stats = CollectionStats(sightings: records)
-        figures = Figures(stats: stats, trophies: stats.rarest(catalog: catalog, limit: 3),
-                          badges: Achievements.evaluate(records, catalog: catalog),
-                          streak: Streak.days(records.map(\.date)), marks: CatchLog.marks(records))
-        self.records = records
-        day = today
+        let next = Self.fingerprint(for: sightings, day: today)
+        if next == fingerprint, !builtFromDeleted { return figures }
+        fingerprint = next
+        builtFrom = sightings
+
+        let pictures = VehicleSightings(sightings)
+        let recs = sightings.map(\.record)
+        if recs != records || today != day {
+            let stats = CollectionStats(sightings: recs)
+            let trophies = stats.rarest(catalog: catalog, limit: 3)
+            var hitDepots = Set<String>()
+            for v in stats.vehicles {
+                if let b = catalog.model(id: v.modelId)?.batch(containing: v.number) {
+                    hitDepots.insert(b.depotCode + b.depotName)
+                }
+            }
+            var pinCount = 0
+            var districtCounts: [String: Int] = [:]
+            for r in recs where r.latitude != nil && r.pairedWith == nil {
+                pinCount += 1
+                if let d = r.district { districtCounts[d, default: 0] += 1 }
+            }
+            figures = Figures(
+                stats: stats,
+                trophies: trophies,
+                badges: Achievements.evaluate(recs, catalog: catalog),
+                streak: Streak.days(recs.map(\.date)),
+                marks: CatchLog.marks(recs),
+                depotsTouched: "\(hitDepots.count)/\(catalog.depots.count)",
+                topDistrict: districtCounts.max { $0.value < $1.value }?.key,
+                pinCount: pinCount,
+                pictures: pictures,
+                wrappedTrophies: Self.wrappedPictures(for: trophies, in: sightings)
+            )
+            records = recs
+            day = today
+        } else {
+            figures.pictures = pictures
+            figures.wrappedTrophies = Self.wrappedPictures(for: figures.trophies, in: sightings)
+        }
         return figures
+    }
+
+    private static func fingerprint(for sightings: [Sighting], day: Date) -> Fingerprint {
+        var hasher = Hasher()
+        for s in sightings {
+            hasher.combine(s.id)
+            hasher.combine(s.number)
+            hasher.combine(s.modelId)
+            hasher.combine(s.date)
+            hasher.combine(s.latitude)
+            hasher.combine(s.longitude)
+            hasher.combine(s.street)
+            hasher.combine(s.district)
+            hasher.combine(s.line)
+            hasher.combine(s.photoFile)
+            hasher.combine(s.stickerFile)
+            hasher.combine(s.weatherCode)
+            hasher.combine(s.temperature)
+            hasher.combine(s.pairedWith)
+            hasher.combine(s.cover)
+            hasher.combine(s.wrap)
+        }
+        return Fingerprint(count: sightings.count, digest: hasher.finalize(), day: day)
+    }
+
+    private static func wrappedPictures(for trophies: [OwnedVehicle], in sightings: [Sighting]) -> [String: (sticker: String?, photo: String?)] {
+        let wrapped = trophies.filter { !$0.wraps.isEmpty }
+        guard !wrapped.isEmpty else { return [:] }
+        var needed = Set(wrapped.map { "\($0.modelId)#\($0.number)" })
+        var out: [String: (sticker: String?, photo: String?)] = [:]
+        for s in sightings where s.wrap != nil && s.hasPicture {
+            let key = "\(s.modelId)#\(s.number)"
+            guard needed.remove(key) != nil else { continue }
+            out[key] = (s.stickerFile, s.photoFile)
+            if needed.isEmpty { break }
+        }
+        return out
     }
 }
 
@@ -337,7 +397,8 @@ private final class MeFigures {
 
 private struct TrophyShelf: View {
     let trophies: [OwnedVehicle]
-    let sightings: [Sighting]
+    let pictures: VehicleSightings
+    let wrapped: [String: (sticker: String?, photo: String?)]
     @Environment(Router.self) private var router
     private let catalog = Fleet.catalog
 
@@ -346,13 +407,18 @@ private struct TrophyShelf: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5, 5]))
                 .foregroundStyle(Color.white.opacity(0.14))
+                .background(Palette.slot.opacity(0.6), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .frame(height: 180)
                 .overlay(
                     VStack(spacing: 8) {
                         Image(systemName: "trophy")
                             .font(.system(size: 26, weight: .light))
                             .foregroundStyle(Palette.faint)
-                        Mono("YOUR RAREST CATCHES LIVE HERE", size: 10.5, color: Palette.faint)
+                        Text(String(localized: "YOUR RAREST CATCHES LIVE HERE").sentenceCased)
+                            .font(TaborFont.grotesk(13.5))
+                            .foregroundStyle(Palette.sub)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 20)
                     }
                 )
         } else if trophies.count == 1 {
@@ -376,15 +442,15 @@ private struct TrophyShelf: View {
         let model = catalog.model(id: v.modelId)
         let tier = model?.tier ?? .common
         let ink = tier == .gold ? Palette.goldInk : (tier == .common ? Palette.stickerSub : tier.color)
+        // A vehicle caught in a wrap shows off that catch.
+        let dressed = v.wraps.isEmpty ? nil : wrapped["\(v.modelId)#\(v.number)"]
         return VStack(spacing: big ? 8 : 6) {
-            // A vehicle caught in a wrap shows off that catch.
-            let dressed = v.wraps.isEmpty ? nil : sightings.of(number: v.number, modelId: v.modelId).first { $0.wrap != nil && $0.hasPicture }
             Button {
                 router.openVehicle(modelId: v.modelId, number: v.number)
             } label: {
                 DieCut(number: v.number,
-                       sticker: dressed.map(\.stickerFile) ?? sightings.sticker(number: v.number, modelId: v.modelId),
-                       photo: dressed?.photoFile ?? sightings.photo(number: v.number, modelId: v.modelId),
+                       sticker: dressed != nil ? dressed?.sticker : pictures.sticker(number: v.number, modelId: v.modelId),
+                       photo: dressed != nil ? dressed?.photo : pictures.photo(number: v.number, modelId: v.modelId),
                        height: big ? 150 : 70, tagSize: big ? 15 : 11, maxPixel: big ? 900 : 420, foil: dressed != nil) {
                     Mono("/\(model?.fleet ?? 0)", size: big ? 10 : 8.5, weight: 700, spacing: 0, color: ink)
                 }
@@ -426,6 +492,7 @@ private struct StatsStrip: View {
                 VStack(spacing: 3) {
                     Text(item.0)
                         .font(TaborFont.grotesk(22, 700))
+                        .monospacedDigit()
                         .foregroundStyle(item.2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -437,10 +504,13 @@ private struct StatsStrip: View {
                 .padding(.vertical, 7)
                 .padding(.horizontal, 3)
                 .overlay(alignment: .leading) {
-                    if i > 0 { Rectangle().fill(Color.white.opacity(0.06)).frame(width: 1) }
+                    if i > 0 { Rectangle().fill(Palette.hairline).frame(width: 1) }
                 }
             }
         }
+        .padding(.vertical, 6)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
     }
 }
 
@@ -495,7 +565,10 @@ struct SpotMap: View {
             .ignoresSafeArea(edges: interactive ? .all : [])
 
             if let selected, let onOpen {
-                SpotCard(sighting: selected, sightings: sightings) { onOpen(selected) }
+                SpotCard(sighting: selected, sightings: sightings, onOpen: { onOpen(selected) }, onClose: {
+                    Haptics.shared.tick()
+                    selectedId = nil
+                })
                     .id(selected.id)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 10)
@@ -558,14 +631,15 @@ private struct SpotSnapshot: View {
             }
             .task(id: Request(width: geo.size.width, height: geo.size.height, pins: pins)) {
                 let drawn = await Self.render(pins, size: geo.size, scale: scale)
-                withAnimation(.easeOut(duration: 0.25)) { image = drawn ?? image }
+                guard !Task.isCancelled, let drawn else { return }
+                withAnimation(.easeOut(duration: 0.25)) { image = drawn }
             }
         }
         .accessibilityLabel("Map of where you've caught vehicles")
     }
 
     private static func render(_ pins: [Pin], size: CGSize, scale: CGFloat) async -> UIImage? {
-        guard size.width > 0, size.height > 0 else { return nil }
+        guard size.width > 0, size.height > 0, !Task.isCancelled else { return nil }
         let options = MKMapSnapshotter.Options()
         options.region = region(fitting: pins)
         options.size = size
@@ -576,29 +650,59 @@ private struct SpotSnapshot: View {
         let map = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         map.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = map
-        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = scale
-        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-            snapshot.image.draw(at: .zero)
-            let cg = ctx.cgContext
+        let snapshotter = MKMapSnapshotter(options: options)
+        guard let snapshot = try? await withTaskCancellationHandler(operation: {
+            try await snapshotter.start()
+        }, onCancel: {
+            snapshotter.cancel()
+        }), !Task.isCancelled else { return nil }
+        let base = snapshot.image
+        // Pre-resolve one UIColor per distinct tier/wrap so the off-main renderer only builds ~8 gradients.
+        let tierColors: [Tier: UIColor] = Dictionary(uniqueKeysWithValues: Tier.allCases.map { ($0, UIColor($0.mapColor)) })
+        let wrapColor = UIColor(Palette.foilInk)
+        let points: [(CGPoint, UIColor, Bool)] = pins.map { pin in
+            (snapshot.point(for: CLLocationCoordinate2D(latitude: pin.latitude, longitude: pin.longitude)),
+             pin.wrapped ? wrapColor : (tierColors[pin.tier] ?? UIColor(pin.tier.mapColor)),
+             pin.wrapped)
+        }
+        guard !Task.isCancelled else { return nil }
+        let task = Task.detached(priority: .userInitiated) { () -> UIImage? in
+            guard !Task.isCancelled else { return nil }
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = scale
             let edge = UIColor(Palette.bg).withAlphaComponent(0.8).cgColor
-            // As the full map draws them: a glow, then a dot with a dark edge.
-            for pin in pins {
-                let p = snapshot.point(for: CLLocationCoordinate2D(latitude: pin.latitude, longitude: pin.longitude))
-                let color = UIColor(pin.wrapped ? Palette.foilInk : pin.tier.mapColor)
+            var gradients: [UIColor: CGGradient] = [:]
+            for (_, color, _) in points where gradients[color] == nil {
                 let glow = [color.withAlphaComponent(0.35).cgColor, color.withAlphaComponent(0).cgColor] as CFArray
                 if let gradient = CGGradient(colorsSpace: nil, colors: glow, locations: [0, 1]) {
-                    cg.drawRadialGradient(gradient, startCenter: p, startRadius: 0, endCenter: p, endRadius: 13, options: [])
+                    gradients[color] = gradient
                 }
-                let r: CGFloat = pin.wrapped ? 5 : 3.5
-                let dot = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
-                cg.setFillColor(color.cgColor)
-                cg.fillEllipse(in: dot)
+            }
+            guard !Task.isCancelled else { return nil }
+            let img = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                base.draw(at: .zero)
+                let cg = ctx.cgContext
+                // As the full map draws them: a glow, then a dot with a dark edge.
                 cg.setStrokeColor(edge)
                 cg.setLineWidth(2)
-                cg.strokeEllipse(in: dot)
+                for (p, color, wrapped) in points {
+                    if Task.isCancelled { return }
+                    if let gradient = gradients[color] {
+                        cg.drawRadialGradient(gradient, startCenter: p, startRadius: 0, endCenter: p, endRadius: 13, options: [])
+                    }
+                    let r: CGFloat = wrapped ? 5 : 3.5
+                    let dot = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
+                    cg.setFillColor(color.cgColor)
+                    cg.fillEllipse(in: dot)
+                    cg.strokeEllipse(in: dot)
+                }
             }
+            return Task.isCancelled ? nil : img
+        }
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
         }
     }
 
@@ -622,6 +726,7 @@ private struct SpotCard: View {
     let sighting: Sighting
     let sightings: [Sighting]
     let onOpen: () -> Void
+    let onClose: () -> Void
 
     var body: some View {
         let s = sighting
@@ -641,32 +746,53 @@ private struct SpotCard: View {
                         .em(-0.03, size: 19)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
+                        .padding(.trailing, 36)
                     Text(VehicleView.stamp.string(from: s.date))
                         .font(TaborFont.grotesk(13))
                         .foregroundStyle(Palette.sub)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     if let line = s.line {
                         Mono("LINE \(line)", size: 10.5, weight: 600, color: Palette.routeInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     if let wrap = s.wrap.flatMap(Fleet.catalog.wrap(id:)) {
                         WrapTag(wrap: wrap, size: 9.5)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     if let place = [s.street, s.district].compactMap({ $0 }).joined(separator: " · ").nonEmpty {
                         Mono(place.uppercased(), size: 10.5, color: Palette.dim)
-                            .lineLimit(2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
                 Spacer(minLength: 0)
             }
+            .overlay(alignment: .topTrailing) {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Palette.sub)
+                        .frame(width: 30, height: 30)
+                        .background(Palette.chip, in: Circle())
+                        .hitArea(top: 7, bottom: 7, sides: 7)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+            }
             Button(action: onOpen) {
                 HStack(spacing: 7) {
                     Image(systemName: AppTab.book.symbol)
-                        .font(.system(size: 12, weight: .bold))
-                    Mono("OPEN", size: 12, weight: 700, spacing: 0.12, color: tier.onMapColor)
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(String(localized: "OPEN").sentenceCased)
+                        .font(TaborFont.grotesk(15, 700))
                 }
                 .foregroundStyle(tier.onMapColor)
                 .frame(maxWidth: .infinity)
                 .padding(13)
-                .background(tier.mapColor, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(tier.mapColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(StickerPressStyle())
             .accessibilityLabel("Open #\(FleetNumber.label(s.number)) in the book")
@@ -712,130 +838,143 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                // First, so it shows at the sheet's half height (the support tip on ME opens here).
-                TipJarSection()
-                Section {
-                    Toggle("Haptics", isOn: $haptics)
-                        .onChange(of: haptics) { _, on in if on { Haptics.shared.completed() } }
-                    Toggle("Save catches to Photos", isOn: $saveToGallery)
-                    Toggle("Geotag catches", isOn: $geotag)
-                    Toggle("Weather for badges", isOn: $weatherLookup)
-                } footer: {
-                    Text("Weather comes from Open-Meteo: TABOR sends each geotagged catch's time and rough location (to about 1 km). Nothing else leaves your phone.")
-                }
-                AppIconSection()
-                if showsDebug {
+                Group {
+                    // First, so it shows at the sheet's half height (the support tip on ME opens here).
+                    TipJarSection()
                     Section {
-                        Toggle("Debug mode", isOn: $debugMode)
-                        if debugMode || debugCount > 0 {
-                            LabeledContent("Logged shots", value: "\(debugCount)")
-                            Button(exporting ? "Zipping…" : "Share as ZIP") {
-                                exporting = true
-                                Task {
-                                    exportURL = await Task.detached { DebugRecord.exportZip() }.value
-                                    exporting = false
+                        Toggle("Haptics", isOn: $haptics)
+                            .onChange(of: haptics) { _, on in if on { Haptics.shared.completed() } }
+                        Toggle("Save catches to Photos", isOn: $saveToGallery)
+                        Toggle("Geotag catches", isOn: $geotag)
+                        Toggle("Weather for badges", isOn: $weatherLookup)
+                    } footer: {
+                        Text("Weather comes from Open-Meteo: TABOR sends each geotagged catch's time and rough location (to about 1 km). Nothing else leaves your phone.")
+                    }
+                    AppIconSection()
+                    if showsDebug {
+                        Section {
+                            Toggle("Debug mode", isOn: $debugMode)
+                            if debugMode || debugCount > 0 {
+                                LabeledContent("Logged shots", value: "\(debugCount)")
+                                Button(exporting ? "Zipping…" : "Share as ZIP") {
+                                    exporting = true
+                                    Task {
+                                        exportURL = await Task.detached { DebugRecord.exportZip() }.value
+                                        exporting = false
+                                    }
                                 }
+                                .disabled(debugCount == 0 || exporting)
+                                Button("Delete debug data", role: .destructive) { confirmDelete = true }
+                                    .disabled(debugCount == 0)
                             }
-                            .disabled(debugCount == 0 || exporting)
-                            Button("Delete debug data", role: .destructive) { confirmDelete = true }
-                                .disabled(debugCount == 0)
+                            if debugMode {
+                                Button("Delete all catches", role: .destructive) { confirmWipe = true }
+                                    .disabled(allSightings.isEmpty)
+                            }
+                        } header: {
+                            Text("Debug")
+                        } footer: {
+                            Text("Saves every shot — failed reads and retakes included — with what the OCR and sticker cutter saw. Also in Files › On My iPhone › TABOR › Debug.")
                         }
-                        if debugMode {
-                            Button("Delete all catches", role: .destructive) { confirmWipe = true }
-                                .disabled(allSightings.isEmpty)
+                    }
+                    Section {
+                        LabeledContent("Key", value: keySource)
+                        LabeledContent("Status") {
+                            HStack(spacing: 6) {
+                                if case .loading = LiveFleetService.shared.status { ProgressView().controlSize(.small) }
+                                Text(liveStatus.text).foregroundStyle(liveStatus.color)
+                            }
+                        }
+                        TextField(LiveFleetService.proxy == nil ? "Paste your key" : "Use your own key instead", text: $umKey)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .font(.system(.body, design: .monospaced))
+                            // Checks the key on open, and again once you stop typing.
+                            .task(id: umKey) {
+                                try? await Task.sleep(for: .milliseconds(600))
+                                guard !Task.isCancelled else { return }
+                                let live = LiveFleetService.shared
+                                live.keyChanged()
+                                if live.fresh() == nil, LiveFleetService.source != nil { await live.refresh() }
+                            }
+                    } header: {
+                        Text("Live data")
+                    } footer: {
+                        Text("HUNT and the camera use Warsaw's open-data feed of live bus and tram positions (dane.um.warszawa.pl) — only while they're on screen. Leave the key empty to go through TABOR's server, or get your own free key at dane.um.warszawa.pl.")
+                    }
+                    Section {
+                        Button {
+                            exportBackup()
+                        } label: {
+                            HStack {
+                                Text(backingUp ? "Packing…" : "Export catches")
+                                Spacer()
+                                if backingUp { ProgressView().controlSize(.small) }
+                            }
+                        }
+                        .disabled(allSightings.isEmpty || backingUp)
+                        Button("Export as spreadsheet (CSV)") { exportCSV() }
+                            .disabled(allSightings.isEmpty || backingUp)
+                        Button("Import a backup…") { importing = true }
+                            .disabled(backingUp)
+                    } header: {
+                        Text("Backup")
+                    } footer: {
+                        // No iCloud entitlement in this build (personal teams can't sign it), so the
+                        // book only lives on this phone: don't promise sync or a restore on reinstall.
+                        Text("Your book lives on this phone — deleting TABOR deletes it. Export a ZIP now and then: it keeps every sighting, photo and sticker. Importing only adds what's missing.")
+                    }
+                    Section {
+                        if let storage {
+                            LabeledContent("All together") {
+                                Text(StorageUsage.text(storage.total)).fontWeight(.semibold)
+                            }
+                            storageRow("Photos", storage.photos)
+                            storageRow("Stickers", storage.stickers)
+                            storageRow("Book", storage.book)
+                            storageRow("Fleet and route data", storage.data)
+                            storageRow("Debug shots", storage.debug)
+                            storageRow("Other", storage.other)
+                        } else {
+                            LabeledContent("All together") { ProgressView().controlSize(.small) }
                         }
                     } header: {
-                        Text("Debug")
+                        Text("Storage")
                     } footer: {
-                        Text("Saves every shot — failed reads and retakes included — with what the OCR and sticker cutter saw. Also in Files › On My iPhone › TABOR › Debug.")
+                        Text("Shots saved to Photos aren't counted here.")
                     }
-                }
-                Section {
-                    LabeledContent("Key", value: keySource)
-                    LabeledContent("Status") {
-                        HStack(spacing: 6) {
-                            if case .loading = LiveFleetService.shared.status { ProgressView().controlSize(.small) }
-                            Text(liveStatus.text).foregroundStyle(liveStatus.color)
+                    Section {
+                        if Fleet.catalog.models.isEmpty {
+                            Text("Fleet data couldn't be loaded. Check for an update, or reinstall TABOR.")
+                                .foregroundStyle(Palette.red)
+                        }
+                        LabeledContent("Vehicles", value: Fleet.catalog.totalFleet.grouped)
+                        LabeledContent("Models", value: "\(Fleet.catalog.models.count)")
+                        Toggle("Download fleet updates", isOn: $fleetUpdates)
+                        Button(checkingFleet ? "Checking…" : "Check now") { checkFleet() }
+                            .disabled(checkingFleet)
+                    } header: {
+                        Text("Fleet data")
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if let fleetStatus { Text(fleetStatus).foregroundStyle(Palette.yellow) }
+                            Text(Fleet.catalog.sourceDisplay)
+                            Text("New deliveries show up without an app update: TABOR checks GitHub for a fresher ZTM snapshot once a day.")
+                            Text("District outlines for the badges: © OpenStreetMap contributors.")
+                            Text("Notes on vehicles: [czynaczas.pl](https://czynaczas.pl), with thanks.")
+                            Text("Coupled sets, works cars, tram types and notes on trams: [tramwar.pl](https://tramwar.pl), with thanks.")
                         }
                     }
-                    TextField(LiveFleetService.proxy == nil ? "Paste your key" : "Use your own key instead", text: $umKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .font(.system(.body, design: .monospaced))
-                        // Checks the key on open, and again once you stop typing.
-                        .task(id: umKey) {
-                            try? await Task.sleep(for: .milliseconds(600))
-                            guard !Task.isCancelled else { return }
-                            let live = LiveFleetService.shared
-                            live.keyChanged()
-                            if live.fresh() == nil, LiveFleetService.source != nil { await live.refresh() }
-                        }
-                } header: {
-                    Text("Live data")
-                } footer: {
-                    Text("HUNT and the camera use Warsaw's open-data feed of live bus and tram positions (dane.um.warszawa.pl) — only while they're on screen. Leave the key empty to go through TABOR's server, or get your own free key at dane.um.warszawa.pl.")
+                    Section {
+                        settingsLink("Home Screen widgets", icon: "square.grid.2x2.fill") { showWidgetHowTo = true }
+                        settingsLink("Catch from the Lock Screen", icon: "lock.fill") { showControlHowTo = true }
+                        settingsLink("Show the intro again", icon: "sparkles") { showIntro = true }
+                    } footer: { betaNote }
                 }
-                Section {
-                    Button(backingUp ? "Packing…" : "Export catches") { exportBackup() }
-                        .disabled(allSightings.isEmpty || backingUp)
-                    Button("Export as spreadsheet (CSV)") { exportCSV() }
-                        .disabled(allSightings.isEmpty || backingUp)
-                    Button("Import a backup…") { importing = true }
-                        .disabled(backingUp)
-                } header: {
-                    Text("Backup")
-                } footer: {
-                    // No iCloud entitlement in this build (personal teams can't sign it), so the
-                    // book only lives on this phone: don't promise sync or a restore on reinstall.
-                    Text("Your book lives on this phone — deleting TABOR deletes it. Export a ZIP now and then: it keeps every sighting, photo and sticker. Importing only adds what's missing.")
-                }
-                Section {
-                    if let storage {
-                        LabeledContent("All together") {
-                            Text(StorageUsage.text(storage.total)).fontWeight(.semibold)
-                        }
-                        storageRow("Photos", storage.photos)
-                        storageRow("Stickers", storage.stickers)
-                        storageRow("Book", storage.book)
-                        storageRow("Fleet and route data", storage.data)
-                        storageRow("Debug shots", storage.debug)
-                        storageRow("Other", storage.other)
-                    } else {
-                        LabeledContent("All together") { ProgressView().controlSize(.small) }
-                    }
-                } header: {
-                    Text("Storage")
-                } footer: {
-                    Text("Shots saved to Photos aren't counted here.")
-                }
-                Section {
-                    if Fleet.catalog.models.isEmpty {
-                        Text("Fleet data couldn't be loaded. Check for an update, or reinstall TABOR.")
-                            .foregroundStyle(Palette.red)
-                    }
-                    LabeledContent("Vehicles", value: Fleet.catalog.totalFleet.grouped)
-                    LabeledContent("Models", value: "\(Fleet.catalog.models.count)")
-                    Toggle("Download fleet updates", isOn: $fleetUpdates)
-                    Button(checkingFleet ? "Checking…" : "Check now") { checkFleet() }
-                        .disabled(checkingFleet)
-                } header: {
-                    Text("Fleet data")
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if let fleetStatus { Text(fleetStatus).foregroundStyle(Palette.yellow) }
-                        Text(Fleet.catalog.sourceDisplay)
-                        Text("New deliveries show up without an app update: TABOR checks GitHub for a fresher ZTM snapshot once a day.")
-                        Text("District outlines for the badges: © OpenStreetMap contributors.")
-                        Text("Notes on vehicles: [czynaczas.pl](https://czynaczas.pl), with thanks.")
-                        Text("Coupled sets, works cars, tram types and notes on trams: [tramwar.pl](https://tramwar.pl), with thanks.")
-                    }
-                }
-                Section {
-                    Button("Home Screen widgets") { showWidgetHowTo = true }
-                    Button("Catch from the Lock Screen") { showControlHowTo = true }
-                    Button("Show the intro again") { showIntro = true }
-                } footer: { betaNote }
+                .listRowBackground(Palette.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Palette.bg)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -843,6 +982,8 @@ struct SettingsSheet: View {
             }
         }
         .tint(Palette.yellow)
+        .environment(\.colorScheme, .dark)
+        .presentationBackground(Palette.bg)
         .presentationDetents([.medium, .large])
         .onAppear { debugCount = DebugRecord.count }
         .task { await measureStorage() }
@@ -967,8 +1108,27 @@ extension SettingsSheet {
                     }
                 }
         }
+        .font(TaborFont.grotesk(13))
+        .foregroundStyle(Palette.sub)
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
+    }
+
+    private func settingsLink(_ title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Label {
+                    Text(title).foregroundStyle(Palette.ink)
+                } icon: {
+                    Image(systemName: icon).foregroundStyle(Palette.yellow)
+                }
+                Spacer()
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Palette.faint)
+            }
+            .contentShape(Rectangle())
+        }
     }
 
     func exportBackup() {

@@ -233,12 +233,10 @@ struct BadgeShelf: View {
         let earned = badges.filter(\.earned).count
 
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(String(localized: "BADGES").capitalized).font(TaborFont.grotesk(18, 650))
-                Spacer()
+            SectionHeading(String(localized: "BADGES").sentenceCased) {
                 Mono("\(earned)/\(badges.count)", size: 13, weight: 600, spacing: 0, color: earned > 0 ? Palette.yellow : Palette.faint)
             }
-            ProgressBar(fraction: Double(earned) / Double(max(badges.count, 1)), height: 3)
+            ProgressBar(fraction: Double(earned) / Double(max(badges.count, 1)), height: 4)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 16) {
                 ForEach(shown) { badge in
                     Button {
@@ -255,12 +253,20 @@ struct BadgeShelf: View {
                     Haptics.shared.tick()
                     withAnimation(.snappy) { showAll.toggle() }
                 } label: {
-                    Mono(showAll ? "SHOW FEWER" : "SHOW ALL \(badges.count)", size: 10.5, color: Palette.yellow)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(Palette.card, in: Capsule())
+                    HStack(spacing: 6) {
+                        Text(showAll ? String(localized: "SHOW FEWER").sentenceCased
+                             : String(localized: "SHOW ALL \(badges.count)").sentenceCased)
+                        Image(systemName: showAll ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.bold))
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Palette.yellow)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(Palette.card, in: Capsule())
+                    .overlay(Capsule().stroke(Palette.hairline))
+                    .hitArea(top: 4, bottom: 4, sides: 0)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowPressStyle())
             }
         }
         .sheet(item: $selected) { BadgeDetailSheet(badge: $0) }
@@ -320,46 +326,50 @@ struct BadgeDetailSheet: View {
     @State private var dragStart: Double?
     @State private var lastFace = 0
     @State private var burst = 0
+    @State private var hasSpun = false
     @State private var share: BadgeShare?
 
     private var revealed: Bool { !badge.secret || badge.earned }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Capsule().fill(Palette.track).frame(width: 36, height: 4).padding(.top, 10)
-            // Tiered badges list their levels, and some their vehicles or what's left to find,
-            // so they scroll inside the same half-height sheet.
-            if badge.tiered || !badge.proof.isEmpty || !badge.missing.isEmpty {
-                ScrollView { details.padding(.bottom, 28).fitScrollWidth() }
-                    .scrollIndicators(.hidden)
-                    // Soft edge instead of a hard cut where the list runs under the sheet's bottom.
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-            } else {
+        NavigationStack {
+            ScrollView {
                 details
-                Spacer(minLength: 16)
+                    .padding(.bottom, 28)
+                    .fitScrollWidth()
             }
-        }
-        .frame(maxWidth: .infinity)
-        .foregroundStyle(Palette.ink)
-        // Earned ones only, secrets too: you found it, you can brag (#65).
-        .overlay(alignment: .topTrailing) {
-            if let share {
-                ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
-                          preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
-                    Mono("SHARE", size: 12)
-                        .padding(.vertical, 10)
-                        .padding(.horizontal, 20)
-                        .contentShape(Rectangle())
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            // Soft bottom fade instead of a `.mask` so spinning the coin avoids offscreen compositing.
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [Palette.bg.opacity(0), Palette.bg], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 24)
+                    .allowsHitTesting(false)
+            }
+            .background(Palette.bg)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                // Earned ones only, secrets too: you found it, you can brag (#65).
+                if let share {
+                    ToolbarItem(placement: .topBarLeading) {
+                        ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
+                                  preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
+                            Label(String(localized: "SHARE").sentenceCased, systemImage: "square.and.arrow.up")
+                        }
+                        .tint(Palette.yellow)
+                    }
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 8)
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
             }
         }
+        .tint(Palette.yellow)
+        .foregroundStyle(Palette.ink)
+        .environment(\.colorScheme, .dark)
         // Half height to glance; drag it up to see the medal and everything under it at once.
         .presentationDetents([.medium, .large])
-        // The sheet draws its own grabber.
-        .presentationDragIndicator(.hidden)
+        .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .task(id: badge.id) {
             guard badge.earned else { return }
@@ -383,12 +393,17 @@ struct BadgeDetailSheet: View {
                 spinningMedal
             }
             .frame(height: 210)
-            .padding(.top, 18)
+            .padding(.top, 4)
             .contentShape(Rectangle())
             .gesture(spinGesture)
             .overlay(alignment: .bottom) {
                 if badge.earned {
-                    Mono("DRAG TO SPIN", size: 9, color: Palette.ghost)
+                    Text(String(localized: "DRAG TO SPIN").sentenceCased)
+                        .font(TaborFont.grotesk(11.5, 500))
+                        .foregroundStyle(Palette.sub)
+                        .opacity(hasSpun ? 0 : 1)
+                        .animation(.easeOut(duration: 0.25), value: hasSpun)
+                        .allowsHitTesting(false)
                 }
             }
 
@@ -398,10 +413,14 @@ struct BadgeDetailSheet: View {
                 .font(TaborFont.grotesk(26, 700))
                 .em(-0.02, size: 26)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
+                .padding(.horizontal, 22)
             Text(revealed ? badge.reached : String(localized: "Keep catching. This one shows itself the moment you earn it."))
                 .font(TaborFont.grotesk(14.5))
                 .foregroundStyle(Palette.sub)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
                 .padding(.horizontal, 30)
@@ -424,10 +443,13 @@ struct BadgeDetailSheet: View {
                                 .frame(width: 14, height: 14)
                                 .opacity(i < badge.level ? 1 : 0.3)
                             Mono(medal.name, size: 10, weight: 700, color: i < badge.level ? medal.ink : Palette.faint)
-                                .frame(width: 70, alignment: .leading)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minWidth: 74, alignment: .leading)
                             Text(step)
                                 .font(TaborFont.grotesk(13))
                                 .foregroundStyle(i < badge.level ? Palette.ink : Palette.dim)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if i < badge.level {
                                 Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(medal.ink)
@@ -437,6 +459,7 @@ struct BadgeDetailSheet: View {
                 }
                 .padding(14)
                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
                 .padding(.top, 18)
                 .padding(.horizontal, 22)
             }
@@ -459,7 +482,7 @@ struct BadgeDetailSheet: View {
     /// Chips rather than rows, so even 14 missing districts take a few lines. A model opens its page.
     private var missingList: some View {
         VStack(alignment: .leading, spacing: 9) {
-            SectionLabel(text: String(localized: "STILL TO FIND"))
+            SectionHeading(String(localized: "STILL TO FIND").sentenceCased)
             FlowRow(spacing: 7) {
                 ForEach(badge.missing, id: \.self) { m in
                     if let id = m.modelId {
@@ -470,7 +493,7 @@ struct BadgeDetailSheet: View {
                         } label: {
                             missingChip(m.label, opens: true)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(RowPressStyle())
                     } else {
                         missingChip(m.label, opens: false)
                     }
@@ -500,7 +523,7 @@ struct BadgeDetailSheet: View {
     private var proofList: some View {
         let catalog = Fleet.catalog
         return VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: badge.earned ? String(localized: "EARNED BY") : String(localized: "SO FAR"))
+            SectionHeading(badge.earned ? String(localized: "EARNED BY").sentenceCased : String(localized: "SO FAR").sentenceCased)
             VStack(spacing: 0) {
                 ForEach(Array(badge.proof.enumerated()), id: \.offset) { i, p in
                     if let model = catalog.model(id: p.modelId) {
@@ -511,7 +534,7 @@ struct BadgeDetailSheet: View {
                         } label: {
                             proofRow(p, model: model)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(RowPressStyle())
                         if i < badge.proof.count - 1 {
                             Rectangle().fill(Palette.hairline).frame(height: 1).padding(.leading, 26)
                         }
@@ -520,6 +543,7 @@ struct BadgeDetailSheet: View {
             }
             .padding(.horizontal, 14)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
         }
     }
 
@@ -583,6 +607,7 @@ struct BadgeDetailSheet: View {
     private var spinGesture: some Gesture {
         DragGesture(minimumDistance: 2)
             .onChanged { v in
+                if !hasSpun { withAnimation(.easeOut(duration: 0.25)) { hasSpun = true } }
                 if dragStart == nil { dragStart = angle }
                 angle = (dragStart ?? 0) + v.translation.width * 1.1
                 let face = Int((angle / 90).rounded(.down))
@@ -697,12 +722,15 @@ struct BadgeToast: View {
                     .lineLimit(2)
             }
             Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.faint)
+                .padding(.trailing, 4)
         }
         .padding(12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .background(Palette.card.opacity(0.7), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(b.medal.glow.opacity(0.5), lineWidth: 1))
-        .shadow(color: b.medal.glow.opacity(0.3), radius: 18, y: 6)
+        .badgeToastSurface(glow: b.medal.glow)
+        .shadow(color: b.medal.glow.opacity(0.28), radius: 18, y: 6)
+        .environment(\.colorScheme, .dark)
         .padding(.horizontal, 14)
         .offset(y: min(drag, 0))
         .gesture(DragGesture()
@@ -724,6 +752,21 @@ struct BadgeToast: View {
         if b.secret { return String(localized: "SECRET BADGE FOUND") }
         if b.tiered && b.level > 1 { return String(localized: "LEVEL UP · \(b.medal.name)") }
         return b.tiered ? String(localized: "BADGE UNLOCKED · \(b.medal.name)") : String(localized: "BADGE UNLOCKED")
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func badgeToastSurface(glow: Color) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        if #available(iOS 26, *) {
+            glassEffect(.regular.tint(Palette.card.opacity(0.45)).interactive(), in: shape)
+                .overlay(shape.stroke(glow.opacity(0.45), lineWidth: 1))
+        } else {
+            background(.ultraThinMaterial, in: shape)
+                .background(Palette.card.opacity(0.7), in: shape)
+                .overlay(shape.stroke(glow.opacity(0.5), lineWidth: 1))
+        }
     }
 }
 
