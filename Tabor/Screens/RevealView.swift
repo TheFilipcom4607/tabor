@@ -261,11 +261,13 @@ struct RevealView: View {
         }
         let actions = VStack(spacing: 10) {
             if ready, let step {
-                bigButton(step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one", hums: true) {
+                // Rapid fire: the same hold-to-stick slider as a single catch, with the burst's words.
+                HoldToStickButton(title: step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one",
+                                  landed: landed, stuck: stuck, sticking: sticking,
+                                  holdDuration: holdDuration, holding: $holding,
+                                  onShortCancel: nudgeCard) {
                     Task { await stick() }
                 }
-                .opacity(landed ? 1 : 0.4)
-                .allowsHitTesting(landed)
             } else if ready {
                 HoldToStickButton(landed: landed, stuck: stuck, sticking: sticking,
                                   holdDuration: holdDuration, holding: $holding,
@@ -1086,7 +1088,7 @@ struct RevealView: View {
 
     // MARK: - Hold to stick
 
-    private func bigButton(_ title: LocalizedStringKey, hums: Bool = false, action: @escaping () -> Void) -> some View {
+    private func bigButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(TaborFont.grotesk(16, 700))
@@ -1096,7 +1098,7 @@ struct RevealView: View {
                 .frame(height: 56)
                 .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(StickerPressStyle(hums: hums))
+        .buttonStyle(StickerPressStyle())
     }
 
     private func nudgeCard() {
@@ -1155,7 +1157,15 @@ struct RevealView: View {
         // In its wrap: the longest build and its own haptic, over any tier's.
         let wrapped = draft.wrap != nil
         let build = wrapped ? Haptics.wrapBuild : Self.buildTime(model.tier)
-        if wrapped { Haptics.shared.wrapReveal() } else { Haptics.shared.reveal(tier: model.tier, isNewModel: isNewModel) }
+        // A rapid fire card follows straight on from the last one's stick: just the landing,
+        // not the whole build-up and sparkle, so the two don't run into one long buzz.
+        if step != nil {
+            Haptics.shared.revealLanding(after: build)
+        } else if wrapped {
+            Haptics.shared.wrapReveal()
+        } else {
+            Haptics.shared.reveal(tier: model.tier, isNewModel: isNewModel)
+        }
         withAnimation(.easeIn(duration: build)) { charge = 1 }
         try? await Task.sleep(for: .seconds(build))
         guard run == revealRun else { return }
@@ -1550,6 +1560,7 @@ private struct PrewarmedThumbs: Sendable {
 
 /// Isolated from `RevealView.body` so 60 Hz hold progress updates don't re-run the whole reveal.
 private struct HoldToStickButton: View {
+    var title: LocalizedStringKey = "Hold to stick it in the book"
     let landed: Bool
     let stuck: Bool
     let sticking: Bool
@@ -1570,7 +1581,7 @@ private struct HoldToStickButton: View {
                     .fill(.white.opacity(0.45))
                     .frame(width: geo.size.width * holdProgress)
             }
-            Text(holding ? "Keep holding…" : "Hold to stick it in the book")
+            Text(holding ? "Keep holding…" : title)
                 .font(TaborFont.grotesk(16, 700))
                 .em(-0.01, size: 16)
                 .foregroundStyle(Palette.bg)

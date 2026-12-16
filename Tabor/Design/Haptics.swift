@@ -196,6 +196,12 @@ final class Haptics {
         play(events, curves: curves, fallback: .success)
     }
 
+    /// A rapid fire card's reveal: only the sticker landing (a firm hit and a small bounce),
+    /// on the frame it lands after `build`, with no build-up or sparkle before or after.
+    func revealLanding(after build: TimeInterval) {
+        play([tap(build + 0.1, 0.9, 0.4), tap(build + 0.175, 0.45, 0.3)], fallback: .medium)
+    }
+
     /// A wrap confirmed by hand on the reveal: a short shimmer.
     func wrapAdded() {
         play((0..<6).map { tap(Double($0) * 0.045, 0.75 - Float($0) * 0.08, 1) }, fallback: .success)
@@ -215,27 +221,27 @@ final class Haptics {
     /// Sticking a rapid fire card in. There's no hold before it (one tap deals the next card),
     /// so the plain `stick()` felt over almost before it began. This one fills the whole flight:
     /// a longer, denser peel over the 240 ms lift, a swell as the sticker flies down that cuts
-    /// out just before the slap (so nothing masks it), the same slap at 0.52 s, then a warm
-    /// settle that fades out by ~0.95 s, before the next card's reveal starts its own.
+    /// out just before the slap (so nothing masks it), the same slap at 0.52 s, then the bounce
+    /// and two fading pats, done by ~0.7 s, before the next card's reveal starts its own.
     func stickRapid() {
-        let peel: [(TimeInterval, Float)] = [
-            (0.0, 0.5), (0.025, 0.6), (0.05, 0.55), (0.075, 0.65), (0.1, 0.55),
-            (0.13, 0.6), (0.16, 0.5), (0.19, 0.55), (0.22, 0.45),
-        ]
-        var events = peel.map { tap($0.0, $0.1, 0.95) }
-        // The flight: a hum that climbs in steps with the drop and stops 60 ms before the slap.
-        // (Steps, not an intensity curve: a curve would scale the slap down too.)
-        for (t, i) in [(0.24, 0.35), (0.315, 0.5), (0.39, 0.65)] as [(TimeInterval, Float)] {
-            events.append(hum(t, 0.075, intensity: i, sharpness: 0.3))
-        }
-        // The slap and its bounce, on the frame it lands, as in `stick()`.
-        events.append(tap(0.52, 1, 0.2))
-        events.append(tap(0.58, 0.55, 0.15))
-        // Settling into the page: a soft rumble that fades out. No taps inside it (they'd be masked).
-        for (t, i) in [(0.64, 0.55), (0.74, 0.42), (0.84, 0.32)] as [(TimeInterval, Float)] {
-            events.append(hum(t, 0.1, intensity: i, sharpness: 0.15))
-        }
-        play(events, fallback: .heavy)
+        play([
+            tap(0.0, 0.5, 0.95),
+            tap(0.025, 0.6, 0.95),
+            tap(0.05, 0.55, 0.95),
+            tap(0.075, 0.65, 0.95),
+            tap(0.1, 0.55, 0.95),
+            tap(0.13, 0.6, 0.95),
+            tap(0.16, 0.5, 0.95),
+            tap(0.19, 0.55, 0.95),
+            tap(0.22, 0.45, 0.95),
+            hum(0.24, 0.075, intensity: 0.35, sharpness: 0.3),
+            hum(0.315, 0.075, intensity: 0.5, sharpness: 0.3),
+            hum(0.39, 0.075, intensity: 0.65, sharpness: 0.3),
+            tap(0.52, 1.0, 0.2),
+            tap(0.58, 0.709, 0.15),
+            tap(0.625, 0.51, 0.5),
+            tap(0.67, 0.348, 0.5),
+        ], fallback: .heavy)
     }
 
     /// Batch or model completed: three rising clicks, a big hit, then a warm fade.

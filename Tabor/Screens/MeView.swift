@@ -469,8 +469,6 @@ private struct TrophyShelf: View {
 /// A ButtonStyle (not a drag gesture) so it never fights the scroll view.
 struct StickerPressStyle: ButtonStyle {
     var tilt: Double = 0
-    /// A faint buzz for as long as it's held down (the stick buttons), instead of one squish.
-    var hums = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -478,13 +476,8 @@ struct StickerPressStyle: ButtonStyle {
             .rotationEffect(.degrees(configuration.isPressed ? 0 : tilt))
             .animation(.spring(response: 0.28, dampingFraction: 0.55), value: configuration.isPressed)
             .onChange(of: configuration.isPressed) { _, down in
-                if hums {
-                    if down { Haptics.shared.beginPressHum() } else { Haptics.shared.endPressHum() }
-                } else if down {
-                    Haptics.shared.press()
-                }
+                if down { Haptics.shared.press() }
             }
-            .onDisappear { if hums { Haptics.shared.endPressHum() } }
     }
 }
 
