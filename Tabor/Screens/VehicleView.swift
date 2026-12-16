@@ -4,11 +4,13 @@ import SwiftUI
 struct VehicleView: View {
     let modelId: String
     let number: Int
-    @Query(sort: \Sighting.date, order: .reverse) private var sightings: [Sighting]
+    @Query private var sightings: [Sighting]
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(Router.self) private var router
+    @Namespace private var shareStylePill
     @State private var shares: [ShareCard.Style: CatchShare] = [:]
+    @State private var renderedShareKey: SightingShareKey?
     /// Both a sticker and a photo to share: the switch shows with SHARE, not once both cards are drawn.
     @State private var canPickStyle = false
     @AppStorage("shareStyle") private var shareStyle: ShareCard.Style = .sticker
@@ -16,6 +18,16 @@ struct VehicleView: View {
     @Environment(SightingUndo.self) private var undo
     /// czynaczas.pl's note on this vehicle, when it has one.
     @State private var remark: VehicleRemark?
+
+    init(modelId: String, number: Int) {
+        self.modelId = modelId
+        self.number = number
+        _sightings = Query(
+            filter: #Predicate<Sighting> { $0.modelId == modelId || $0.pairedWith == number },
+            sort: \.date,
+            order: .reverse
+        )
+    }
 
     /// The depot, or the owner when there's none. A works car adds how rare it is: most are
     /// the only one of their kind, which a WORKS tier alone doesn't say.
@@ -29,8 +41,12 @@ struct VehicleView: View {
     /// How many of its model you have, and of how many: today's fleet, as the model page counts
     /// it, or, for a retired vehicle, all the model had.
     private func ownedOf(_ model: VehicleModel) -> (have: Int, of: Int) {
-        model.counts(number) ? (sightings.stats.progress(model: model), model.progressFleet)
-            : (sightings.stats.ownedCount(modelId: model.id), model.fleet)
+        let modelRows = sightings.filter { $0.modelId == model.id }
+        if model.counts(number) {
+            let have = Set(modelRows.filter { model.counts($0.number) }.map(\.number)).count
+            return (have, model.progressFleet)
+        }
+        return (Set(modelRows.map(\.number)).count, model.fleet)
     }
 
     var body: some View {
@@ -38,25 +54,60 @@ struct VehicleView: View {
         let mine = sightings.filter { $0.number == number && $0.modelId == modelId }
         let first = mine.last
         let batch = model?.batch(containing: number)
+        let shown = mine.cover(number: number, modelId: modelId) ?? mine.first
+        let shareSticker = mine.sticker(number: number, modelId: modelId)
+        let sharePhoto = mine.photo(number: number, modelId: modelId)
+        let modelProgress = model.map(ownedOf)
+        let shareOwned = modelProgress?.have ?? 0
+        let sharePartner = shown.flatMap { s in
+            s.pairedWith ?? sightings.first {
+                isSecondCar($0) && abs($0.date.timeIntervalSince(s.date)) < 1
+            }?.number
+        }
+        let sightingShareKey = SightingShareKey(
+            modelId: modelId,
+            number: number,
+            sightingId: shown?.id,
+            sticker: shareSticker,
+            photo: sharePhoto,
+            wrap: shown?.wrap,
+            line: shown?.line,
+            street: shown?.street,
+            district: shown?.district,
+            date: shown?.date,
+            owned: shareOwned,
+            partner: sharePartner
+        )
 
         // A plain List rather than a ScrollView so sightings can be swiped to edit or delete.
         return List {
             VStack(alignment: .leading, spacing: 0) {
                 TopBar {
-                    BookBackButton(title: model?.name ?? String(localized: "BACK").capitalized)
+                    BookBackButton(title: model?.name ?? String(localized: "BACK").sentenceCased)
                 } trailing: {
                     if let share = shares[shareStyle] ?? shares.values.first {
-                        if canPickStyle { shareStylePicker }
-                        ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
-                                  preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
-                            Mono("SHARE", size: 12)
+                        HStack(spacing: 8) {
+                            if canPickStyle { shareStylePicker }
+                            ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
+                                      preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Palette.ink)
+                                    .frame(width: 36, height: 36)
+                                    .controlGlass(Circle(), interactive: true)
+                                    .hitArea(top: 4, bottom: 4, sides: 4)
+                            }
+                            // Plain, or a List row fires every button in it on any tap.
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(String(localized: "SHARE").sentenceCased)
                         }
-                        // Plain, or a List row fires every button in it on any tap.
-                        .buttonStyle(.plain)
+                    } else {
+                        Color.clear.frame(width: 1, height: 36)
+                            .accessibilityHidden(true)
                     }
                 }
 
-                HStack(alignment: .bottom, spacing: 12) {
+                HStack(alignment: .center, spacing: 12) {
                     Text(FleetNumber.label(number))
                         .font(TaborFont.mono(58, 700))
                         .em(0.01, size: 58)
@@ -69,6 +120,7 @@ struct VehicleView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Mono(place(model, batch), size: 11, color: Palette.sub)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         VehicleTags(model: model, number: number)
                         // The wraps you caught it in, newest first.
                         let worn = wornWraps(mine)
@@ -86,21 +138,22 @@ struct VehicleView: View {
                                     Image(systemName: "link")
                                         .font(.system(size: 9, weight: .bold))
                                     Mono("COUPLED WITH #\(String(coupled.number))", size: 10, weight: 700, spacing: 0.1, color: Palette.ink)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
                                 }
                                 .foregroundStyle(Palette.ink)
                                 .padding(.top, 5)
-                                .contentShape(Rectangle())
+                                .hitArea(top: 8, bottom: 8, sides: 4)
                             }
                             // Plain, or a List row fires every button in it on any tap.
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.bottom, 6)
                 }
                 .padding(.top, 16)
                 .padding(.horizontal, 22)
 
-                let photo = mine.photo(number: number, modelId: modelId)
+                let photo = sharePhoto
                 Group {
                     if photo == nil, let model {
                         WantedSlot(number: number, kind: model.kind, caught: !mine.isEmpty)
@@ -121,16 +174,18 @@ struct VehicleView: View {
                     let wraps = Wrap.shelf(Fleet.catalog.wraps(kind: model.kind, number: number),
                                            caught: Set(mine.compactMap(\.wrap)))
                     if !wraps.isEmpty {
-                        WrapForms(wraps: wraps, mine: mine) { s in useInBook(s, of: mine) }
+                        WrapForms(kind: model.kind, wraps: wraps, mine: mine) { s in useInBook(s, of: mine) }
                             .padding(.top, 18)
                     }
                 }
 
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 9), GridItem(.flexible())], spacing: 9) {
                     StatTile(label: String(localized: "VEHICLE AGE"), value: age(batch?.year), valueSize: 20,
-                             caption: batch?.year.map { String(localized: "built \(String($0))") } ?? String(localized: "year unknown"))
+                             caption: batch?.year.map { String(localized: "built \(String($0))") } ?? String(localized: "year unknown"),
+                             stretch: true)
                     StatTile(label: String(localized: "FIRST SEEN"), value: first.map { Self.dayMonth.string(from: $0.date).uppercased() } ?? "—",
-                             valueSize: 20, caption: first.map(place) ?? String(localized: "not caught yet"))
+                             valueSize: 20, caption: first.map(place) ?? String(localized: "not caught yet"),
+                             stretch: true)
                 }
                 .padding(.top, 16)
                 .padding(.horizontal, 22)
@@ -141,9 +196,8 @@ struct VehicleView: View {
                         Text("\(mine.count)").font(TaborFont.mono(20, 700)).padding(.vertical, 3)
                     }
                     Spacer()
-                    if let model {
-                        let ownedOfModel = ownedOf(model)
-                        Text("\(ownedOfModel.have) of \(ownedOfModel.of) \(model.name)\nin your book")
+                    if let model, let modelProgress {
+                        Text("\(modelProgress.have) of \(modelProgress.of) \(model.name)\nin your book")
                             .font(TaborFont.grotesk(11.5))
                             .foregroundStyle(Palette.sub)
                             .multilineTextAlignment(.trailing)
@@ -151,16 +205,16 @@ struct VehicleView: View {
                     }
                 }
                 .padding(.vertical, 12)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 13)
                 .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.06)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.hairline))
                 .padding(.top, 9)
                 .padding(.horizontal, 22)
 
                 let note = model?.note(of: number)
                 if note != nil || remark != nil {
                     VStack(alignment: .leading, spacing: 9) {
-                        SectionLabel(text: String(localized: "NOTE"))
+                        SectionHeading("Note")
                         NotesCard(note: note, remark: VehicleRemark.shown(remark, beside: note)).id(number)
                     }
                     .padding(.top, 18)
@@ -169,7 +223,7 @@ struct VehicleView: View {
 
                 let lines = orderedLines(mine)
                 if !lines.isEmpty {
-                    SectionLabel(text: String(localized: "SEEN ON LINES"))
+                    SectionHeading("Seen on lines")
                         .padding(.top, 18)
                         .padding(.bottom, 9)
                         .padding(.horizontal, 22)
@@ -186,10 +240,12 @@ struct VehicleView: View {
                     .padding(.horizontal, 22)
                 }
 
-                HStack(alignment: .firstTextBaseline) {
-                    SectionLabel(text: String(localized: "YOUR SIGHTINGS"))
-                    Spacer()
-                    if !mine.isEmpty { Mono("SWIPE: EDIT / DELETE", size: 9.5, color: Palette.faint) }
+                SectionHeading("Your sightings") {
+                    if !mine.isEmpty {
+                        Mono("SWIPE: EDIT / DELETE", size: 9.5, color: Palette.faint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
                 }
                 .padding(.top, 18)
                 .padding(.bottom, 10)
@@ -204,11 +260,6 @@ struct VehicleView: View {
             ForEach(Array(mine.enumerated()), id: \.element.id) { i, s in
                 let choosable = pictured.count > 1 && s.hasPicture
                 HStack(alignment: .top, spacing: 12) {
-                    VStack(spacing: 3) {
-                        Circle().fill(i == 0 ? Palette.yellow : Palette.dim).frame(width: 9, height: 9)
-                        Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: choosable ? 40 : 26)
-                    }
-                    .padding(.top, 4)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Self.stamp.string(from: s.date))
                             .font(TaborFont.grotesk(13.5, 600))
@@ -221,7 +272,7 @@ struct VehicleView: View {
                                 .padding(.top, 5)
                         }
                     }
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 12)
                     Spacer(minLength: 0)
                     if choosable {
                         SightingPicture(sighting: s)
@@ -229,6 +280,15 @@ struct VehicleView: View {
                             .opacity(s.id == inBook?.id ? 1 : 0.55)
                             .accessibilityHidden(true)
                     }
+                }
+                .padding(.leading, 21)
+                .overlay(alignment: .topLeading) {
+                    VStack(spacing: 3) {
+                        Circle().fill(i == 0 ? Palette.yellow : Palette.dim).frame(width: 9, height: 9)
+                        Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1)
+                    }
+                    .padding(.top, 4)
+                    .padding(.bottom, 1)
                 }
                 .padding(.horizontal, 22)
                 .contentShape(Rectangle())
@@ -282,56 +342,85 @@ struct VehicleView: View {
                 if moved { router.openVehicle(modelId: s.modelId, number: s.number) }
             }
         }
-        // Render the share card up front so SHARE opens instantly, again whenever another picture
-        // is picked: the card shows the picked catch, its day and place with its sticker.
-        .task(id: [mine.first?.id, mine.cover(number: number, modelId: modelId)?.id]) {
-            guard let shown = mine.cover(number: number, modelId: modelId) ?? mine.first else { return shares = [:] }
-            // The second car added with it in the same catch, if any.
-            let partner = shown.pairedWith ?? sightings.first {
-                isSecondCar($0) && abs($0.date.timeIntervalSince(shown.date)) < 1
-            }?.number
-            let sticker = sightings.sticker(number: number, modelId: modelId)
-            let photo = sightings.photo(number: number, modelId: modelId)
-            // Both up front, so flipping sticker / photo is instant; the one you share with goes
-            // first, so SHARE shows as soon as it did. Without a sticker the sticker card already
-            // shows the photo: no choice to offer.
-            let styles: [ShareCard.Style] = sticker != nil && photo != nil
-                ? [shareStyle] + ShareCard.Style.allCases.filter { $0 != shareStyle } : [.sticker]
-            canPickStyle = styles.count > 1
-            var made: [ShareCard.Style: CatchShare] = [:]
-            for style in styles {
-                made[style] = CatchShare.make(number: number, model: model, sighting: shown, sticker: sticker, photo: photo,
-                                              owned: model.map { ownedOf($0).have } ?? 0, partner: partner,
-                                              style: style)
-                shares = made
-                await Task.yield()
+        // Render only the active share style eagerly so SHARE opens instantly, and compute the
+        // alternate style lazily only if the user toggles the picker.
+        .task(id: ShareTaskKey(sighting: sightingShareKey, style: shareStyle)) {
+            guard let shown else {
+                shares = [:]
+                canPickStyle = false
+                renderedShareKey = nil
+                return
+            }
+            if renderedShareKey != sightingShareKey {
+                shares = [:]
+                renderedShareKey = sightingShareKey
+            }
+            let hasBoth = shareSticker != nil && sharePhoto != nil
+            canPickStyle = hasBoth
+            let active: ShareCard.Style = hasBoth ? shareStyle : .sticker
+            guard shares[active] == nil else { return }
+            if let made = CatchShare.make(number: number, model: model, sighting: shown,
+                                          sticker: shareSticker, photo: sharePhoto,
+                                          owned: shareOwned, partner: sharePartner, style: active) {
+                shares[active] = made
             }
         }
+    }
+
+    private struct SightingShareKey: Equatable {
+        let modelId: String
+        let number: Int
+        let sightingId: UUID?
+        let sticker: String?
+        let photo: String?
+        let wrap: String?
+        let line: String?
+        let street: String?
+        let district: String?
+        let date: Date?
+        let owned: Int
+        let partner: Int?
+    }
+
+    private struct ShareTaskKey: Equatable {
+        let sighting: SightingShareKey
+        let style: ShareCard.Style
     }
 
     /// What the share card shows: the sticker or the whole photo (#63). Icons, not words: the
     /// header is already tight on a narrow phone in Polish.
     private var shareStylePicker: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(ShareCard.Style.allCases, id: \.self) { style in
                 let on = shareStyle == style
                 Button {
+                    guard !on else { return }
                     Haptics.shared.tick()
-                    shareStyle = style
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                        shareStyle = style
+                    }
                 } label: {
                     Image(systemName: style == .sticker ? "scissors" : "photo")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(on ? Palette.ink : Palette.faint)
-                        // No taller than the header's text, so the page doesn't jump when it appears.
-                        .frame(width: 28, height: 18)
-                        .background(on ? Palette.track : .clear, in: RoundedRectangle(cornerRadius: 6))
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(on ? Palette.bg : Palette.ink)
+                        .frame(width: 32, height: 30)
+                        .background {
+                            if on {
+                                Capsule()
+                                    .fill(Palette.ink)
+                                    .matchedGeometryEffect(id: "shareStyle", in: shareStylePill)
+                            }
+                        }
+                        .hitArea(top: 4, bottom: 4, sides: 0)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(style == .sticker ? Text("Share the sticker") : Text("Share the photo"))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.trailing, 8)
+        .padding(3)
+        .frame(height: 36)
+        .controlGlass(Capsule())
     }
 
     /// The car this one was last caught coupled to: the car it was added with, or the second
@@ -434,12 +523,30 @@ private struct WantedSlot: View {
     let kind: VehicleKind
     let caught: Bool
     @Environment(Router.self) private var router
+    @Environment(\.tabActive) private var tabActive
 
     var body: some View {
         // The feed keeps only rows that reported in the last few minutes. A coupled tram's
         // second car has no row of its own, so it never shows as out. Off CATCH and HUNT the
         // feed stops after a minute, so an older snapshot says nothing about now.
-        let live = LiveFleetService.shared.fresh(maxAge: 120)?.vehicle(number: number, kind: kind)
+        let live = tabActive ? LiveFleetService.shared.fresh(maxAge: 120)?.vehicle(number: number, kind: kind) : nil
+        if let live {
+            Button {
+                Haptics.shared.detent()
+                router.showOnHunt(vehicle: "\(kind.rawValue)#\(number)")
+            } label: {
+                card(live)
+            }
+            .buttonStyle(RowPressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+        } else {
+            card(nil)
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func card(_ live: LiveVehicle?) -> some View {
         ZStack(alignment: .bottomTrailing) {
             Palette.card
             Text(FleetNumber.label(number))
@@ -450,20 +557,24 @@ private struct WantedSlot: View {
                 .offset(x: 4, y: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
-                Mono(caught ? "NO PHOTO YET" : "NOT IN YOUR BOOK", size: 10.5, spacing: 0.14, color: Palette.faint)
+                Text(caught ? String(localized: "No photo yet") : String(localized: "Not in your book"))
+                    .font(TaborFont.grotesk(13, 600))
+                    .foregroundStyle(Palette.sub)
                 Spacer(minLength: 0)
                 if let live {
                     HStack(spacing: 6) {
                         Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 11, weight: .bold))
-                        Mono("ON LINE \(live.line) NOW", size: 11, weight: 700, spacing: 0.1, color: Palette.radar)
+                        Text("On line \(live.line) now")
+                            .font(TaborFont.grotesk(13.5, 650))
                     }
                     .foregroundStyle(Palette.radar)
                     HStack(spacing: 5) {
-                        Mono("FIND IT IN HUNT", size: 11, weight: 700, spacing: 0.1, color: Palette.yellow)
-                        Image(systemName: "arrow.right").font(.system(size: 10, weight: .bold))
+                        Text("Find it in HUNT")
+                            .font(TaborFont.grotesk(13.5, 650))
+                        Image(systemName: "arrow.right").font(.system(size: 10.5, weight: .bold))
                     }
                     .foregroundStyle(Palette.yellow)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                 }
             }
             .padding(.vertical, 14)
@@ -471,13 +582,6 @@ private struct WantedSlot: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .contentShape(Rectangle())
-        .onTapGesture {
-            guard live != nil else { return }
-            Haptics.shared.detent()
-            router.showOnHunt(vehicle: "\(kind.rawValue)#\(number)")
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(live != nil ? .isButton : [])
     }
 }
 
@@ -548,22 +652,24 @@ struct NotesCard: View {
 
     @ViewBuilder private func flip(label: Bool) -> some View {
         if canFlip {
+            let text = inPolish ? String(localized: "English") : String(localized: "Polish")
             Button {
                 Haptics.shared.tick()
                 withAnimation(.easeOut(duration: 0.2)) { inPolish.toggle() }
             } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "translate").font(.system(size: label ? 10 : 13, weight: .semibold))
+                HStack(spacing: 5) {
+                    Image(systemName: "translate").font(.system(size: label ? 11.5 : 13, weight: .semibold))
                     if label {
-                        Mono(inPolish ? "ENGLISH" : "IN POLISH", size: 10, weight: 700, spacing: 0.1, color: Palette.sub)
+                        Text(text)
+                            .font(.system(size: 11.5, weight: .semibold))
                     }
                 }
                 .foregroundStyle(inPolish && !label ? Palette.ink : Palette.sub)
-                .padding(.vertical, label ? 0 : 5)
-                .padding(.horizontal, label ? 0 : 4)
-                .contentShape(Rectangle())
+                .padding(.vertical, 5)
+                .padding(.horizontal, 4)
+                .hitArea(top: 10, bottom: 10, sides: 8)
             }
-            .accessibilityLabel(Text(inPolish ? "ENGLISH" : "IN POLISH"))
+            .accessibilityLabel(text)
             // Plain, or a List row fires every button in it on any tap.
             .buttonStyle(.plain)
         }
@@ -689,6 +795,7 @@ struct EditSightingSheet: View {
 /// A vehicle's forms: its everyday paint, then each wrap caught (its sticker on foil) or still
 /// to find (a dashed slot with the dates it's due out).
 private struct WrapForms: View {
+    let kind: VehicleKind
     let wraps: [Wrap]
     let mine: [Sighting]
     /// Shows that form's catch in the book.
@@ -703,24 +810,26 @@ private struct WrapForms: View {
 
     var body: some View {
         let caughtIn = Set(mine.compactMap(\.wrap))
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: String(localized: "EDITIONS"))
-                Spacer()
-                Mono("\(caughtIn.intersection(wraps.map(\.id)).count + (mine.contains { $0.wrap == nil } ? 1 : 0))/\(wraps.count + 1)",
-                     size: 10.5, weight: 600, color: Palette.foilInk)
+        let ownedCount = caughtIn.intersection(wraps.map(\.id)).count + (mine.contains { $0.wrap == nil } ? 1 : 0)
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeading("Editions") {
+                Mono("\(ownedCount)/\(wraps.count + 1)", size: 13, weight: 600, spacing: 0, color: Palette.foilInk)
+                    .fixedSize()
             }
             .padding(.horizontal, 22)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
-                    form(title: String(localized: "EVERYDAY"), symbol: "bus.fill", caught: mine.first { $0.wrap == nil }, wrap: nil)
+                    form(title: String(localized: "EVERYDAY"), symbol: kind == .bus ? "bus.fill" : "tram.fill",
+                         caught: mine.first { $0.wrap == nil }, wrap: nil)
                     ForEach(wraps.reversed()) { w in
                         form(title: w.nameDisplay, symbol: w.symbol, caught: mine.first { $0.wrap == w.id }, wrap: w)
                     }
                 }
+                .padding(.vertical, 4)
                 .padding(.horizontal, 22)
             }
             .scrollIndicators(.hidden)
+            .scrollClipDisabled()
         }
     }
 
@@ -729,45 +838,57 @@ private struct WrapForms: View {
             guard let caught else { return }
             pick(caught)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(spacing: 8) {
                 ZStack {
                     // No number tag: the page is this vehicle's already.
-                    if let sticker = caught?.stickerFile, let img = PhotoStore.thumbnail(sticker, maxPixel: 300) {
-                        Image(uiImage: img).resizable().scaledToFit()
+                    if let sticker = caught?.stickerFile, let img = PhotoStore.thumbnail(sticker, maxPixel: ThumbStore.indexRow) {
+                        Image(uiImage: img)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity, maxHeight: 66)
                             .modifier(FoilIf(on: wrap != nil, image: Image(uiImage: img), width: 3))
-                            .shadow(color: .black.opacity(0.5), radius: 4, y: 3)
+                            .shadow(color: .black.opacity(0.55), radius: 66 * 0.06, y: 66 * 0.06)
                     } else if let caught {
-                        CatchPhoto(file: caught.photoFile, maxPixel: 300)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .padding(3)
+                        CatchPhoto(file: caught.photoFile, maxPixel: ThumbStore.indexRow)
+                            .frame(height: 66 * 0.78)
+                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .padding(max(3, 66 * 0.05))
                             .background(wrap != nil ? AnyShapeStyle(LinearGradient(colors: Palette.foil, startPoint: .topLeading, endPoint: .bottomTrailing))
                                                     : AnyShapeStyle(Palette.paper),
-                                        in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .shadow(color: .black.opacity(0.5), radius: 8, y: 6)
                     } else {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(wrap == nil ? Color.white.opacity(0.12) : Palette.foilInk.opacity(0.5),
+                            .strokeBorder(wrap == nil ? Color.white.opacity(0.14) : Palette.foilInk.opacity(0.45),
                                           style: StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
                             .background(Palette.slot.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(Image(systemName: symbol).font(.system(size: 18, weight: .bold))
-                                .foregroundStyle(wrap == nil ? Palette.ghost : Palette.foilInk.opacity(0.6)))
+                            .overlay(Image(systemName: symbol).font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(wrap == nil ? Palette.dim : Palette.foilInk.opacity(0.75)))
                     }
                 }
-                .frame(width: 112, height: 66)
-                Mono(title, size: 9.5, weight: 700, spacing: 0.1, color: wrap == nil ? Palette.sub : Palette.foilInk)
-                    .lineLimit(1)
-                if let wrap, caught == nil, let from = Wrap.parse(wrap.from), let to = wrap.until {
-                    Mono("\(Self.span.string(from: from)) – \(Self.span.string(from: to))".uppercased(), size: 8.5, color: Palette.faint)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                } else {
-                    Mono(caught == nil ? String(localized: "NOT CAUGHT YET") : String(localized: "CAUGHT"), size: 8.5,
-                         color: caught == nil ? Palette.faint : Palette.sub)
+                .frame(height: 76)
+                VStack(spacing: 3) {
+                    Mono(title, size: 11, weight: 600, spacing: 0,
+                         color: wrap == nil ? (caught == nil ? Palette.dim : Palette.routeInk)
+                                            : (caught == nil ? Palette.routeInk : Palette.foilInk))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                    if let wrap, caught == nil, let from = Wrap.parse(wrap.from), let to = wrap.until {
+                        Mono("\(Self.span.string(from: from)) – \(Self.span.string(from: to))".uppercased(), size: 9, color: Palette.faint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .multilineTextAlignment(.center)
+                    } else {
+                        Mono(caught == nil ? String(localized: "NOT CAUGHT YET") : String(localized: "CAUGHT"), size: 9,
+                             color: caught == nil ? Palette.faint : Palette.sub)
+                            .multilineTextAlignment(.center)
+                    }
                 }
             }
-            .frame(width: 112, alignment: .leading)
+            .frame(width: 128)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(StickerPressStyle())
         .disabled(caught == nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(caught == nil ? Text("\(title): not caught yet") : Text("\(title): caught. Show it in the book"))
@@ -823,10 +944,13 @@ private struct VehicleTags: View {
 
     var body: some View {
         if let livery = model?.livery(of: number) {
-            HStack(spacing: 5) {
+            HStack(alignment: .top, spacing: 5) {
                 Image(systemName: "paintbrush.fill")
                     .font(.system(size: 9, weight: .bold))
+                    .padding(.top, 2)
                 Mono(livery.name, size: 10, weight: 700, spacing: 0.1, color: Palette.yellow)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(Palette.yellow)
             .padding(.top, 5)
@@ -839,6 +963,7 @@ private struct VehicleTags: View {
                     .font(.system(size: 9, weight: .bold))
                 Mono(guest.tag, size: 10, weight: 700, spacing: 0.1, color: guest.gone == nil ? Palette.yellow : Palette.dim)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .foregroundStyle(guest.gone == nil ? Palette.yellow : Palette.dim)
             .padding(.top, 5)
@@ -873,11 +998,13 @@ private struct DepartureTag: View {
                         .font(.system(size: 9, weight: .bold))
                     Mono(text, size: 10, weight: 700, spacing: 0.1, color: ink)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Image(systemName: "info.circle")
                         .font(.system(size: 9, weight: .semibold))
                 }
                 .foregroundStyle(ink)
                 .padding(.vertical, 3)
+                .hitArea(top: 8, bottom: 8, sides: 4)
             }
             .padding(.top, 2)
         }

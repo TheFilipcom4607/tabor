@@ -15,16 +15,20 @@ enum DexFilter: String, CaseIterable {
 }
 
 struct BookIndexView: View {
-    @Query private var sightings: [Sighting]
+    @Query private var queried: [Sighting]
     @State private var filter: DexFilter = .all
     @AppStorage("bookOrder") private var order: BookOrder = .progress
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
+    @Environment(\.tabActive) private var onScreen
     @Environment(Router.self) private var router
+    @Namespace private var filterPill
+    @State private var cache = BookIndexCache()
     private let catalog = Fleet.catalog
 
     var body: some View {
-        let stats = sightings.stats
+        let snapshot = cache.resolve(queried: queried, onScreen: onScreen, catalog: catalog)
+        let stats = snapshot.stats
         let rows = catalog.models.filter { m in
             switch filter {
             case .all: true
@@ -35,7 +39,12 @@ struct BookIndexView: View {
             }
         }
         let sorted = order.sort(rows, stats: stats)
-        let pictures = VehicleSightings(sightings)
+        let regular = sorted.filter(\.regular)
+        let onTest = sorted.filter(\.onTest)
+        let vintage = sorted.filter(\.vintage)
+        let works = sorted.filter(\.works)
+        let gone = sorted.filter { $0.retiredOut && stats.ownedCount(modelId: $0.id) > 0 }
+        let hasVisibleModels = !regular.isEmpty || !onTest.isEmpty || !vintage.isEmpty || !works.isEmpty || !gone.isEmpty
 
         VStack(alignment: .leading, spacing: 0) {
             // A phone's width on a tall screen: one row stretched across it is mostly empty bar.
@@ -44,25 +53,17 @@ struct BookIndexView: View {
                     Mono("YOUR BOOK", size: 12, spacing: 0.16)
                 } trailing: {
                     // Same count as the widget: the total leaves vintage, test and works stock out, so the count must too.
-                    Mono("\(stats.fleetCaught(catalog: catalog).grouped) / \(catalog.totalFleet.grouped)", size: 12)
+                    Mono("\(snapshot.fleetCaught.grouped) / \(catalog.totalFleet.grouped)", size: 12)
                 }
                 ScreenTitle(text: String(localized: "Warsaw rolling stock"))
                     .padding(.top, 14)
                     .padding(.horizontal, 22)
-                HStack(spacing: 8) {
-                    if #available(iOS 26, *) {
-                        filters
-                            .controlSize(.large)
-                            .padding(3)
-                            .glassEffect(.regular, in: Capsule())
-                        orderMenu
-                            .glassEffect(.regular.interactive(), in: Circle())
-                    } else {
-                        filters
-                        orderMenu
-                    }
+                HStack(spacing: 0) {
+                    filters
+                    Spacer(minLength: 8)
+                    orderMenu
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 22)
                 .padding(.top, 14)
                 .padding(.bottom, 2)
             }
@@ -73,53 +74,55 @@ struct BookIndexView: View {
                     // Event wraps first: a set of their own, each only out for a few weeks. Hidden
                     // until the first one's caught: before that it's a row of slots for wraps most
                     // people never had a chance at.
-                    let caughtWraps = Set(sightings.compactMap(\.wrap))
-                    let wraps = Wrap.shelf(catalog.wraps, caught: caughtWraps).filter { w in
+                    let wraps = Wrap.shelf(catalog.wraps, caught: snapshot.caughtWraps).filter { w in
                         switch filter {
                         case .all, .missing: true
                         case .bus: w.kind == .bus
                         case .tram: w.kind == .tram
                         }
                     }
-                    if !caughtWraps.isEmpty, !wraps.isEmpty {
-                        WrapShelf(wraps: wraps, sightings: sightings, catalog: catalog)
-                            .padding(.bottom, 8)
+                    if !snapshot.caughtWraps.isEmpty, !wraps.isEmpty {
+                        WrapShelf(wraps: wraps, caught: snapshot.latestByWrap, catalog: catalog)
+                            .padding(.bottom, 6)
                     }
-                    ForEach(sorted.filter(\.regular)) { m in row(m, stats: stats, pictures: pictures) }
-                    // Test, tourist-line and works stock live in sections of their own: they're
-                    // passing through, seasonal or not for passengers, not rare.
-                    let onTest = sorted.filter(\.onTest)
-                    if !onTest.isEmpty {
-                        sectionHeader(.onTest, note: onTest.allSatisfy(\.trialOver)
-                            ? String(localized: "PAST TRIALS · NOT PART OF THE FLEET %")
-                            : String(localized: "BUSES ON TRIAL · NOT PART OF THE FLEET %"))
-                        ForEach(onTest) { m in row(m, stats: stats, pictures: pictures) }
-                    }
-                    let vintage = sorted.filter(\.vintage)
-                    if !vintage.isEmpty {
-                        sectionHeader(.vintage, note: String(localized: "TOURIST LINES ON SUMMER WEEKENDS · NOT PART OF THE FLEET %"))
-                        ForEach(vintage) { m in row(m, stats: stats, pictures: pictures) }
-                    }
-                    // Shown from the start: hidden until the first catch, nobody could find
-                    // them to go looking (#78).
-                    let works = sorted.filter(\.works)
-                    if !works.isEmpty {
-                        sectionHeader(.works, note: String(localized: "TRAMWAJE WARSZAWSKIE'S OWN CARS · NOT PART OF THE FLEET %"))
-                        ForEach(works) { m in row(m, stats: stats, pictures: pictures) }
-                    }
-                    // Models that have left Warsaw altogether: only once you've caught one, since
-                    // there's nothing left to go looking for.
-                    let gone = sorted.filter { $0.retiredOut && stats.ownedCount(modelId: $0.id) > 0 }
-                    if !gone.isEmpty {
-                        sectionHeader(String(localized: "RETIRED"), color: Palette.dim,
-                                      note: String(localized: "NO LONGER IN WARSAW · NOT PART OF THE FLEET %"))
-                        ForEach(gone) { m in row(m, stats: stats, pictures: pictures) }
+                    if !hasVisibleModels {
+                        emptyState
+                    } else {
+                        ForEach(regular) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                        // Test, tourist-line and works stock live in sections of their own: they're
+                        // passing through, seasonal or not for passengers, not rare.
+                        if !onTest.isEmpty {
+                            sectionHeader("On test", color: Tier.onTest.color,
+                                          note: onTest.allSatisfy(\.trialOver)
+                                          ? String(localized: "Past trials · not part of the fleet %")
+                                          : String(localized: "Buses on trial · not part of the fleet %"))
+                            ForEach(onTest) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                        }
+                        if !vintage.isEmpty {
+                            sectionHeader("Vintage", color: Tier.vintage.color,
+                                          note: String(localized: "Tourist lines on summer weekends · not part of the fleet %"))
+                            ForEach(vintage) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                        }
+                        // Shown from the start: hidden until the first catch, nobody could find
+                        // them to go looking (#78).
+                        if !works.isEmpty {
+                            sectionHeader("Works", color: Tier.works.color,
+                                          note: String(localized: "Tramwaje Warszawskie's own cars · not part of the fleet %"))
+                            ForEach(works) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                        }
+                        // Models that have left Warsaw altogether: only once you've caught one, since
+                        // there's nothing left to go looking for.
+                        if !gone.isEmpty {
+                            sectionHeader("Retired", color: Palette.dim,
+                                          note: String(localized: "No longer in Warsaw · not part of the fleet %"))
+                            ForEach(gone) { m in row(m, stats: stats, latest: snapshot.latestByModel[m.id]) }
+                        }
                     }
                     Mono(catalog.sourceDisplay.uppercased(), size: 9, spacing: 0.06, color: Palette.faint)
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 18)
                 }
-                .padding(.top, 10)
+                .padding(.top, 16)
                 .padding(.horizontal, 22)
                 .frame(maxWidth: tall ? Self.tallColumn : .infinity)
                 .fitScrollWidth()
@@ -133,13 +136,39 @@ struct BookIndexView: View {
     private static let tallColumn: CGFloat = 560
 
     private var filters: some View {
-        Picker("YOUR BOOK", selection: $filter) {
+        HStack(spacing: 0) {
             ForEach(DexFilter.allCases, id: \.self) { f in
-                Text(f.name.capitalized).tag(f)
+                let on = f == filter
+                Button {
+                    guard !on else { return }
+                    Haptics.shared.tick()
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                        filter = f
+                    }
+                } label: {
+                    Text(f.name.sentenceCased)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(on ? Palette.bg : Palette.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.vertical, 7)
+                        .padding(.horizontal, 8)
+                        .background {
+                            if on {
+                                Capsule()
+                                    .fill(Palette.ink)
+                                    .matchedGeometryEffect(id: "bookFilter", in: filterPill)
+                            }
+                        }
+                        .hitArea(top: 6, bottom: 6, sides: 0)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(f.name.sentenceCased)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .pickerStyle(.segmented)
-        .onChange(of: filter) { Haptics.shared.tick() }
+        .padding(3)
+        .controlGlass(Capsule())
     }
 
     private var orderMenu: some View {
@@ -150,41 +179,153 @@ struct BookIndexView: View {
         } label: {
             // Lit up while it isn't the usual order, so a reordered book doesn't look broken.
             Image(systemName: "arrow.up.arrow.down")
-                .font(.system(size: 16, weight: .medium))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(order == .progress ? Palette.ink : Palette.yellow)
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
+                .frame(width: 36, height: 36)
+                .controlGlass(Circle(), interactive: true)
+                .hitArea(top: 4, bottom: 4, sides: 4)
         }
         .accessibilityLabel(String(localized: "Order"))
         .onChange(of: order) { Haptics.shared.tick() }
     }
 
-    private func sectionHeader(_ tier: Tier, note: String) -> some View {
-        sectionHeader(tier.name, color: tier.color, note: note)
+    private var emptyState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: filter == .missing ? "checkmark.seal.fill" : "magnifyingglass")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(filter == .missing ? Palette.green : Palette.dim)
+            Text(filter == .missing ? String(localized: "All caught up") : String(localized: "No models match this filter"))
+                .font(TaborFont.grotesk(18, 650))
+                .foregroundStyle(Palette.ink)
+                .multilineTextAlignment(.center)
+            Text(filter == .missing
+                 ? String(localized: "You've caught at least a quarter of every model in Warsaw.")
+                 : String(localized: "Try switching the filter above to see more models."))
+                .font(TaborFont.grotesk(12.5))
+                .foregroundStyle(Palette.sub)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 44)
+        .padding(.horizontal, 16)
     }
 
-    private func sectionHeader(_ name: String, color: Color, note: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Mono(name, size: 10.5, weight: 700, spacing: 0.14, color: color)
-            Mono(note, size: 9.5, color: Palette.faint)
+    private func sectionHeader(_ name: LocalizedStringKey, color: Color, note: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Rectangle()
+                .fill(Palette.hairline)
+                .frame(height: 1)
+                .padding(.bottom, 14)
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(color)
+                    .frame(width: 7, height: 7)
+                SectionHeading(name)
+            }
+            Text(note)
+                .font(TaborFont.grotesk(12.5))
+                .foregroundStyle(Palette.sub)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 18)
-        .padding(.bottom, 2)
+        .padding(.top, 14)
+        .padding(.bottom, 4)
     }
 
-    private func row(_ m: VehicleModel, stats: CollectionStats, pictures: VehicleSightings) -> some View {
+    private func row(_ m: VehicleModel, stats: CollectionStats,
+                     latest: (number: Int, sticker: String?, photo: String?)?) -> some View {
         BookLink(route: .model(m.id)) {
-            DexRow(model: m, owned: stats.progress(model: m), latest: latestSticker(m.id, stats: stats, pictures: pictures),
+            DexRow(model: m, owned: stats.progress(model: m), latest: latest,
                    selected: wide && router.bookPath.first == .model(m.id))
         }
         .buttonStyle(RowPressStyle())
     }
+}
 
-    private func latestSticker(_ modelId: String, stats: CollectionStats,
-                               pictures: VehicleSightings) -> (number: Int, sticker: String?, photo: String?)? {
-        guard let v = stats.owned(modelId: modelId).max(by: { $0.lastSeen < $1.lastSeen }) else { return nil }
-        return (v.number, pictures.sticker(number: v.number, modelId: modelId), pictures.photo(number: v.number, modelId: modelId))
+/// Book index figures cached across filter/order toggles and off-screen saves so background
+/// catch saves do zero `CollectionStats` / `VehicleSightings` work until BOOK is shown again.
+private final class BookIndexCache {
+    typealias LatestPicture = (number: Int, sticker: String?, photo: String?)
+
+    struct Snapshot {
+        var stats = CollectionStats(sightings: [])
+        var pictures = VehicleSightings([])
+        var caughtWraps: Set<String> = []
+        var latestByWrap: [String: Sighting] = [:]
+        var latestByModel: [String: LatestPicture] = [:]
+        var fleetCaught = 0
+    }
+
+    private struct Fingerprint: Equatable {
+        let count: Int
+        let digest: Int
+    }
+
+    private var book: [Sighting] = []
+    private var hasBook = false
+    private var fingerprint: Fingerprint?
+    private var last = Snapshot()
+
+    func resolve(queried: [Sighting], onScreen: Bool, catalog: FleetCatalog) -> Snapshot {
+        let hasDeleted = book.contains(where: { $0.isDeleted || $0.modelContext == nil })
+        if onScreen || !hasBook || hasDeleted {
+            book = queried
+            hasBook = true
+        }
+        guard onScreen || hasDeleted || fingerprint == nil else {
+            return last
+        }
+        let next = Self.fingerprint(for: book)
+        if next == fingerprint {
+            return last
+        }
+        let stats = book.stats
+        let pictures = VehicleSightings(book)
+        var caughtWraps: Set<String> = []
+        var latestByWrap: [String: Sighting] = [:]
+        for s in book {
+            guard let wrap = s.wrap else { continue }
+            caughtWraps.insert(wrap)
+            if let existing = latestByWrap[wrap] {
+                if s.date > existing.date { latestByWrap[wrap] = s }
+            } else {
+                latestByWrap[wrap] = s
+            }
+        }
+        var latestByModel: [String: LatestPicture] = [:]
+        for model in catalog.models {
+            guard let v = stats.owned(modelId: model.id).max(by: { $0.lastSeen < $1.lastSeen }) else { continue }
+            latestByModel[model.id] = (
+                v.number,
+                pictures.sticker(number: v.number, modelId: model.id),
+                pictures.photo(number: v.number, modelId: model.id)
+            )
+        }
+        last = Snapshot(
+            stats: stats,
+            pictures: pictures,
+            caughtWraps: caughtWraps,
+            latestByWrap: latestByWrap,
+            latestByModel: latestByModel,
+            fleetCaught: stats.fleetCaught(catalog: catalog)
+        )
+        fingerprint = next
+        return last
+    }
+
+    private static func fingerprint(for sightings: [Sighting]) -> Fingerprint {
+        var hasher = Hasher()
+        for s in sightings {
+            hasher.combine(s.id)
+            hasher.combine(s.number)
+            hasher.combine(s.modelId)
+            hasher.combine(s.date)
+            hasher.combine(s.photoFile)
+            hasher.combine(s.stickerFile)
+            hasher.combine(s.cover)
+            hasher.combine(s.wrap)
+        }
+        return Fingerprint(count: sightings.count, digest: hasher.finalize())
     }
 }
 
@@ -211,6 +352,8 @@ struct DexRow: View {
                     .font(.system(size: 11))
                     .accessibilityLabel(model.kind.name)
                 Mono(detail, size: 10.5, spacing: 0, color: Palette.sub)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                 Spacer(minLength: 0)
                 Mono(model.tier.name, size: 10, weight: 700, spacing: 0.04, color: model.tier.bar)
                     .fixedSize()
@@ -291,31 +434,22 @@ struct OwnedCount: View {
 
 extension Int {
     /// "2 836" — thin grouping like the design.
-    var grouped: String {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        // No-break, so "2 673" never splits across a line end.
-        f.groupingSeparator = "\u{00A0}"
-        return f.string(from: NSNumber(value: self)) ?? String(self)
-    }
+    var grouped: String { TaborFormat.grouped(self) }
 }
 
 /// The event wraps caught, and those still out or coming, newest first: the catch in it on foil,
 /// or a slot to find it in. Each opens its vehicle's page, where the wraps are forms side by side.
 private struct WrapShelf: View {
     let wraps: [Wrap]
-    let sightings: [Sighting]
+    let caught: [String: Sighting]
     let catalog: FleetCatalog
 
     var body: some View {
-        let caught = Dictionary(sightings.compactMap { s in s.wrap.map { ($0, s) } }) { a, b in a.date > b.date ? a : b }
+        let caughtCount = wraps.filter { caught[$0.id] != nil }.count
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Event wraps")
-                    .font(TaborFont.grotesk(18, 650))
-                    .foregroundStyle(Palette.ink)
-                Spacer()
-                Mono("\(wraps.filter { caught[$0.id] != nil }.count)/\(wraps.count)", size: 13, weight: 600, spacing: 0, color: Palette.foilInk)
+            SectionHeading("Event wraps") {
+                Mono("\(caughtCount)/\(wraps.count)", size: 13, weight: 600, spacing: 0, color: Palette.foilInk)
+                    .fixedSize()
             }
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
@@ -325,8 +459,12 @@ private struct WrapShelf: View {
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            Rectangle()
+                .fill(Palette.hairline)
+                .frame(height: 1)
+                .padding(.top, 4)
         }
-        .padding(.top, 8)
+        .padding(.top, 2)
     }
 
     @ViewBuilder
@@ -336,7 +474,7 @@ private struct WrapShelf: View {
             ZStack {
                 if let caught {
                     DieCut(number: w.number, sticker: caught.stickerFile, photo: caught.photoFile, height: 66, tagSize: 11,
-                           maxPixel: 300, foil: true)
+                           maxPixel: ThumbStore.indexRow, foil: true)
                 } else {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(Palette.foilInk.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
