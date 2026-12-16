@@ -96,6 +96,8 @@ struct CatchView: View {
     /// The shot being read, held still in the brackets until the reveal opens: the live
     /// preview carrying on looked like the shutter hadn't fired.
     @State private var frozen: UIImage?
+    @State private var pickingPhoto = false
+    @State private var pickingPhotos = false
     @State private var pickerItem: PhotosPickerItem?
     /// Rapid fire picks several photos at once.
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -327,8 +329,22 @@ struct CatchView: View {
         .onChange(of: router.capturing || router.finishing) { _, busy in
             if !busy, pendingImport, !router.hasReveal { takePending() }
         }
+        .onChange(of: picking) { _, busy in
+            guard !busy, pendingImport else { return }
+            Task {
+                await Task.yield()
+                if !picking, pendingImport, router.canCapture { takePending() }
+            }
+        }
+        .photosPicker(isPresented: $pickingPhoto, selection: $pickerItem, matching: .images)
+        .photosPicker(isPresented: $pickingPhotos, selection: $pickerItems, maxSelectionCount: 30,
+                      selectionBehavior: .ordered, matching: .images)
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
+            guard router.canCapture else {
+                pickerItem = nil
+                return
+            }
             router.capturing = true
             // The picker is still sliding away; a reveal presented under it comes out laid out
             // with no safe area (header under the status bar), for as long as it's up.
@@ -348,6 +364,10 @@ struct CatchView: View {
         .sheet(isPresented: $showRapidTip) { RapidTipSheet() }
         .onChange(of: pickerItems) { _, items in
             guard !items.isEmpty else { return }
+            guard router.canCapture else {
+                pickerItems = []
+                return
+            }
             router.finishing = true
             let pickerGone = ContinuousClock.now + .milliseconds(600)
             Task {
@@ -416,7 +436,7 @@ struct CatchView: View {
     /// from scratch; if that draws nothing either, CATCH says the camera stopped (with Try
     /// again) instead of showing black.
     private func startCamera(_ why: String) async {
-        guard !router.hasReveal, router.tab == .catchTab, scenePhase != .background else { return }
+        guard !router.hasReveal, !router.capturing, router.tab == .catchTab, scenePhase != .background else { return }
         HangLog.mark("camera: \(why)")
         CameraLog.note("start: \(why)")
         watch()
@@ -588,16 +608,10 @@ struct CatchView: View {
                 .padding(.horizontal, 20)
                 .frame(height: 44)
                 .background(Palette.yellow, in: Capsule())
-            Group {
-                if rapid {
-                    PhotosPicker(selection: $pickerItems, maxSelectionCount: 30, selectionBehavior: .ordered, matching: .images) {
-                        importPill
-                    }
-                } else {
-                    PhotosPicker(selection: $pickerItem, matching: .images) {
-                        importPill
-                    }
-                }
+            Button {
+                openPicker()
+            } label: {
+                importPill
             }
             .buttonStyle(StickerPressStyle())
             .disabled(!router.canCapture)
@@ -908,18 +922,19 @@ struct CatchView: View {
     }
 
     private var importButton: some View {
-        Group {
-            if rapid {
-                PhotosPicker(selection: $pickerItems, maxSelectionCount: 30, selectionBehavior: .ordered, matching: .images) {
-                    importIcon
-                }
-            } else {
-                PhotosPicker(selection: $pickerItem, matching: .images) { importIcon }
-            }
+        Button {
+            openPicker()
+        } label: {
+            importIcon
         }
         .buttonStyle(StickerPressStyle())
         .disabled(!router.canCapture)
         .accessibilityLabel(rapid ? "Import photos" : "Import a photo")
+    }
+
+    private func openPicker() {
+        guard router.canCapture, !picking else { return }
+        if rapid { pickingPhotos = true } else { pickingPhoto = true }
     }
 
     private var importIcon: some View {
@@ -1111,8 +1126,12 @@ struct CatchView: View {
 
     // MARK: - Actions
 
+    private var picking: Bool {
+        pickingPhoto || pickingPhotos || pickerItem != nil || !pickerItems.isEmpty
+    }
+
     private var hardwareShutterEnabled: Bool {
-        !router.hasReveal && !router.finishing && camera.status == .running && scenePhase == .active
+        !router.hasReveal && !router.finishing && !picking && camera.status == .running && scenePhase == .active
     }
 
     private func shoot() async {
@@ -1190,7 +1209,7 @@ struct CatchView: View {
     /// Leave incoming files in place while another shot is being read or shown.
     private func takePending() {
         guard router.tab == .catchTab else { return }
-        guard router.canCapture, pickerItem == nil, pickerItems.isEmpty else {
+        guard router.canCapture, !picking else {
             pendingImport = true
             return
         }
@@ -1203,13 +1222,20 @@ struct CatchView: View {
             }
             return
         }
-        let folders = router.lockedFolders.filter(LockedShot.hasShots)
+        let folders = router.lockedFolders.filter { !router.readingLockedFolders.contains($0) && LockedShot.hasShots(in: $0) }
         guard !folders.isEmpty else { return }
+        router.readingLockedFolders.formUnion(folders)
         router.finishing = true
         Task {
+            defer { router.readingLockedFolders.subtract(folders) }
             let shots = folders.flatMap { LockedShot.all(in: $0) }
             guard !shots.isEmpty else {
+                router.lockedFolders.removeAll { folders.contains($0) }
                 router.finishing = false
+                if visible, router.canCapture {
+                    live.start("camera")
+                    await startCamera("empty locked folder")
+                }
                 return
             }
             if shots.count == 1, let one = shots.first {
@@ -1221,6 +1247,7 @@ struct CatchView: View {
                 await finishBurst()
             }
             // Only retire the sessions we read, after the reveal is ready.
+            guard router.hasReveal else { return }
             router.lockedFolders.removeAll { folders.contains($0) }
             for folder in folders { try? await LockedCameraCaptureManager.shared.invalidateSessionContent(at: folder) }
         }
@@ -1308,7 +1335,10 @@ struct CatchView: View {
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
         d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
         camera.stop()
-        if let presentAfter { try? await Task.sleep(until: presentAfter) }
+        if let presentAfter {
+            try? await Task.sleep(until: presentAfter)
+            camera.stop()
+        }
         router.draft = d
     }
 

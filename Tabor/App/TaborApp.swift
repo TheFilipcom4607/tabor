@@ -120,10 +120,13 @@ final class Router {
     /// The Lock Screen camera's session folders, kept from the system's updates: on the first
     /// phone test, checking its list once as the app came up didn't find the shots.
     var lockedFolders: [URL] = []
+    /// Folders currently being read in `takePending()`, so `catchLocked()` doesn't yank you
+    /// back to CATCH while they're already in flight.
+    var readingLockedFolders: Set<URL> = []
 
     /// Shots from the Lock Screen camera (#107), once the phone is unlocked.
     func catchLocked() {
-        guard lockedFolders.contains(where: LockedShot.hasShots) else { return }
+        guard lockedFolders.contains(where: { !readingLockedFolders.contains($0) && LockedShot.hasShots(in: $0) }) else { return }
         tab = .catchTab
         bookPath.removeAll()
         incomingPhotos += 1
@@ -315,7 +318,7 @@ struct RootView: View {
             for await update in LockedCameraCaptureManager.shared.sessionContentUpdates {
                 switch update {
                 case .initial(let urls): router.lockedFolders = urls
-                case .added(let url): router.lockedFolders.append(url)
+                case .added(let url): if !router.lockedFolders.contains(url) { router.lockedFolders.append(url) }
                 case .removed(let url): router.lockedFolders.removeAll { $0 == url }
                 }
                 // The camera opened and nothing taken: nothing to keep.

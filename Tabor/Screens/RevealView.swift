@@ -1246,6 +1246,7 @@ struct RevealView: View {
         if let step {
             step.done(draft)
         } else {
+            router.draft = nil
             router.openModel(model.id, landing: number)
             dismiss()
         }
