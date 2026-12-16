@@ -7,6 +7,7 @@ struct TaborApp: App {
     init() {
         LaunchTiming.mark("app")
         HangLog.start()
+        ShotFile.prepare()
         // Every launch lands on CATCH: get the camera built while the first screen is.
         CameraModel.shared.prepare { LaunchTiming.mark("configured") }
     }

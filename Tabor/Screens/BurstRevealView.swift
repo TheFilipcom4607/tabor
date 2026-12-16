@@ -80,6 +80,8 @@ struct BurstRevealView: View {
     }
 
     private func next(_ draft: CatchDraft?) {
+        // The summary holds the cards long after their last chance to reframe.
+        for shot in cards.cards[cards.index].shots { shot.full?.file.discard() }
         if let draft { cards.stuck.append(draft) }
         let n = cards.index + 1
         HangLog.mark("card \(n + 1)")

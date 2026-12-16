@@ -330,7 +330,7 @@ struct RevealView: View {
                             .opacity(rereading ? 0.4 : 1)
                     }
                     .buttonStyle(StickerPressStyle())
-                    .disabled(rereading || sticking)
+                    .disabled(rereading || sticking || switchingShot)
                     Spacer()
                     if let step {
                         Mono("\(step.index + 1) / \(step.count)" as String, size: 12, weight: 600, color: Palette.sub)
@@ -443,9 +443,9 @@ struct RevealView: View {
             withAnimation(.easeOut(duration: 0.25)) { remark = found }
         }
         .fullScreenCover(isPresented: $cropping) {
-            CropSheet(photo: draft.photo, preview: draft.preview) { region in
+            CropSheet(photo: draft.photo, preview: draft.preview, full: draft.full) { pick in
                 cropping = false
-                Task { await readCrop(region) }
+                Task { await readCrop(pick) }
             }
         }
         // One key, so fixing number and model together replays the reveal once.
@@ -485,17 +485,33 @@ struct RevealView: View {
         }
     }
 
-    /// Crops the photo to `region` (0–1 of the upright photo), reads and cuts it again, and
-    /// replays the reveal with what that found.
-    private func readCrop(_ region: CGRect) async {
+    /// Crops the photo (a zoom into it, or the frame moved on the whole shot; 0–1 of the
+    /// upright photo), reads and cuts it again, and replays the reveal with what that found.
+    private func readCrop(_ pick: CropSheet.Pick) async {
         guard !rereading else { return }
         rereading = true
         defer { rereading = false }
-        let photo = draft.photo
+        let photo = draft.photo, full = draft.full
+        // Where the new photo sits in the whole shot, so CROP can move it again later.
+        var kept = full
+        let source: Data?, region: CGRect
+        switch pick {
+        case .zoom(let r):
+            source = photo
+            region = r
+            if let f = full?.region {
+                kept?.region = CGRect(x: f.minX + r.minX * f.width, y: f.minY + r.minY * f.height,
+                                      width: r.width * f.width, height: r.height * f.height)
+            }
+        case .frame(let r):
+            source = nil
+            region = r
+            kept?.region = r
+        }
         guard let cropped = await Task.detached(priority: .userInitiated, operation: {
-            PhotoStore.crop(photo, region: region)
+            (source ?? full?.file.data).flatMap { PhotoStore.crop($0, region: region) }
         }).value else { return Haptics.shared.nope() }
-        draft.debug?.log("crop", note: "\(DebugRecord.describe(region))")
+        draft.debug?.log("crop", note: "\(source == nil ? "frame " : "")\(DebugRecord.describe(region))")
         let fresh = await reread(draft, cropped)
         let before = editKey
         cut = nil
@@ -506,15 +522,18 @@ struct RevealView: View {
         alsoStickers = [:]
         photoNumbers = []
         photoReport = nil
-        // What you'd already fixed by hand stays: the crop only fills in what's still missing.
         var next = fresh
+        next.full = kept
         next.partner = nil
-        next.line = draft.line ?? fresh.line
-        if draft.modelPickedByHand || (draft.number != nil && fresh.number == nil) {
-            next.number = draft.number
-            next.modelId = draft.modelId
-            next.choices = draft.choices
-            next.modelPickedByHand = draft.modelPickedByHand
+        // Zoom refines the same catch. Moving the frame can pick a different vehicle.
+        if case .zoom = pick {
+            next.line = draft.line ?? fresh.line
+            if draft.modelPickedByHand || (draft.number != nil && fresh.number == nil) {
+                next.number = draft.number
+                next.modelId = draft.modelId
+                next.choices = draft.choices
+                next.modelPickedByHand = draft.modelPickedByHand
+            }
         }
         draft = next
         skipEdit = editKey != before
@@ -986,7 +1005,7 @@ struct RevealView: View {
                             }
                             .id(i)
                             .buttonStyle(.plain)
-                            .disabled(switchingShot || sticking)
+                            .disabled(switchingShot || sticking || rereading)
                             .accessibilityLabel(String(localized: "Shot \(i + 1) of \(shots.count)",
                                                        comment: "A burst card's thumbnail of one of the vehicle's shots"))
                             .accessibilityAddTraits(on ? .isSelected : [])
@@ -1016,6 +1035,7 @@ struct RevealView: View {
         shotPicked = i
         let typedLine = (draft.line ?? "") != (draft.autoLine ?? "")
         draft.photo = other.photo
+        draft.full = other.full
         draft.preview = other.preview
         draft.sticker = other.sticker
         draft.photoNumbers = other.photoNumbers
@@ -1219,7 +1239,7 @@ struct RevealView: View {
     }
 
     private func stick() async {
-        guard let model, let number = draft.number, !sticking, !stuck else { return }
+        guard let model, let number = draft.number, !sticking, !stuck, !rereading else { return }
         stuck = true
         holding = false
         Haptics.shared.endHold()
