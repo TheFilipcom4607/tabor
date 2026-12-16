@@ -18,8 +18,26 @@ struct ProgressWidget: Widget {
 /// The widget views take their family as a parameter (the app draws them too); this hands it over.
 struct FamilyReader<Content: View>: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
     @ViewBuilder let content: (WidgetFamily) -> Content
-    var body: some View { content(family) }
+
+    var body: some View {
+        switch family {
+        case .accessoryInline, .accessoryCircular, .accessoryRectangular:
+            content(family)
+        default:
+            content(family)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    // iOS lightens the container background to a grey gradient but leaves the
+                    // content alone, so half of the black is painted back here, out past the
+                    // margins (the widget's shape clips it): all of it looked like a hole beside
+                    // other widgets. Not on clear, tinted or StandBy screens.
+                    if mode == .fullColor, showsBackground { WidgetPalette.bg.opacity(0.5).padding(-40) }
+                }
+        }
+    }
 }
 
 struct ProgressProvider: TimelineProvider {

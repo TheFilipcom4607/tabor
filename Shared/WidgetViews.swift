@@ -17,7 +17,8 @@ enum WidgetPalette {
     static let brass = Color(red: 0.824, green: 0.627, blue: 0.392)
     static let violet = Color(red: 0.718, green: 0.608, blue: 1)
     static let hiVis = Color(red: 1, green: 0.541, blue: 0.239)
-    static let card = Color(red: 0.078, green: 0.086, blue: 0.102)
+    /// Lighter than the app's `Palette.card`: iOS lightens the widget's background behind it.
+    static let card = Color(red: 0.106, green: 0.118, blue: 0.137)
     static let thumb = Color(red: 0.106, green: 0.118, blue: 0.137)
     static let routeInk = Color(red: 0.788, green: 0.804, blue: 0.827)
     /// An event wrap's holographic foil, as in the app (`Palette.foil`).
@@ -336,7 +337,8 @@ struct WidgetMeter: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(WidgetPalette.track)
+                // See-through, so it still shows on a box as well as on the background.
+                Capsule().fill(.white.opacity(0.1))
                 Capsule().fill(color).frame(width: share > 0 ? max(4, geo.size.width * min(share, 1)) : 0)
             }
         }
