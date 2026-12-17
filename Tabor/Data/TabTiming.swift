@@ -7,7 +7,9 @@ import QuartzCore
 @MainActor
 enum TabTiming {
     #if DEBUG
-    private struct Run {
+    private static let writer = DispatchQueue(label: "tabor.tab-timing", qos: .utility)
+
+    private struct Run: Sendable {
         let id: Int
         let started: CFTimeInterval
         let from: String
@@ -115,21 +117,22 @@ enum TabTiming {
         stopLink()
         guard let run = active else { return }
         active = nil
-        let tag = run.first ? " (first)" : ""
-        var parts: [String] = []
-        if let s = run.switchedMs { parts.append("switch \(s) ms") }
-        if let c = run.commitMs { parts.append("commit \(c) ms") }
-        if let f = run.frameMs { parts.append("frame \(f) ms") }
-        if !run.steps.isEmpty { parts.append("[\(run.steps.joined(separator: ", "))]") }
-        let line = "\(ISO8601DateFormatter().string(from: Date())) \(run.from)→\(run.to)\(tag): \(parts.joined(separator: " · "))\n"
-        write(line)
+        let at = Date()
+        writer.async { write(run, at: at) }
     }
 
     private static func ms(since start: CFTimeInterval) -> Int {
         Int(((CACurrentMediaTime() - start) * 1000).rounded())
     }
 
-    private static func write(_ line: String) {
+    private nonisolated static func write(_ run: Run, at: Date) {
+        let tag = run.first ? " (first)" : ""
+        var parts: [String] = []
+        if let s = run.switchedMs { parts.append("switch \(s) ms") }
+        if let c = run.commitMs { parts.append("commit \(c) ms") }
+        if let f = run.frameMs { parts.append("frame \(f) ms") }
+        if !run.steps.isEmpty { parts.append("[\(run.steps.joined(separator: ", "))]") }
+        let line = "\(ISO8601DateFormatter().string(from: at)) \(run.from)→\(run.to)\(tag): \(parts.joined(separator: " · "))\n"
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
         let file = caches.appendingPathComponent("tab-timing.log")
         if let handle = try? FileHandle(forWritingTo: file) {

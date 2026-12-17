@@ -11,6 +11,8 @@ final class RoutesUpdater {
     /// Loaded on first use, off the main actor: decoding ~1,500 shapes takes a moment.
     private(set) var book: RouteBook?
 
+    private(set) var checkedDisk = false
+    @ObservationIgnored private var cacheRead: Task<RouteBook?, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
     private nonisolated static let lastCheckKey = "routesLastCheck"
     private nonisolated static let etagKey = "routesETag"
@@ -27,18 +29,25 @@ final class RoutesUpdater {
     /// Loads what's on disk, then downloads a newer copy if a day has passed.
     func prepare() {
         guard loading == nil else { return }
+        readCache()
         loading = Task {
-            if book == nil { book = await Self.load() }
+            if let cacheRead {
+                book = await cacheRead.value
+                self.cacheRead = nil
+                checkedDisk = true
+            }
             if let url = Self.remoteURL, let fresh = await Self.downloadIfDue(from: url) { book = fresh }
             loading = nil
         }
     }
 
-    private nonisolated static func load() async -> RouteBook? {
-        await Task.detached(priority: .utility) {
-            guard let data = try? Data(contentsOf: fileURL) else { return nil }
+    /// Start decoding at the tap, overlapping MapKit's first frame.
+    func readCache() {
+        guard !checkedDisk, cacheRead == nil else { return }
+        cacheRead = Task.detached(priority: .userInitiated) {
+            guard let data = try? Data(contentsOf: Self.fileURL) else { return nil }
             return try? RouteBook(json: data)
-        }.value
+        }
     }
 
     /// The new routes, when a new file was saved.

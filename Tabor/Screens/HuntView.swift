@@ -338,6 +338,7 @@ struct HuntView: View, Equatable {
         // The tab stays alive behind the others once opened, so it comes back at once: the
         // fast polling and the refreshes only run while it's the one on screen.
         .onChange(of: onScreen, initial: true) { _, on in
+            turn.active = on
             guard on else {
                 recomputeTask?.cancel()
                 recomputeTask = nil
@@ -345,6 +346,8 @@ struct HuntView: View, Equatable {
                 return
             }
             let t = CACurrentMediaTime()
+            let mapChanged = turn.pending.map(settleCamera) ?? false
+            turn.pending = nil
             service.start("hunt")
             routes.prepare()
             // Models a fleet update dropped can't match anything; don't leave them as ghost chips.
@@ -361,7 +364,7 @@ struct HuntView: View, Equatable {
             let feedChanged = live.hasSnapshotUpdate(from: service)
             let fixChanged = fix.hasLocationUpdate(from: location)
             let routeChanged = lastRouteFeed != routes.book?.feed
-            if !computedOnce || bookChanged || feedChanged || fixChanged || routeChanged {
+            if mapChanged || !computedOnce || bookChanged || feedChanged || fixChanged || routeChanged {
                 // Defer past the tab-switch commit so HUNT appears on frame 0 (with its existing
                 // pins on return, or the centred map on first open), then computes off-main.
                 recompute(animated: false, deferFrame: true)
@@ -380,6 +383,10 @@ struct HuntView: View, Equatable {
         .onChange(of: facing) { _, on in
             guard !on, position.followsUserLocation, let camera = turn.camera else { return }
             position = .camera(camera)
+        }
+        // A missing cache still releases the first pins, even offline.
+        .onChange(of: routes.checkedDisk) {
+            if routes.book == nil { recompute(animated: false) }
         }
         .onChange(of: routes.book?.feed) { recompute(animated: false) }
         .task(id: onScreen ? selectedId : nil) {
@@ -607,19 +614,15 @@ struct HuntView: View, Equatable {
             yourStop: now.flatMap(yourStop),
             satellite: satellite,
             turn: turn,
-            onCameraContinuous: { turn.update($0) },
+            onCameraContinuous: { if turn.active { turn.update($0) } },
             onCameraEnd: { ctx in
-                // Moved by hand: leave the map where it was put. Moves made in code don't count, nor
-                // does zooming while facing (MapKit keeps following).
-                if position.positionedByUser {
-                    following = false
-                    facing = false
+                // MapKit can finish a move after the tab switch. The equatable map
+                // keeps its callback, so check live visibility before touching the view.
+                guard turn.active else {
+                    turn.pending = ctx
+                    return
                 }
-                // Only turned, as the facing map does several times a second: nothing the pins
-                // depend on changed, and redoing them each time made it lag (#52).
-                guard turn.moved(ctx.camera) else { return }
-                mapRegion = ctx.region
-                recompute(animated: false)
+                if settleCamera(ctx) { recompute(animated: false) }
             },
             onSelectedIdChanged: { id in
                 if id != nil { facing = false }
@@ -644,6 +647,18 @@ struct HuntView: View, Equatable {
             }
         )
         .equatable()
+    }
+
+    private func settleCamera(_ ctx: MapCameraUpdateContext) -> Bool {
+        turn.update(ctx.camera)
+        if position.positionedByUser {
+            following = false
+            facing = false
+        }
+        // Turning in place doesn't change the pins (#52).
+        guard turn.moved(ctx.camera) else { return false }
+        mapRegion = ctx.region
+        return true
     }
 
     /// Vehicles merged only where their tags would really sit on top of each other (a
@@ -1749,13 +1764,12 @@ struct HuntView: View, Equatable {
     }
 
     private func recompute(animated: Bool, deferFrame: Bool = false) {
-        guard onScreen else { return }
+        // Wait for the local shapes only. The daily download can arrive much later.
+        guard turn.active, routes.checkedDisk else { return }
         recomputeTask?.cancel()
         recomputeTask = Task { @MainActor in
-            if deferFrame {
-                await Task.yield()
-                guard !Task.isCancelled, onScreen else { return }
-            }
+            if deferFrame || !computedOnce { await Task.yield() }
+            guard !Task.isCancelled, turn.active else { return }
             fix.take(location)
             centerOnceOnYou()
 
@@ -1783,7 +1797,7 @@ struct HuntView: View, Equatable {
                     let stats = await Task.detached(priority: .userInitiated) {
                         CollectionStats(sightings: recordsToCount)
                     }.value
-                    guard !Task.isCancelled, onScreen else { return }
+                    guard !Task.isCancelled, turn.active else { return }
                     if let currentBookKey { bookState.storeHuntStats(stats, for: currentBookKey) }
                     caught = stats
                     bookRead = true
@@ -1912,7 +1926,7 @@ struct HuntView: View, Equatable {
                 return (stats: stats, next: next, placed: placed, coordinates: coordinates, wraps: wraps, shouldGlide: shouldGlide)
             }.value
 
-            guard !Task.isCancelled, onScreen, snapshot.fetched == service.snapshot?.fetched else { return }
+            guard !Task.isCancelled, turn.active, snapshot.fetched == service.snapshot?.fetched else { return }
 
             if recordsToCount != nil {
                 if let currentBookKey { bookState.storeHuntStats(result.stats, for: currentBookKey) }
@@ -2335,6 +2349,8 @@ private struct WantedPinView: View {
 
 @Observable
 private final class MapTurn {
+    @ObservationIgnored var active = false
+    @ObservationIgnored var pending: MapCameraUpdateContext?
     /// Degrees clockwise from north.
     private(set) var heading: Double = 0
     /// The same in 5° steps, for the pins' arrows (eight of them, 45° apart): a smooth turn

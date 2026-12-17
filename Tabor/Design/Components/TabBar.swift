@@ -205,6 +205,7 @@ struct TabBar: View {
         HangLog.mark("tab \(selection.rawValue)→\(tab.rawValue)")
         TabTiming.begin(from: selection, to: tab, first: first)
         if first {
+            if tab == .hunt { RoutesUpdater.shared.readCache() }
             // A tab opened for the first time still takes a moment to build: light the
             // pill on this frame, then switch un-animated so the full-screen tabs don't
             // crossfade or delay camera teardown.
