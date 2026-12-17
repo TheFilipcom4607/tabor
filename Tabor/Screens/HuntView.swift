@@ -881,12 +881,10 @@ struct HuntView: View, Equatable {
         .foregroundStyle(Palette.foilDeep)
         .background {
             let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
-            // The shadow is a still shape's, under the foil: the turning foil's own was blurred
-            // again on every frame. Opened up, the foil holds still: that much of it turning
-            // kept the graphics chip busy for as long as the list was open.
+            // Still: turning, it was most of what HUNT drew with nobody touching it.
             shape.fill(Palette.foilInk)
                 .shadow(color: Palette.foilInk.opacity(0.35), radius: 10, y: 4)
-                .overlay { Foil(animated: !listed).clipShape(shape) }
+                .overlay { Foil().clipShape(shape) }
         }
         .padding(.horizontal, 20)
     }
