@@ -206,6 +206,13 @@ struct HuntView: View, Equatable {
     /// Satellite photos (with street names) instead of the plain dark map.
     @AppStorage("huntSatellite") private var satellite = false
 
+    /// The nearby list folded down to its title, for the whole map. Stays how you left it.
+    @AppStorage("huntListFolded") private var listFolded = false
+    /// The wrap banner's vehicles, listed under it when there's more than one.
+    @State private var wrapsListed = false
+    /// The wrap banner closed with its ✕, until the app starts again.
+    @State private var wrapsHidden = false
+
     private let service = LiveFleetService.shared
     /// The feed as HUNT last took it. Not the service itself: read here, every poll redrew
     /// the map behind whatever tab was up. `FeedTap` keeps it current while HUNT is on screen.
@@ -510,8 +517,8 @@ struct HuntView: View, Equatable {
                 .padding(.top, -4)
                 .transition(.move(edge: .top).combined(with: .opacity))
         }
-        if let out = wrapsOut.first, selectedId != out.id {
-            wrapBanner(out, more: wrapsOut.count - 1)
+        if !wrapsHidden, let out = wrapsOut.first, !wrapsOut.contains(where: { $0.id == selectedId }) {
+            wrapBanner(out)
                 .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
@@ -660,9 +667,8 @@ struct HuntView: View, Equatable {
         return true
     }
 
-    /// Vehicles merged only where their tags would really sit on top of each other (a
-    /// square is roughly a tenth of the screen wide, a bit under a tag). The selected one
-    /// stands alone.
+    /// Vehicles merged only where their tags would really sit on top of each other. The
+    /// selected one stands alone.
     private func groups(_ shown: [WantedPin]) -> [PinGroup] {
         let rest = shown.filter { $0.id != selectedId }
         let lone = shown.filter { $0.id == selectedId }.map { PinGroup(lead: $0, pins: [$0]) }
@@ -670,7 +676,7 @@ struct HuntView: View, Equatable {
         // Squares snap to powers of two, so a nudge of the map (or a tap) doesn't redraw
         // every group; they only change when you really zoom.
         let width = max(region.span.longitudeDelta, position.region?.span.longitudeDelta ?? 0)
-        let cell = pow(2, (log2(width / 10)).rounded())
+        let cell = Wanted.cell(across: width, fine: Self.roomy)
         // A fixed reference latitude too, for the same reason.
         return Wanted.group(rest, cellLon: cell, latitude: 52.23) + lone
     }
@@ -761,8 +767,13 @@ struct HuntView: View, Equatable {
         return match.yourStop(lat: here.latitude, lon: here.longitude)?.stop
     }
 
+    /// A phone that can draw more tags at once, so fewer get merged into bubbles. Every phone
+    /// with 8 GB has an A17 Pro or newer (it reports a bit under 8); the ones the map stutters
+    /// on (#85) have 4 to 6.
+    private static let roomy = ProcessInfo.processInfo.physicalMemory > 7_000_000_000
+
     /// Tags on screen above which a refresh moves them without the glide.
-    private static let glideLimit = 40
+    private static let glideLimit = roomy ? 80 : 40
 
     /// Stop names show on the map below this span (degrees of longitude, about 1 km across).
     private static let stopNameSpan = 0.015
@@ -790,38 +801,115 @@ struct HuntView: View, Equatable {
         withAnimation(.easeInOut(duration: 0.6)) { position = .region(MKCoordinateRegion(center: center, span: span)) }
     }
 
-    /// "❄ CHRISTMAS 2025 IS OUT · #5887 · 2.3 KM": a wrap only runs for a few weeks, so
-    /// HUNT says so whatever the filters. Tapping flies to it.
-    private func wrapBanner(_ pin: WantedPin, more: Int) -> some View {
-        Button {
-            Haptics.shared.wrapAdded()
-            focus(on: pin.id)
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: pin.wrap?.symbol ?? "sparkles").font(.system(size: 12, weight: .bold))
-                Mono(String(localized: "\(pin.wrap?.nameDisplay ?? "") IS OUT", comment: "HUNT banner: a vehicle in an event wrap is running"),
-                     size: 11, weight: 700, spacing: 0.05, color: Palette.foilDeep)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .layoutPriority(1)
+    /// "❄ CHRISTMAS 2025 IS OUT · LINE 7 · 2.3 KM": a wrap only runs for a few weeks, so
+    /// HUNT says so whatever the filters. Tapping flies to it, or with several out lists them
+    /// to pick from.
+    private func wrapBanner(_ nearest: WantedPin) -> some View {
+        let more = wrapsOut.count - 1
+        let listed = wrapsListed && more > 0
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    guard more > 0 else { return pickWrap(nearest) }
+                    Haptics.shared.tick()
+                    withAnimation(.snappy) { wrapsListed.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: nearest.wrap?.symbol ?? "sparkles").font(.system(size: 12, weight: .bold))
+                        Mono(String(localized: "\(nearest.wrap?.nameDisplay ?? "") IS OUT", comment: "HUNT banner: a vehicle in an event wrap is running"),
+                             size: 11, weight: 700, spacing: 0.05, color: Palette.foilDeep)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .layoutPriority(1)
+                        Spacer(minLength: 4)
+                        // What gives way on a narrow phone: the name of the wrap stays whole.
+                        if !listed {
+                            Mono([more > 0 ? nil : String(localized: "LINE \(nearest.vehicle.line)"),
+                                  hasFix ? HuntDistance.text(nearest.distance) : nil,
+                                  more > 0 ? "+\(more)" : nil].compactMap { $0 }.joined(separator: " · "),
+                                 size: 10.5, weight: 600, spacing: 0.03, color: Palette.foilDeep.opacity(0.75))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                        Image(systemName: more > 0 ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                            .rotationEffect(.degrees(listed ? 180 : 0))
+                    }
+                    .padding(.vertical, 9)
+                    .padding(.leading, 13)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(more > 0 ? Text("\(nearest.wrap?.nameDisplay ?? "") IS OUT")
+                                    : Text("\(nearest.model.name) \(String(nearest.vehicle.number)) is out in its \(nearest.wrap?.nameDisplay.lowercased() ?? "") wrap. Show it"))
+                .accessibilityValue(more > 0 ? Text("\(wrapsOut.count) OUT NOW") : Text(verbatim: ""))
+                Button {
+                    Haptics.shared.tick()
+                    withAnimation(.snappy) { wrapsHidden = true }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .opacity(0.75)
+                        .padding(.leading, 10)
+                        .padding(.trailing, 14)
+                        .frame(maxHeight: .infinity)
+                        .hitArea(top: 6, bottom: 6, sides: 0, trailing: 14)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if listed {
+                VStack(spacing: 0) {
+                    ForEach(wrapsOut) { pin in wrapRow(pin, under: nearest) }
+                }
+                .padding(.bottom, 5)
+                .transition(.opacity)
+            }
+        }
+        .foregroundStyle(Palette.foilDeep)
+        .background { Foil(animated: true).clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous)) }
+        .shadow(color: Palette.foilInk.opacity(0.35), radius: 10, y: 4)
+        .padding(.horizontal, 20)
+    }
+
+    /// One of the vehicles under the banner: its model, number and line, and its wrap when it
+    /// isn't the one the banner names.
+    private func wrapRow(_ pin: WantedPin, under nearest: WantedPin) -> some View {
+        Button { pickWrap(pin) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: pin.vehicle.kind == .tram ? "tram.fill" : "bus.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .frame(width: 18)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pin.model.name(of: pin.vehicle.number))
+                        .font(TaborFont.grotesk(14.5, 600))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Mono([pin.subtitle(showDistance: false, showKind: false),
+                          pin.wrap?.name == nearest.wrap?.name ? nil : pin.wrap?.nameDisplay].compactMap { $0 }.joined(separator: " · "),
+                         size: 10.5, weight: 600, color: Palette.foilDeep.opacity(0.75))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
                 Spacer(minLength: 4)
-                // What gives way on a narrow phone: the name of the wrap stays whole.
-                Mono([String(localized: "LINE \(pin.vehicle.line)"), hasFix ? HuntDistance.text(pin.distance) : nil,
-                      more > 0 ? "+\(more)" : nil].compactMap { $0 }.joined(separator: " · "),
-                     size: 10.5, weight: 600, spacing: 0.03, color: Palette.foilDeep.opacity(0.75))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                if hasFix {
+                    Mono(HuntDistance.text(pin.distance), size: 11, weight: 700, spacing: 0.04, color: Palette.foilDeep)
+                        .fixedSize()
+                }
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
             }
-            .foregroundStyle(Palette.foilDeep)
-            .padding(.vertical, 9)
             .padding(.horizontal, 13)
-            .background { Foil(animated: true).clipShape(Capsule()) }
-            .shadow(color: Palette.foilInk.opacity(0.35), radius: 10, y: 4)
+            .frame(height: 46)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(StickerPressStyle())
-        .padding(.horizontal, 20)
-        .accessibilityLabel(Text("\(pin.model.name) \(String(pin.vehicle.number)) is out in its \(pin.wrap?.nameDisplay.lowercased() ?? "") wrap. Show it"))
+        .buttonStyle(RowPressStyle())
+    }
+
+    private func pickWrap(_ pin: WantedPin) {
+        Haptics.shared.wrapAdded()
+        withAnimation(.snappy) { wrapsListed = false }
+        focus(on: pin.id)
     }
 
     // MARK: - Chrome
@@ -1588,30 +1676,52 @@ struct HuntView: View, Equatable {
     }
 
     private func wantedList(_ near: [WantedPin]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                // One line even with the count beside it on a 390 pt phone ("BRAKUJĄCE MODELE TRAMWAJÓW").
-                SectionLabel(text: !cityWideHunt ? nearbyTitle
-                             : filter == .starred && !targets.isCityWide ? String(localized: "YOUR STARRED MODELS")
-                             : String(localized: "MATCHING YOUR FILTER"))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Spacer(minLength: 4)
-                Mono(cityWideHunt ? "\(near.count) OUT NOW" : hasFix ? "\(near.count) WITHIN 3 KM" : "AROUND THE MAP CENTRE",
-                     size: 9.5, color: Palette.faint)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            if filter != .newModels {
-                HStack(spacing: 12) {
-                    LegendSwatch(filled: true, text: String(localized: "MODEL YOU DON'T HAVE"))
-                    LegendSwatch(filled: false, text: String(localized: "MODEL YOU HAVE"))
-                    Spacer()
+        // Above a fold the map doesn't gain anything from it.
+        let folded = listFolded && !tall
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                Haptics.shared.tick()
+                withAnimation(.snappy) { listFolded.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    // One line even with the count beside it on a 390 pt phone ("BRAKUJĄCE MODELE TRAMWAJÓW").
+                    SectionLabel(text: !cityWideHunt ? nearbyTitle
+                                 : filter == .starred && !targets.isCityWide ? String(localized: "YOUR STARRED MODELS")
+                                 : String(localized: "MATCHING YOUR FILTER"))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Spacer(minLength: 4)
+                    Mono(cityWideHunt ? "\(near.count) OUT NOW" : hasFix ? "\(near.count) WITHIN 3 KM" : "AROUND THE MAP CENTRE",
+                         size: 9.5, color: Palette.sub)
+                        .lineLimit(1)
+                        .fixedSize()
+                    if !tall {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Palette.sub)
+                            .rotationEffect(.degrees(folded ? 180 : 0))
+                    }
                 }
-                .padding(.top, 2)
+                .hitArea(top: 16, bottom: folded ? 16 : 4, sides: 16)
             }
-            Spacer().frame(height: 6)
-            pinList(near, visibleRows: rows(3.5)) { select($0) }
+            .buttonStyle(.plain)
+            .disabled(tall)
+            .accessibilityValue(folded ? Text("Folded") : Text(verbatim: ""))
+            if !folded {
+                Group {
+                    if filter != .newModels {
+                        HStack(spacing: 12) {
+                            LegendSwatch(filled: true, text: String(localized: "MODEL YOU DON'T HAVE"))
+                            LegendSwatch(filled: false, text: String(localized: "MODEL YOU HAVE"))
+                            Spacer()
+                        }
+                        .padding(.top, 2)
+                    }
+                    Spacer().frame(height: 6)
+                    pinList(near, visibleRows: rows(3.5)) { select($0) }
+                }
+                .transition(.opacity)
+            }
         }
         .padding(16)
         .huntCard()
@@ -1822,6 +1932,7 @@ struct HuntView: View, Equatable {
             let regionCenter = region.map { ($0.center.latitude, $0.center.longitude) }
             let regionSpan = region.map { ($0.span.latitudeDelta, $0.span.longitudeDelta) }
             let glideLimit = Self.glideLimit
+            let roomy = Self.roomy
 
             let result = await Task.detached(priority: .userInitiated) {
                 let stats: CollectionStats
@@ -1897,7 +2008,7 @@ struct HuntView: View, Equatable {
                 let rest = onMapPins.filter { $0.id != currentSelectedId }
                 let loneSelected = onMapPins.filter { $0.id == currentSelectedId }.map { PinGroup(lead: $0, pins: [$0]) }
                 let grouped: [PinGroup] = if let rs = regionSpan {
-                    Wanted.group(rest, cellLon: pow(2, (log2(rs.1 / 10)).rounded()), latitude: 52.23) + loneSelected
+                    Wanted.group(rest, cellLon: Wanted.cell(across: rs.1, fine: roomy), latitude: 52.23) + loneSelected
                 } else {
                     loneSelected + rest.map { PinGroup(lead: $0, pins: [$0]) }
                 }
@@ -2461,7 +2572,7 @@ private struct LegendSwatch: View {
                 .fill(filled ? Palette.routeInk : .clear)
                 .strokeBorder(Palette.routeInk, lineWidth: 1.5)
                 .frame(width: 12, height: 9)
-            Mono(text, size: 9.5, color: Palette.faint)
+            Mono(text, size: 9.5, color: Palette.sub)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -3109,12 +3220,19 @@ private struct MessageCard: View {
 }
 
 private extension View {
-    /// A card floating over the map. Solid: pins and street names showing through the
-    /// text made it hard to read.
+    /// A card floating over the map: glass like the controls, but tinted dark enough that pins
+    /// and street names don't get in the way of the text. Solid before iOS 26.
+    @ViewBuilder
     func huntCard(radius: CGFloat = 20, stroke: Color = Palette.hairline) -> some View {
-        background(Palette.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(stroke))
-            .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if #available(iOS 26, *) {
+            glassEffect(.regular.tint(Palette.bg.opacity(0.7)), in: shape)
+                .overlay(shape.stroke(stroke))
+        } else {
+            background(Palette.card, in: shape)
+                .overlay(shape.stroke(stroke))
+                .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
+        }
     }
 
     @ViewBuilder

@@ -720,6 +720,14 @@ public struct PinGroup: Identifiable, Equatable, Sendable {
 }
 
 extension Wanted {
+    /// The side of the squares `group` merges within, for a map `span` degrees of longitude
+    /// wide: about a tenth of the screen, a bit under a tag. `fine` halves it up to a little
+    /// past the 3 km view; further out a crowd of tags on top of each other says less than bubbles.
+    /// Snapped to powers of two, so the squares only change when you really zoom.
+    public static func cell(across span: Double, fine: Bool) -> Double {
+        pow(2, log2(span / (fine && span < 0.13 ? 20 : 10)).rounded())
+    }
+
     /// Buckets pins into fixed map squares `cellLon` degrees wide (and as tall on screen).
     /// Squares are anchored to the map, not to the vehicles, so groups hold still between
     /// refreshes instead of reshuffling. Pins keep their priority order: the rarest leads.

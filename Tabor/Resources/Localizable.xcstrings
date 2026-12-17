@@ -2083,6 +2083,16 @@
         }
       }
     },
+    "Folded": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwinięta"
+          }
+        }
+      }
+    },
     "Full log": {
       "localizations": {
         "pl": {
@@ -7087,7 +7097,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NIEZŁAPANE AUTOBUSY W POBLIŻU"
+            "value": "NIEZŁAPANE AUTOBUSY"
           }
         }
       }
@@ -7107,7 +7117,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NIEZŁAPANE TRAMWAJE W POBLIŻU"
+            "value": "NIEZŁAPANE TRAMWAJE"
           }
         }
       }

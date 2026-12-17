@@ -1137,6 +1137,9 @@ private func nearby(_ vehicles: [LiveVehicle]) -> [NearbyVehicle] {
     #expect(again.first { $0.pins.count == 3 }?.id == crowd.id)
     // Zoomed right in, nothing shares a square.
     #expect(Wanted.group(pins, cellLon: 0.00005, latitude: here.lat).count == 4)
+    // A newer phone merges within squares half the size, but not once half the city's on screen.
+    #expect(Wanted.cell(across: 0.088, fine: true) == Wanted.cell(across: 0.088, fine: false) / 2)
+    #expect(Wanted.cell(across: 0.3, fine: true) == Wanted.cell(across: 0.3, fine: false))
 }
 
 @Test func trailsGiveDirectionAndMotion() {
