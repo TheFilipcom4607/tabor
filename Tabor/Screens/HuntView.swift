@@ -364,7 +364,7 @@ struct HuntView: View, Equatable {
             let feedChanged = live.hasSnapshotUpdate(from: service)
             let fixChanged = fix.hasLocationUpdate(from: location)
             let routeChanged = lastRouteFeed != routes.book?.feed
-            if mapChanged || !computedOnce || bookChanged || feedChanged || fixChanged || routeChanged {
+            if pendingFocus != nil || mapChanged || !computedOnce || bookChanged || feedChanged || fixChanged || routeChanged {
                 // Defer past the tab-switch commit so HUNT appears on frame 0 (with its existing
                 // pins on return, or the centred map on first open), then computes off-main.
                 recompute(animated: false, deferFrame: true)
@@ -1631,11 +1631,11 @@ struct HuntView: View, Equatable {
         case .late(let age) where live.fresh(maxAge: 120) == nil:
             return MessageCard(icon: "clock.badge.exclamationmark", title: String(localized: "The city's feed is running late"),
                                text: String(localized: "Its newest positions are \(Int((age / 60).rounded())) min old. Trying again every 10 seconds."))
-        case .idle, .loading:
-            if live.snapshot == nil {
-                return MessageCard(icon: "dot.radiowaves.left.and.right", title: String(localized: "Finding what's running…"), text: nil)
-            }
         default: break
+        }
+        // The feed can be ready before the first pins, while cached routes decode.
+        if !computedOnce || live.snapshot == nil {
+            return MessageCard(icon: "dot.radiowaves.left.and.right", title: String(localized: "Finding what's running…"), text: nil)
         }
         if fix.isDenied, mapCenter == nil {
             return MessageCard(icon: "location.slash.fill", title: String(localized: "Location is off"),
