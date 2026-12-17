@@ -565,10 +565,16 @@ struct HuntView: View, Equatable {
 
     /// Keep a margin for panning. The list still needs all nearby vehicles even at street zoom.
     private func onMap(_ shown: [WantedPin]) -> [WantedPin] {
-        guard let r = mapRegion ?? position.region else { return shown }
+        // mapRegion settles at the end of the animation. Include the destination
+        // during the flight back to 3 KM, before the next feed calculation.
+        let target = position.region
+        guard let current = mapRegion ?? target else { return shown }
+        func near(_ pin: WantedPin, _ r: MKCoordinateRegion) -> Bool {
+            abs(pin.vehicle.latitude - r.center.latitude) < r.span.latitudeDelta
+                && abs(pin.vehicle.longitude - r.center.longitude) < r.span.longitudeDelta
+        }
         return shown.filter { p in
-            p.id == selectedId || (abs(p.vehicle.latitude - r.center.latitude) < r.span.latitudeDelta
-                                   && abs(p.vehicle.longitude - r.center.longitude) < r.span.longitudeDelta)
+            p.id == selectedId || near(p, current) || target.map { near(p, $0) } == true
         }
     }
 
@@ -649,7 +655,8 @@ struct HuntView: View, Equatable {
         guard let region = mapRegion ?? position.region else { return lone + rest.map { PinGroup(lead: $0, pins: [$0]) } }
         // Squares snap to powers of two, so a nudge of the map (or a tap) doesn't redraw
         // every group; they only change when you really zoom.
-        let cell = pow(2, (log2(region.span.longitudeDelta / 10)).rounded())
+        let width = max(region.span.longitudeDelta, position.region?.span.longitudeDelta ?? 0)
+        let cell = pow(2, (log2(width / 10)).rounded())
         // A fixed reference latitude too, for the same reason.
         return Wanted.group(rest, cellLon: cell, latitude: 52.23) + lone
     }

@@ -447,7 +447,10 @@ struct CatchView: View, Equatable {
     /// from scratch; if that draws nothing either, CATCH says the camera stopped (with Try
     /// again) instead of showing black.
     private func startCamera(_ why: String) async {
-        guard !router.hasReveal, !router.capturing, router.tab == .catchTab, scenePhase != .background else { return }
+        guard !router.hasReveal, !router.capturing, router.tab == .catchTab, scenePhase != .background else {
+            LaunchTiming.cancel()
+            return
+        }
         HangLog.mark("camera: \(why)")
         CameraLog.note("start: \(why)")
         watch()
@@ -464,8 +467,8 @@ struct CatchView: View, Equatable {
             if rebuilt {
                 camera.noPicture()
             } else {
-                watch(rebuilt: true)
                 await camera.rebuild(because: "no picture 5 s after a start (status \(camera.status))")
+                if !Task.isCancelled { watch(rebuilt: true) }
             }
         }
     }

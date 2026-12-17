@@ -1308,6 +1308,7 @@ struct RevealView: View {
     }
 
     private func save(model: VehicleModel, number: Int, prewarmed: PrewarmedThumbs) async {
+        HangLog.mark("save")
         // Snapshot the finished cuts after the flight. Each sighting owns its files,
         // but writing full-size photos mustn't block the transition to the book.
         let partner = secondCar(model: model, number: number)
@@ -1324,7 +1325,7 @@ struct RevealView: View {
                 (photo: PhotoStore.save(photo, ext: ext), sticker: png.flatMap { PhotoStore.save($0, ext: "png") })
             }
         }.value
-        HangLog.mark("save")
+        HangLog.mark("save records")
         func seed(_ images: [Int: UIImage], for file: String?) {
             guard let file, !images.isEmpty else { return }
             let snap = PhotoStore.snapshot(for: file)

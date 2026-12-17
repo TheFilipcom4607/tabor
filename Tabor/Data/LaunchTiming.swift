@@ -2,8 +2,8 @@ import Foundation
 import os
 
 /// How long it takes from opening TABOR to a camera ready to shoot (#107). Debug builds append
-/// one line per launch to `Library/Caches/launch-timing.log`: a cold launch counts from the
-/// process starting, a return from the background from the moment the app is back.
+/// one line per launch to `Library/Caches/launch-timing.log`. iOS can start the process
+/// minutes early, so keep that delay separate from the time since app initialization.
 enum LaunchTiming {
     private struct Run {
         var kind: String
@@ -28,7 +28,14 @@ enum LaunchTiming {
         #if DEBUG
         let line: String? = run.withLock { r in
             guard var current = r else { return nil }
-            current.marks.append("\(step) \(Int(Date().timeIntervalSince(current.from) * 1000)) ms")
+            let now = Date()
+            let elapsed = Int(now.timeIntervalSince(current.from) * 1000)
+            if step == "app" {
+                current.marks.append("before app \(elapsed) ms")
+                current.from = now
+            } else {
+                current.marks.append("\(step) \(elapsed) ms")
+            }
             r = step == "running" ? nil : current
             guard step == "running" else { return nil }
             return "\(ISO8601DateFormatter().string(from: Date())) \(current.kind): \(current.marks.joined(separator: " · "))\n"

@@ -298,7 +298,7 @@ struct RootView: View {
             // BOOK), unless a link sent it elsewhere. On the way in, before it's active, so the
             // camera starts in the meantime.
             if old == .background, phase != .background {
-                if wasAway, !sent, !router.hasReveal { LaunchTiming.warm() }
+                if wasAway, !sent, !router.hasReveal, !router.capturing { LaunchTiming.warm() }
                 wasAway = false
                 if !sent { router.tab = .catchTab }
             }

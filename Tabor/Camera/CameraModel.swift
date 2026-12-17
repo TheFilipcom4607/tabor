@@ -51,6 +51,8 @@ final class CameraModel: NSObject, @unchecked Sendable {
     @ObservationIgnored private let sessionQueue = DispatchQueue(label: "tabor.camera.session")
     @ObservationIgnored private let lock = NSLock()
     @ObservationIgnored private var configured = false
+    /// Only read and written on sessionQueue. Errors and retries can queue behind a start.
+    @ObservationIgnored private var lastStart: ContinuousClock.Instant?
     /// CATCH is on screen and wants the camera; recovery only restarts it then. Guarded by `lock`.
     @ObservationIgnored private var _wantsRunning = false
     var wantsRunning: Bool { lock.withLock { _wantsRunning } }
@@ -190,17 +192,19 @@ final class CameraModel: NSObject, @unchecked Sendable {
     @MainActor
     func retry() async {
         trace("retry: building the session again")
-        status = .idle
+        let requested = ContinuousClock.now
         // A slow stop can hold this queue past the watchdog. Don't tear down a newer
         // session or turn the camera back on after the user has left CATCH.
         let turn = lock.withLock { _turn }
-        await withCheckedContinuation { cont in
+        let rebuild = await withCheckedContinuation { cont in
             sessionQueue.async {
-                if self.isCurrent(turn) { self.tearDown() }
-                cont.resume()
+                guard self.isCurrent(turn), !self.started(since: requested) else { return cont.resume(returning: false) }
+                self.tearDown()
+                cont.resume(returning: true)
             }
         }
-        guard isCurrent(turn) else { return }
+        guard rebuild, isCurrent(turn) else { return }
+        status = .idle
         await start()
     }
 
@@ -224,19 +228,27 @@ final class CameraModel: NSObject, @unchecked Sendable {
     private func startSession() -> Status {
         guard configure() else { return Self.hasCamera ? .failed : .unavailable }
         if !session.isRunning { session.startRunning() }
-        if session.isRunning {
-            sessionQueue.async { self.addLenses() }
-            return .running
+        if !session.isRunning {
+            if session.isInterrupted { return .interrupted }
+            // Configured before and won't start: rebuild it once before giving up.
+            record("session wouldn't start; rebuilding it")
+            tearDown()
+            guard configure() else { return .failed }
+            session.startRunning()
+            guard session.isRunning else { return .failed }
         }
-        // A call or another app has it; it comes back when that ends.
-        if session.isInterrupted { return .interrupted }
-        // Configured before and won't start: a session left dead by an error nobody saw.
-        // Rebuild it once before giving up.
-        record("session wouldn't start; rebuilding it")
-        tearDown()
-        guard configure() else { return .failed }
-        session.startRunning()
-        return session.isRunning ? .running : .failed
+        didStart()
+        return .running
+    }
+
+    private func didStart() {
+        lastStart = .now
+        sessionQueue.async { self.addLenses() }
+    }
+
+    private func started(since request: ContinuousClock.Instant) -> Bool {
+        guard let lastStart else { return false }
+        return lastStart > request && session.isRunning
     }
 
     private static var hasCamera: Bool {
@@ -291,8 +303,9 @@ final class CameraModel: NSObject, @unchecked Sendable {
     private func observeSession() {
         let center = NotificationCenter.default
         center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] note in
+            let posted = ContinuousClock.now
             let error = note.userInfo?[AVCaptureSessionErrorKey] as? AVError
-            self?.sessionQueue.async { self?.recover(from: error) }
+            self?.sessionQueue.async { self?.recover(from: error, posted: posted) }
         }
         center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil) { [weak self] note in
             guard let self else { return }
@@ -330,15 +343,16 @@ final class CameraModel: NSObject, @unchecked Sendable {
     }
 
     /// Called on sessionQueue.
-    private func recover(from error: AVError?) {
+    private func recover(from error: AVError?, posted: ContinuousClock.Instant) {
         record("runtime error \(error.map { "\($0.code.rawValue): \($0.localizedDescription)" } ?? "unknown")")
         // An error from a failed start can arrive after startSession has already
         // rebuilt the camera. Tearing it down again blanks the new picture.
-        if wantsRunning, session.isRunning { return trace("already running after error") }
+        if wantsRunning, started(since: posted) { return trace("already running after error") }
         // The media server restarted under us: the session may just need starting again.
         if error?.code == .mediaServicesWereReset, wantsRunning {
             session.startRunning()
             if session.isRunning {
+                didStart()
                 Task { @MainActor in self.status = .running }
                 return
             }
