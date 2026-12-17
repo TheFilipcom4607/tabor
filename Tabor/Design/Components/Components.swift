@@ -222,8 +222,8 @@ struct KindTag: View {
 }
 
 extension View {
-    /// Liquid Glass pill or custom shape for floating controls; falls back to a flat dark fill over
-    /// the camera in Low Power Mode to avoid per-frame video blur.
+    /// Liquid Glass pill or custom shape for floating controls. Over the live camera it's a flat
+    /// fill in glass's grey: a blur there is worked out again on every frame the camera delivers.
     func controlGlass<S: Shape>(_ shape: S = Capsule(), tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(ControlGlass(shape: shape, tint: tint, interactive: interactive))
     }
@@ -234,21 +234,23 @@ private struct ControlGlass<S: Shape>: ViewModifier {
     let tint: Color?
     let interactive: Bool
     @Environment(\.overCamera) private var overCamera
-    @Environment(\.lowPower) private var lowPower
-    @Environment(\.glassPaused) private var glassPaused
     @Environment(\.self) private var env
 
+    /// Matched by eye to real glass over a day, a night and a pale-sky photo, a touch darker so
+    /// white text still reads over the sky.
+    private let cameraFill = Color(hex: 0x484A50, opacity: 0.55)
+    /// Glass catches the light along its top edge.
+    private let cameraRim = LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0.1)],
+                                           startPoint: .top, endPoint: .bottom)
+
     func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            if (overCamera && lowPower) || glassPaused {
-                let translucent = tint.map { $0.resolve(in: env).opacity < 1 } ?? true
-                content
-                    .background(tint ?? Color(hex: 0x0A0C0E, opacity: 0.6), in: shape)
-                    .overlay(shape.stroke(Color.white.opacity(translucent ? 0.1 : 0), lineWidth: 1))
-                    .environment(\.colorScheme, .dark)
-            } else {
-                content.glassEffect(glassStyle, in: shape)
-            }
+        if overCamera {
+            content
+                .background(tint ?? cameraFill, in: shape)
+                .overlay(shape.stroke(cameraRim.opacity(tint == nil ? 1 : 0), lineWidth: 1))
+                .environment(\.colorScheme, .dark)
+        } else if #available(iOS 26, *) {
+            content.glassEffect(glassStyle, in: shape)
         } else if let tint {
             let translucent = tint.resolve(in: env).opacity < 1
             content

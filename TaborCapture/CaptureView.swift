@@ -31,8 +31,11 @@ struct CaptureView: View {
     @Namespace private var zoomPill
 
     private static let yellow = Color(red: 1, green: 0.808, blue: 0)
-    /// A plain dark fill, not frosted glass: over the camera a blur is redone on every frame.
-    fileprivate static let glass = Color(red: 10 / 255, green: 12 / 255, blue: 14 / 255, opacity: 0.6)
+    /// A plain fill, not frosted glass: over the camera a blur is redone on every frame. The
+    /// same grey and rim as the app's `controlGlass`.
+    fileprivate static let glass = Color(red: 72 / 255, green: 74 / 255, blue: 80 / 255, opacity: 0.55)
+    fileprivate static let glassRim = LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0.1)],
+                                                     startPoint: .top, endPoint: .bottom)
     private static let scrim = Color(red: 11 / 255, green: 12 / 255, blue: 14 / 255)
     private static let red = Color(red: 0.894, green: 0, blue: 0.169)
 
@@ -206,7 +209,7 @@ struct CaptureView: View {
                             .foregroundStyle(Self.yellow)
                             .padding(.horizontal, 20)
                             .frame(height: 44)
-                            .captureGlass(Capsule(), interactive: true)
+                            .captureGlass(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -224,7 +227,7 @@ struct CaptureView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(rapid ? .black : .white.opacity(0.78))
                 .frame(width: 36, height: 36)
-                .captureGlass(Circle(), tint: rapid ? Self.yellow : nil, interactive: true)
+                .captureGlass(Circle(), tint: rapid ? Self.yellow : nil)
                 // Hit with a thumb in a hurry: a 60 pt target, the lock icon included, without moving anything.
                 .hitArea(top: 12, bottom: 12, leading: 12, trailing: 30)
         }
@@ -303,7 +306,7 @@ struct CaptureView: View {
                 .foregroundStyle(camera.torchOn ? .black : .white.opacity(0.85))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 50, height: 50)
-                .captureGlass(Circle(), tint: camera.torchOn ? Self.yellow : nil, interactive: true)
+                .captureGlass(Circle(), tint: camera.torchOn ? Self.yellow : nil)
         }
         .buttonStyle(.plain)
         .opacity(camera.hasTorch ? 1 : 0.35)
@@ -345,7 +348,7 @@ struct CaptureView: View {
             }
         }
         .padding(3)
-        .captureGlass(Capsule(), interactive: true)
+        .captureGlass(Capsule())
         .animation(.snappy(duration: 0.2), value: active)
         .opacity(camera.controlsFullscreen ? 0 : 1)
         .animation(.easeOut(duration: 0.2), value: camera.controlsFullscreen)
@@ -457,25 +460,12 @@ final class ShotPlace: NSObject, CLLocationManagerDelegate {
 private struct CaptureGlass<S: Shape>: ViewModifier {
     let shape: S
     let tint: Color?
-    let interactive: Bool
 
     func body(content: Content) -> some View {
-        if #available(iOS 26, *), !ProcessInfo.processInfo.isLowPowerModeEnabled {
-            content.glassEffect(glassStyle, in: shape)
-        } else {
-            content
-                .background(tint ?? CaptureView.glass, in: shape)
-                .overlay(shape.stroke(Color.white.opacity(tint == nil ? 0.1 : 0), lineWidth: 1))
-                .environment(\.colorScheme, .dark)
-        }
-    }
-
-    @available(iOS 26, *)
-    private var glassStyle: Glass {
-        var style: Glass = .regular
-        if let tint { style = style.tint(tint) }
-        if interactive { style = style.interactive() }
-        return style
+        content
+            .background(tint ?? CaptureView.glass, in: shape)
+            .overlay(shape.stroke(CaptureView.glassRim.opacity(tint == nil ? 1 : 0), lineWidth: 1))
+            .environment(\.colorScheme, .dark)
     }
 }
 
@@ -494,8 +484,8 @@ private struct CaptureShutterStyle: ButtonStyle {
 }
 
 private extension View {
-    func captureGlass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
-        modifier(CaptureGlass(shape: shape, tint: tint, interactive: interactive))
+    func captureGlass<S: Shape>(_ shape: S, tint: Color? = nil) -> some View {
+        modifier(CaptureGlass(shape: shape, tint: tint))
     }
 
     func hitArea(top: CGFloat, bottom: CGFloat, leading: CGFloat, trailing: CGFloat) -> some View {

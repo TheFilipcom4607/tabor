@@ -18,10 +18,6 @@ extension EnvironmentValues {
     @Entry var lowPower = false
     /// The view floats over CATCH's live camera, where frosted glass costs a blur per frame.
     @Entry var overCamera = false
-    /// The view is part of CATCH's pieces mid-turn with the phone. Liquid Glass under an
-    /// animated rotation is drawn in the turning box's bounds, so a capsule swells into a disc
-    /// half the screen wide: for the turn, `controlGlass` draws its plain fallback instead.
-    @Entry var glassPaused = false
 }
 
 enum WideLayout {
