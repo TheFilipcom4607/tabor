@@ -103,8 +103,8 @@ enum Vehicle {
         case .urbino: "5900"
         case .rotem: "4267"
         case .konstal: "1296"
-        case .swing: "3167"
-        case .solcity: "1075"
+        case .swing: "3136"
+        case .solcity: "1028"
         case .vectio: "9046"
         }
     }
@@ -116,10 +116,10 @@ enum Vehicle {
         case .yutong: yutongShape()
         case .urbino: urbinoShape()
         case .rotem: rotemShape()
-        case .konstal: stickerShape(width: 470, height: 638, roof: 42, base: 12, mirrorY: 105, mirrorHeight: 103, tyres: false)
+        case .konstal: konstalShape()
         case .swing: swingShape()
-        case .solcity: stickerShape(width: 580, height: 616, roof: 65, base: 19, mirrorY: 80, mirrorHeight: 132, tyres: true)
-        case .vectio: stickerShape(width: 510, height: 636, roof: 38, base: 18, mirrorY: 88, mirrorHeight: 102, tyres: true)
+        case .solcity: solcityShape()
+        case .vectio: vectioShape()
         }
     }
 
@@ -227,10 +227,10 @@ func render(_ variant: Variant, on backdrop: Backdrop = .black, vehicle: Vehicle
 }
 
 /// Windscreen with the amber destination display along its top and a glassy sheen.
-func windscreen(_ ctx: CGContext, _ glass: CGPath, display: CGRect, _ c: Palette) {
+func windscreen(_ ctx: CGContext, _ glass: CGPath, display: CGRect, _ c: Palette, ink: CGColor? = nil) {
     ctx.setFillColor(c.glass); ctx.addPath(glass); ctx.fillPath()
     // LED "route": a chunky line number, then the destination as bars.
-    ctx.setFillColor(c.led)
+    ctx.setFillColor(ink ?? c.led)
     let y = display.midY - 15
     var x = display.minX + 22
     // Narrower than the buses' (the tram's display is a box in the glass): shrink to fit.
@@ -472,29 +472,41 @@ func rotemFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
     }
 }
 
-/// Front views in local coordinates, with the mirrors outside the body clip.
-func stickerShape(width: CGFloat, height: CGFloat, roof: CGFloat, base: CGFloat,
-                  mirrorY: CGFloat, mirrorHeight: CGFloat, tyres: Bool) -> Shape {
-    let r = CGRect(x: 512 - width / 2, y: 515 - height / 2, width: width, height: height)
-    let arm = CGMutablePath()
-    arm.move(to: CGPoint(x: r.minX + 16, y: r.minY + mirrorY))
-    arm.addLine(to: CGPoint(x: r.minX - 40, y: r.minY + mirrorY))
-    arm.addLine(to: CGPoint(x: r.minX - 61, y: r.minY + mirrorY + 36))
-    let head = rounded(CGRect(x: r.minX - 84, y: r.minY + mirrorY + 25, width: 46, height: mirrorHeight), 15)
-    let wheels = [r.minX + 42, r.maxX - 130].map { CGRect(x: $0, y: r.maxY - 38, width: 88, height: 80) }
-    return Shape(bodyRect: r, bodyPath: body(r, top: roof, bottom: base), wheels: tyres ? wheels : [],
-                 arms: [arm, mirrored(arm)], heads: [head, mirrored(head)], armWidth: 18)
+/// A polygon with its own rounding at each corner: (x, y, radius).
+func soft(_ pts: [(CGFloat, CGFloat, CGFloat)], at o: CGPoint = .zero) -> CGPath {
+    let v = pts.map { (p: CGPoint(x: o.x + $0.0, y: o.y + $0.1), r: $0.2) }
+    let p = CGMutablePath()
+    p.move(to: CGPoint(x: (v[0].p.x + v.last!.p.x) / 2, y: (v[0].p.y + v.last!.p.y) / 2))
+    for i in v.indices { p.addArc(tangent1End: v[i].p, tangent2End: v[(i + 1) % v.count].p, radius: v[i].r) }
+    p.closeSubpath()
+    return p
 }
 
-func panel(_ ctx: CGContext, _ color: CGColor, _ x: CGFloat, _ y: CGFloat,
-           _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat = 0) {
+/// The left half of a symmetrical outline, top to bottom, completed with its mirror image.
+func symmetric(_ left: [(CGFloat, CGFloat, CGFloat)], width: CGFloat) -> [(CGFloat, CGFloat, CGFloat)] {
+    left.map { (width - $0.0, $0.1, $0.2) } + left.reversed()
+}
+
+func fill(_ ctx: CGContext, _ path: CGPath, _ color: CGColor) {
+    ctx.setFillColor(color); ctx.addPath(path); ctx.fillPath()
+}
+
+func line(_ ctx: CGContext, _ points: [(CGFloat, CGFloat)], _ width: CGFloat, _ color: CGColor) {
+    let p = CGMutablePath(); p.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+    ctx.setStrokeColor(color); ctx.setLineWidth(width); ctx.setLineCap(.round); ctx.setLineJoin(.round)
+    ctx.addPath(p); ctx.strokePath()
+}
+
+/// A round lamp in a dark ring.
+func lamp(_ ctx: CGContext, _ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ color: CGColor, ring: CGFloat = 6) {
+    ctx.setFillColor(rgb(0x1C1E22))
+    ctx.fillEllipse(in: CGRect(x: x, y: y, width: 0, height: 0).insetBy(dx: -radius - ring, dy: -radius - ring))
     ctx.setFillColor(color)
-    ctx.addPath(rounded(CGRect(x: x, y: y, width: w, height: h), radius))
-    ctx.fillPath()
+    ctx.fillEllipse(in: CGRect(x: x, y: y, width: 0, height: 0).insetBy(dx: -radius, dy: -radius))
 }
 
-/// Draw the left headlight cluster and reflect it across the vehicle.
-func corners(_ ctx: CGContext, width: CGFloat, draw: () -> Void) {
+/// Draws the left side, then the same thing mirrored.
+func bothSides(_ ctx: CGContext, width: CGFloat, draw: () -> Void) {
     draw()
     ctx.saveGState()
     ctx.translateBy(x: width, y: 0); ctx.scaleBy(x: -1, y: 1)
@@ -502,123 +514,208 @@ func corners(_ ctx: CGContext, width: CGFloat, draw: () -> Void) {
     ctx.restoreGState()
 }
 
-// 105Na #1296: louvred roof, route board in the windscreen and a deep, stepped bumper.
-func konstalFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
-    ctx.translateBy(x: r.minX, y: r.minY)
-    panel(ctx, c.yellow, 0, 0, 470, 638)
-    for y in [13, 30, 47] as [CGFloat] { panel(ctx, c.trim, 88, y, 294, 9, 4) }
-    panel(ctx, c.glass, 0, 66, 470, 290)
-    panel(ctx, rgb(0x343941), 16, 86, 438, 254, 21)
-    panel(ctx, c.trim, 26, 96, 418, 234, 14)
-    panel(ctx, c.glass, 26, 96, 418, 64, 12)
-    panel(ctx, c.chrome, 38, 101, 114, 66, 7)
-    let seven = CGMutablePath()
-    seven.addLines(between: [CGPoint(x: 73, y: 115), CGPoint(x: 116, y: 115), CGPoint(x: 90, y: 154)])
-    ctx.setStrokeColor(c.glass); ctx.setLineWidth(13); ctx.addPath(seven); ctx.strokePath()
-    let sheen = CGMutablePath()
-    sheen.addLines(between: [CGPoint(x: 228, y: 98), CGPoint(x: 300, y: 98),
-                             CGPoint(x: 199, y: 330), CGPoint(x: 127, y: 330)])
-    ctx.setFillColor(rgb(0xFFFFFF, 0.13)); ctx.addPath(sheen); ctx.fillPath()
-    corners(ctx, width: 470) {
-        panel(ctx, c.trim, 47, 394, 69, 23, 8)
-        panel(ctx, c.led, 53, 399, 57, 13, 5)
-        panel(ctx, c.trim, 47, 424, 69, 56, 10)
-        panel(ctx, c.lamp, 57, 433, 49, 38, 8)
-    }
-    panel(ctx, c.red, 0, 504, 470, 134)
-    panel(ctx, c.trim, 0, 490, 470, 66, 10)
-    panel(ctx, rgb(0x08090A), 31, 534, 408, 99, 9)
-    panel(ctx, c.trim, 10, 602, 450, 36, 8)
+/// The Konstal 105Na, measured off #1296 and #1428: a flat front between two angled cheeks,
+/// a tapered roof box with louvres, and a bumper bar over a black hollow with the tray below.
+let konstalWidth: CGFloat = 450
+func konstalShape() -> Shape {
+    let r = CGRect(x: 287, y: 208, width: konstalWidth, height: 618)
+    // Widest at the belt; the tray at the bottom sticks out again past the tucked-in skirt.
+    let p = soft(symmetric([(62, 0, 20), (34, 74, 8), (20, 84, 12), (0, 350, 14), (0, 470, 16), (26, 572, 4),
+                            (58, 574, 4), (58, 618, 12)], width: konstalWidth), at: r.origin)
+    let arm = CGMutablePath()
+    arm.move(to: CGPoint(x: r.minX + 30, y: r.minY + 112))
+    arm.addCurve(to: CGPoint(x: r.minX - 34, y: r.minY + 146),
+                 control1: CGPoint(x: r.minX - 6, y: r.minY + 98), control2: CGPoint(x: r.minX - 34, y: r.minY + 108))
+    let head = rounded(CGRect(x: r.minX - 58, y: r.minY + 138, width: 48, height: 108), 17)
+    return Shape(bodyRect: r, bodyPath: p, wheels: [], arms: [arm, mirrored(arm)], heads: [head, mirrored(head)],
+                 armWidth: 18)
 }
 
+func konstalFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    let w = konstalWidth, shade = rgb(0x000000, 0.13)
+    ctx.translateBy(x: r.minX, y: r.minY)
+    ctx.setFillColor(c.yellow); ctx.fill(CGRect(x: 0, y: 0, width: w, height: 618))
+    // The louvres in the roof box.
+    for y in [22, 38, 54] as [CGFloat] { line(ctx, [(140, y), (w - 140, y)], 8, c.trim) }
+    // The black window band, right round the cheeks.
+    ctx.setFillColor(c.trim); ctx.fill(CGRect(x: 0, y: 78, width: w, height: 268))
+    // Skirt, then the cheeks' shade over both colours, so the front reads as three flat panels.
+    ctx.setFillColor(c.red); ctx.fill(CGRect(x: 0, y: 486, width: w, height: 132))
+    bothSides(ctx, width: w) {
+        fill(ctx, soft([(26, 102, 8), (64, 102, 8), (56, 326, 8), (12, 326, 8)]), rgb(0x343941))
+        fill(ctx, soft([(0, 346, 0), (68, 346, 0), (68, 574, 0), (0, 574, 0)]), shade)
+        // The city's red crest panel on the cheek.
+        fill(ctx, soft([(17, 346, 0), (51, 346, 0), (51, 424, 3), (17, 424, 3)]), c.red)
+        fill(ctx, soft([(24, 360, 3), (44, 360, 3), (44, 392, 7), (34, 408, 3), (24, 392, 7)]), c.yellow)
+    }
+    // One big windscreen with the line number on a white board in its corner.
+    let glass = soft([(86, 98, 18), (w - 86, 98, 18), (w - 78, 330, 18), (78, 330, 18)])
+    fill(ctx, glass, c.glass)
+    ctx.saveGState()
+    ctx.addPath(glass); ctx.clip()
+    fill(ctx, soft([(268, 90, 0), (330, 90, 0), (226, 340, 0), (164, 340, 0)]), rgb(0xFFFFFF, 0.12))
+    fill(ctx, soft([(348, 90, 0), (368, 90, 0), (264, 340, 0), (244, 340, 0)]), rgb(0xFFFFFF, 0.08))
+    ctx.restoreGState()
+    fill(ctx, rounded(CGRect(x: 98, y: 110, width: 86, height: 76), 9), rgb(0xFFFFFF))
+    line(ctx, [(124, 129), (158, 129), (138, 168)], 13, c.glass)
+    bothSides(ctx, width: w) {
+        // Indicator over a square headlight.
+        fill(ctx, rounded(CGRect(x: 86, y: 378, width: 64, height: 20), 7), c.led)
+        fill(ctx, rounded(CGRect(x: 88, y: 408, width: 60, height: 54), 12), c.trim)
+        fill(ctx, rounded(CGRect(x: 97, y: 417, width: 42, height: 36), 8), c.lamp)
+    }
+    // Bumper bar, the hollow under it, and the tray.
+    fill(ctx, soft([(64, 520, 0), (w - 64, 520, 0), (w - 64, 590, 0), (64, 590, 0)]), rgb(0x08090A))
+    fill(ctx, rounded(CGRect(x: 60, y: 482, width: w - 120, height: 50), 8), c.trim)
+    line(ctx, [(76, 494), (w - 76, 494)], 5, rgb(0x3A3E45))
+    ctx.setFillColor(c.trim); ctx.fill(CGRect(x: 50, y: 574, width: w - 100, height: 44))
+    line(ctx, [(74, 587), (w - 74, 587)], 5, rgb(0x3A3E45))
+}
+
+/// The Pesa 120Na Swing's front, measured off #3136 and #3165. (Not #3167's photo: that's the
+/// tail, which has a different face.) A red helmet of a roof, a windscreen that dips into the
+/// yellow nose like a smile, three lamps a side strung on a line, and a deep black chin.
+let swingWidth: CGFloat = 424
 func swingShape() -> Shape {
-    let r = CGRect(x: 292, y: 185, width: 440, height: 660)
+    // Straight-sided, like the Rotem: the real flare looks odd once the sticker is tilted.
+    let r = CGRect(x: 300, y: 218, width: swingWidth, height: 606)
+    let p = soft(symmetric([(26, 0, 84), (4, 130, 120), (4, 440, 10), (0, 450, 8), (0, 520, 50), (26, 606, 44)],
+                           width: swingWidth), at: r.origin)
+    let arm = CGMutablePath()
+    arm.move(to: CGPoint(x: r.minX + 24, y: r.minY + 104))
+    arm.addCurve(to: CGPoint(x: r.minX - 38, y: r.minY + 140),
+                 control1: CGPoint(x: r.minX - 10, y: r.minY + 92), control2: CGPoint(x: r.minX - 38, y: r.minY + 100))
+    let head = rounded(CGRect(x: r.minX - 62, y: r.minY + 128, width: 48, height: 116), 17)
+    return Shape(bodyRect: r, bodyPath: p, wheels: [], arms: [arm, mirrored(arm)], heads: [head, mirrored(head)],
+                 armWidth: 18)
+}
+
+func swingFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    let w = swingWidth
+    ctx.translateBy(x: r.minX, y: r.minY)
+    ctx.setFillColor(c.yellow); ctx.fill(CGRect(x: 0, y: 0, width: w, height: 606))
+    // The glass, inside thin yellow pillars, its bottom edge sagging into the nose.
+    let glass = CGMutablePath()
+    glass.move(to: CGPoint(x: 20, y: 70)); glass.addLine(to: CGPoint(x: w - 20, y: 70))
+    glass.addLine(to: CGPoint(x: w - 16, y: 334))
+    glass.addCurve(to: CGPoint(x: 16, y: 334), control1: CGPoint(x: w - 96, y: 396), control2: CGPoint(x: 96, y: 396))
+    glass.closeSubpath()
+    windscreen(ctx, glass, display: CGRect(x: 72, y: 100, width: w - 144, height: 52), c)
+    // The roof, its front edge arched a little over the glass.
+    let roof = CGMutablePath()
+    roof.move(to: CGPoint(x: 0, y: 0)); roof.addLine(to: CGPoint(x: w, y: 0)); roof.addLine(to: CGPoint(x: w, y: 98))
+    roof.addQuadCurve(to: CGPoint(x: 0, y: 98), control: CGPoint(x: w / 2, y: 76)); roof.closeSubpath()
+    fill(ctx, roof, c.red)
+    bothSides(ctx, width: w) {
+        for x in [76, 90, 104, 118] as [CGFloat] { line(ctx, [(x, 30), (x - 3, 54)], 6, rgb(0x000000, 0.5)) }
+    }
+    // The hatch in the middle of the nose.
+    for x in [156, w - 156] { line(ctx, [(x, 384), (x, 448)], 4, rgb(0x000000, 0.22)) }
+    bothSides(ctx, width: w) {
+        line(ctx, [(20, 412), (140, 412)], 5, c.trim)
+        lamp(ctx, 38, 412, 8, rgb(0x8A929C), ring: 5)
+        lamp(ctx, 69, 412, 12, c.chrome, ring: 5)
+        lamp(ctx, 110, 412, 18, c.lamp)
+    }
+    // The chin: a ribbed bumper over a glossy black apron with the coupler guard across it.
+    ctx.setFillColor(rgb(0x0C0D0F)); ctx.fill(CGRect(x: 0, y: 450, width: w, height: 156))
+    fill(ctx, rounded(CGRect(x: -20, y: 450, width: w + 40, height: 66), 12), rgb(0x24272C))
+    for y in [470, 490] as [CGFloat] { line(ctx, [(14, y), (w - 14, y)], 5, rgb(0x3A3E45)) }
+    line(ctx, [(78, 566), (w - 78, 566)], 13, rgb(0x3A3E45))
+}
+
+/// The Solbus Solcity 12, measured off #1028: a black hood with a domed top, a split
+/// windscreen, drooping mirrors, and lamps set straight into the yellow bumper, whose edge
+/// steps up round them. A badge on a little yellow tab hangs into the red.
+let solcityWidth: CGFloat = 520
+func solcityShape() -> Shape {
+    let r = CGRect(x: 252, y: 254, width: solcityWidth, height: 546)
     func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x, y: r.minY + y) }
     let p = CGMutablePath()
-    p.move(to: pt(0, 508))
-    p.addLine(to: pt(37, 91))
-    p.addQuadCurve(to: pt(116, 0), control: pt(48, 0))
-    p.addLine(to: pt(324, 0))
-    p.addQuadCurve(to: pt(403, 91), control: pt(392, 0))
-    p.addLine(to: pt(440, 508))
-    p.addQuadCurve(to: pt(397, 660), control: pt(440, 660))
-    p.addLine(to: pt(43, 660))
-    p.addQuadCurve(to: pt(0, 508), control: pt(0, 660))
-    p.closeSubpath()
-    return Shape(bodyRect: r, bodyPath: p, wheels: [], arms: [], heads: [])
+    p.move(to: pt(0, 526)); p.addLine(to: pt(2, 74))
+    p.addQuadCurve(to: pt(52, 18), control: pt(4, 26))
+    p.addQuadCurve(to: pt(solcityWidth - 52, 18), control: pt(solcityWidth / 2, -14))
+    p.addQuadCurve(to: pt(solcityWidth - 2, 74), control: pt(solcityWidth - 4, 26))
+    p.addLine(to: pt(solcityWidth, 526)); p.addQuadCurve(to: pt(solcityWidth - 20, 546), control: pt(solcityWidth, 546))
+    p.addLine(to: pt(20, 546)); p.addQuadCurve(to: pt(0, 526), control: pt(0, 546)); p.closeSubpath()
+    // Fat mirrors that droop off the roof corners like ears.
+    let ear = CGMutablePath()
+    ear.move(to: pt(16, 62)); ear.addCurve(to: pt(-42, 122), control1: pt(-18, 54), control2: pt(-42, 78))
+    let head = rounded(CGRect(x: r.minX - 72, y: r.minY + 88, width: 58, height: 130), 26)
+    return Shape(bodyRect: r, bodyPath: p,
+                 wheels: [CGRect(x: r.minX + 32, y: r.maxY - 44, width: 100, height: 90),
+                          CGRect(x: r.maxX - 132, y: r.maxY - 44, width: 100, height: 90)],
+                 arms: [ear, mirrored(ear)], heads: [head, mirrored(head)], armWidth: 36)
 }
 
-// Swing #3167: the yellow nose rises in the middle above one continuous lamp strip.
-func swingFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
-    ctx.translateBy(x: r.minX, y: r.minY)
-    panel(ctx, c.red, 0, 0, 440, 660)
-    for y in [22, 39, 56] as [CGFloat] { panel(ctx, c.trim, 68, y, 304, 8, 4) }
-    panel(ctx, c.yellow, 0, 88, 440, 572)
-    let glass = CGMutablePath()
-    glass.move(to: CGPoint(x: 0, y: 81))
-    glass.addQuadCurve(to: CGPoint(x: 440, y: 81), control: CGPoint(x: 220, y: 62))
-    glass.addLine(to: CGPoint(x: 440, y: 384))
-    glass.addCurve(to: CGPoint(x: 220, y: 374), control1: CGPoint(x: 403, y: 454), control2: CGPoint(x: 322, y: 374))
-    glass.addCurve(to: CGPoint(x: 0, y: 384), control1: CGPoint(x: 118, y: 374), control2: CGPoint(x: 37, y: 454))
-    glass.closeSubpath()
-    windscreen(ctx, glass, display: CGRect(x: 118, y: 83, width: 204, height: 70), c)
-    panel(ctx, c.glass, 42, 436, 356, 55, 27)
-    panel(ctx, rgb(0x454950), 113, 469, 214, 11, 5)
-    corners(ctx, width: 440) {
-        panel(ctx, c.led, 52, 450, 27, 27, 13)
-        panel(ctx, c.lamp, 85, 447, 33, 33, 16)
-    }
-    panel(ctx, c.glass, 0, 508, 440, 152)
-    panel(ctx, c.trim, 0, 514, 440, 62, 16)
-    panel(ctx, rgb(0x383B40), 20, 522, 400, 9, 4)
-    panel(ctx, c.trim, 47, 620, 346, 21, 10)
-}
-
-// Solcity 12 #1075: split glass and two levels of round lamps at the corners.
 func solcityFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    let w = solcityWidth, crease = rgb(0x000000, 0.22)
     ctx.translateBy(x: r.minX, y: r.minY)
-    panel(ctx, c.yellow, 0, 0, 580, 616)
-    panel(ctx, c.chrome, 0, 0, 580, 42)
-    windscreen(ctx, rounded(CGRect(x: 0, y: 24, width: 580, height: 392), 24),
-               display: CGRect(x: 116, y: 38, width: 348, height: 94), c)
-    panel(ctx, rgb(0x363A40), 280, 138, 20, 272)
-    panel(ctx, c.red, 0, 530, 580, 86)
-    corners(ctx, width: 580) {
-        panel(ctx, c.trim, 0, 487, 136, 44, 16)
-        panel(ctx, c.led, 10, 495, 28, 28, 14)
-        panel(ctx, c.lamp, 46, 489, 40, 40, 20)
-        panel(ctx, c.chrome, 95, 497, 24, 24, 12)
-        panel(ctx, c.trim, 0, 539, 259, 14, 7)
-        panel(ctx, c.lamp, 60, 567, 24, 24, 12)
+    ctx.setFillColor(c.trim); ctx.fill(CGRect(x: 0, y: -10, width: w, height: 400))
+    let glass = soft([(16, 34, 26), (w - 16, 34, 26), (w - 14, 344, 10), (14, 344, 10)])
+    windscreen(ctx, glass, display: CGRect(x: 60, y: 36, width: w - 120, height: 62), c)
+    ctx.setFillColor(rgb(0x3A3E45)); ctx.fill(CGRect(x: w / 2 - 5, y: 104, width: 10, height: 240))
+    ctx.setFillColor(c.yellow); ctx.fill(CGRect(x: 0, y: 354, width: w, height: 104))
+    ctx.setFillColor(c.red); ctx.fill(CGRect(x: 0, y: 458, width: w, height: 88))
+    // The bumper's top edge: high at the corners, stepping down past the lamps.
+    line(ctx, [(0, 378), (34, 384), (64, 420), (126, 428), (w - 126, 428), (w - 64, 420), (w - 34, 384), (w, 378)], 4, crease)
+    bothSides(ctx, width: w) {
+        lamp(ctx, 24, 406, 9, c.led, ring: 4)
+        lamp(ctx, 30, 440, 11, c.led, ring: 4)
+        lamp(ctx, 66, 441, 16, c.lamp, ring: 5)
+        lamp(ctx, 106, 442, 12, rgb(0x9AA2AC), ring: 4)
+        // Rubbing strips, and the fog lamp under them.
+        line(ctx, [(8, 474), (100, 474)], 11, c.trim)
+        line(ctx, [(124, 474), (w / 2 - 44, 474)], 11, c.trim)
+        lamp(ctx, 88, 510, 10, c.lamp, ring: 4)
     }
-    panel(ctx, c.trim, 266, 495, 48, 48, 24)
-    panel(ctx, c.chrome, 273, 502, 34, 34, 17)
-    plate(ctx, center: CGPoint(x: 290, y: 583), electric: false)
+    fill(ctx, soft([(w / 2 - 42, 446, 0), (w / 2 + 42, 446, 0), (w / 2 + 26, 488, 12), (w / 2 - 26, 488, 12)]), c.yellow)
+    lamp(ctx, w / 2, 454, 19, c.chrome, ring: 4)
+    line(ctx, [(w / 2 - 9, 463), (w / 2 + 9, 445)], 6, rgb(0x6C737C))
+    plate(ctx, center: CGPoint(x: w / 2, y: 514), electric: false)
 }
 
-// ReloBus Vectio C mild hybrid #9046: black intake above a silver band and swept lamps.
+/// The Otokar Vectio C mild hybrid, measured off #9046: a square black front with a white
+/// LED display, a creased yellow nose with a slot of a grille, and a silver band running
+/// between swept headlights.
+let vectioWidth: CGFloat = 478
+func vectioShape() -> Shape {
+    let r = CGRect(x: 273, y: 248, width: vectioWidth, height: 556)
+    let p = soft(symmetric([(6, 0, 30), (0, 360, 6), (0, 556, 24)], width: vectioWidth), at: r.origin)
+    // Long flat arms out from the top corners, the mirrors hanging off their ends.
+    let arm = CGMutablePath()
+    arm.move(to: CGPoint(x: r.minX + 14, y: r.minY + 62))
+    arm.addLine(to: CGPoint(x: r.minX - 42, y: r.minY + 62))
+    arm.addQuadCurve(to: CGPoint(x: r.minX - 66, y: r.minY + 92), control: CGPoint(x: r.minX - 66, y: r.minY + 62))
+    arm.addLine(to: CGPoint(x: r.minX - 66, y: r.minY + 112))
+    let head = rounded(CGRect(x: r.minX - 90, y: r.minY + 100, width: 50, height: 112), 15)
+    return Shape(bodyRect: r, bodyPath: p,
+                 wheels: [CGRect(x: r.minX + 28, y: r.maxY - 44, width: 96, height: 90),
+                          CGRect(x: r.maxX - 124, y: r.maxY - 44, width: 96, height: 90)],
+                 arms: [arm, mirrored(arm)], heads: [head, mirrored(head)], armWidth: 20)
+}
+
 func vectioFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    let w = vectioWidth
     ctx.translateBy(x: r.minX, y: r.minY)
-    panel(ctx, c.yellow, 0, 0, 510, 636)
-    windscreen(ctx, rounded(CGRect(x: 0, y: 0, width: 510, height: 420), 16),
-               display: CGRect(x: 81, y: 16, width: 348, height: 96), c)
-    panel(ctx, c.red, 0, 572, 510, 64)
-    panel(ctx, c.chrome, 0, 550, 510, 40)
-    let intake = CGMutablePath()
-    intake.addLines(between: [CGPoint(x: 161, y: 492), CGPoint(x: 349, y: 492),
-                              CGPoint(x: 328, y: 529), CGPoint(x: 182, y: 529)])
-    intake.closeSubpath()
-    ctx.setLineJoin(.round); ctx.setLineWidth(9); ctx.setStrokeColor(c.glass); ctx.setFillColor(c.glass)
-    ctx.addPath(intake); ctx.drawPath(using: .fillStroke)
-    corners(ctx, width: 510) {
-        let pod = CGMutablePath()
-        pod.addLines(between: [CGPoint(x: 0, y: 518), CGPoint(x: 101, y: 552),
-                               CGPoint(x: 111, y: 590), CGPoint(x: 0, y: 590)])
-        ctx.setFillColor(c.trim); ctx.addPath(pod); ctx.fillPath()
-        panel(ctx, c.lamp, 10, 542, 39, 39, 19)
-        panel(ctx, c.led, 60, 556, 24, 24, 12)
+    ctx.setFillColor(c.yellow); ctx.fill(CGRect(x: 0, y: 0, width: w, height: 556))
+    // Black right up over the roof, between thin yellow pillar edges.
+    fill(ctx, soft([(14, -20, 0), (w - 14, -20, 0), (w - 9, 362, 6), (9, 362, 6)]), c.trim)
+    windscreen(ctx, soft([(24, 20, 16), (w - 24, 20, 16), (w - 22, 332, 10), (22, 332, 10)]),
+               display: CGRect(x: 48, y: 26, width: w - 96, height: 62), c, ink: rgb(0xFFFFFF))
+    // Below the crease the nose turns under, so it's a shade darker; it runs down to the lamps.
+    fill(ctx, soft([(0, 404, 0), (64, 462, 0), (w - 64, 462, 0), (w, 404, 0), (w, 490, 0), (0, 490, 0)]), rgb(0x000000, 0.14))
+    line(ctx, [(10, 388), (w - 10, 388)], 4, rgb(0x000000, 0.16))
+    fill(ctx, soft([(142, 414, 12), (w - 142, 414, 12), (w - 162, 450, 12), (162, 450, 12)]), c.trim)
+    // The silver band and the red under it.
+    ctx.setFillColor(rgb(0xB9BFC7)); ctx.fill(CGRect(x: 0, y: 478, width: w, height: 36))
+    ctx.setFillColor(c.red); ctx.fill(CGRect(x: 0, y: 512, width: w, height: 44))
+    bothSides(ctx, width: w) {
+        fill(ctx, soft([(-20, 440, 0), (6, 442, 4), (100, 478, 8), (112, 514, 6), (-20, 514, 0)]), c.trim)
+        lamp(ctx, 32, 484, 19, c.lamp, ring: 0)
+        lamp(ctx, 74, 496, 10, c.led, ring: 0)
     }
-    plate(ctx, center: CGPoint(x: 255, y: 612), electric: false)
+    plate(ctx, center: CGPoint(x: w / 2, y: 526), electric: false)
 }
 
 func numberTag(_ ctx: CGContext, _ text: String) {
