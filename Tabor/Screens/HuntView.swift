@@ -598,7 +598,6 @@ struct HuntView: View, Equatable {
         let pinGroups = groups(shown)
         return HuntMapView(
             position: $position,
-            positionSnapshot: position,
             selection: selection,
             selectedId: selectedId,
             groups: pinGroups,
@@ -2107,8 +2106,7 @@ struct HuntView: View, Equatable {
 /// map's annotations through `_MapKit_SwiftUI`'s diffing pass.
 private struct HuntMapView: View, Equatable {
     nonisolated static func == (a: HuntMapView, b: HuntMapView) -> Bool {
-        MainActor.assumeIsolated { a.positionSnapshot == b.positionSnapshot }
-            && a.selectedId == b.selectedId
+        a.selectedId == b.selectedId
             && a.groups == b.groups
             && a.selectedPin == b.selectedPin
             && a.selectedTick == b.selectedTick
@@ -2121,8 +2119,8 @@ private struct HuntMapView: View, Equatable {
             && a.satellite == b.satellite
     }
 
-    let position: Binding<MapCameraPosition>
-    let positionSnapshot: MapCameraPosition
+    // Map observes the binding directly. View equality can run off the main actor.
+    @Binding var position: MapCameraPosition
     let selection: Binding<String?>
     let selectedId: String?
     let groups: [PinGroup]
@@ -2143,7 +2141,7 @@ private struct HuntMapView: View, Equatable {
     let onSelectedIdChanged: (String?) -> Void
 
     var body: some View {
-        Map(position: position, interactionModes: .all, selection: selection) {
+        Map(position: $position, interactionModes: .all, selection: selection) {
             if let pin = selectedPin {
                 // Its recent path, fading out behind it: along the streets once it's on its route.
                 let fixes = trails.trail(pin.id)

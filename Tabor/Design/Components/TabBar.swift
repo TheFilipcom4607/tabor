@@ -43,7 +43,9 @@ struct TabBar: View {
     @State private var tapped: AppTab?
     /// Where the finger is along the floating bar while it slides across it, like the system
     /// tab bar: the pill follows it freely and the tab under it lights up; letting go opens it.
-    @State private var dragX: CGFloat?
+    /// A cancelled slide skips onEnded. Reset then too, or every later tap is ignored.
+    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.35, dampingFraction: 0.8)))
+    private var dragX: CGFloat?
     @State private var rowSize: CGSize = .zero
     /// A slide just ended: the button under the finger mustn't also take it as a tap.
     @State private var justDragged = false
@@ -180,16 +182,15 @@ struct TabBar: View {
     /// Sliding a finger along the bar: starts past a few points, so a tap stays a tap.
     private var slide: some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .local)
-            .onChanged { g in
-                let before = dragTab
-                withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.86)) { dragX = g.location.x }
-                if dragTab != before { Haptics.shared.tick() }
+            .updating($dragX) { g, x, transaction in
+                transaction.animation = .interactiveSpring(response: 0.22, dampingFraction: 0.86)
+                if x.map(tab(at:)) != tab(at: g.location.x) { Haptics.shared.tick() }
+                x = g.location.x
             }
             .onEnded { g in
                 let tab = tab(at: g.location.x)
                 justDragged = true
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    dragX = nil
                     tapped = tab
                 }
                 if tab != selection { open(tab) } else { tapped = nil }
