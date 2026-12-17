@@ -187,6 +187,7 @@ struct HuntView: View, Equatable {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
+    @Environment(\.lowPower) private var lowPower
     /// HUNT is the tab on screen. From the environment rather than the router's tab: reading
     /// that here redrew the whole map on every switch between any two tabs.
     @Environment(\.tabActive) private var onScreen
@@ -228,6 +229,9 @@ struct HuntView: View, Equatable {
     /// Opened on the default 3 km view around you, once there was a fix to open it on.
     @State private var centered = false
     @State private var pins: [WantedPin] = []
+    /// Vehicles merge only within smaller squares (`fineLimit`). Decided with the pins: right
+    /// after a pan the map has only part of them, and counting those flipped it back and forth.
+    @State private var fine = false
     /// The book, counted when it changes. Kept rather than counted where it's needed: counting
     /// goes through every catch, and every refresh and pan did it.
     @State private var caught = CollectionStats(sightings: [])
@@ -673,12 +677,8 @@ struct HuntView: View, Equatable {
         let rest = shown.filter { $0.id != selectedId }
         let lone = shown.filter { $0.id == selectedId }.map { PinGroup(lead: $0, pins: [$0]) }
         guard let region = mapRegion ?? position.region else { return lone + rest.map { PinGroup(lead: $0, pins: [$0]) } }
-        // Squares snap to powers of two, so a nudge of the map (or a tap) doesn't redraw
-        // every group; they only change when you really zoom.
         let width = max(region.span.longitudeDelta, position.region?.span.longitudeDelta ?? 0)
-        let cell = Wanted.cell(across: width, fine: Self.roomy)
-        // A fixed reference latitude too, for the same reason.
-        return Wanted.group(rest, cellLon: cell, latitude: 52.23) + lone
+        return Wanted.group(rest, across: width, fineLimit: fine ? Self.fineMost : 0).groups + lone
     }
 
     /// Where the map centres to keep a vehicle in view at the current zoom. The card opens over
@@ -767,13 +767,24 @@ struct HuntView: View, Equatable {
         return match.yourStop(lat: here.latitude, lon: here.longitude)?.stop
     }
 
-    /// A phone that can draw more tags at once, so fewer get merged into bubbles. Every phone
-    /// with 8 GB has an A17 Pro or newer (it reports a bit under 8); the ones the map stutters
-    /// on (#85) have 4 to 6.
+    /// A phone that can spare the work of telling more vehicles apart. Every iPhone with 8 GB
+    /// has an A17 Pro or newer (it reports a bit under 8); the map stutters on older ones (#85).
     private static let roomy = ProcessInfo.processInfo.physicalMemory > 7_000_000_000
 
+    /// The most tags and bubbles the map may hold before vehicles merge the usual way. MapKit's
+    /// work at each refresh and pan goes by their number, and the centre has about 270 with the
+    /// usual merging, on every phone: this stays under that.
+    private static let fineMost = 220
+
+    /// The same, when working out the pins. Changing over swaps every tag on the map, so it
+    /// takes clearly fewer to come apart again at the zoom they were merged at.
+    private func fineLimit(across width: Double) -> Int {
+        guard Self.roomy, !lowPower else { return 0 }
+        return fine ? Self.fineMost : turn.cell == Wanted.cell(across: width) ? 170 : 190
+    }
+
     /// Tags on screen above which a refresh moves them without the glide.
-    private static let glideLimit = roomy ? 80 : 40
+    private static let glideLimit = 40
 
     /// Stop names show on the map below this span (degrees of longitude, about 1 km across).
     private static let stopNameSpan = 0.015
@@ -868,8 +879,15 @@ struct HuntView: View, Equatable {
             }
         }
         .foregroundStyle(Palette.foilDeep)
-        .background { Foil(animated: true).clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous)) }
-        .shadow(color: Palette.foilInk.opacity(0.35), radius: 10, y: 4)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+            // The shadow is a still shape's, under the foil: the turning foil's own was blurred
+            // again on every frame. Opened up, the foil holds still: that much of it turning
+            // kept the graphics chip busy for as long as the list was open.
+            shape.fill(Palette.foilInk)
+                .shadow(color: Palette.foilInk.opacity(0.35), radius: 10, y: 4)
+                .overlay { Foil(animated: !listed).clipShape(shape) }
+        }
         .padding(.horizontal, 20)
     }
 
@@ -1932,7 +1950,7 @@ struct HuntView: View, Equatable {
             let regionCenter = region.map { ($0.center.latitude, $0.center.longitude) }
             let regionSpan = region.map { ($0.span.latitudeDelta, $0.span.longitudeDelta) }
             let glideLimit = Self.glideLimit
-            let roomy = Self.roomy
+            let fineLimit = regionSpan.map { fineLimit(across: $0.1) } ?? 0
 
             let result = await Task.detached(priority: .userInitiated) {
                 let stats: CollectionStats
@@ -2007,11 +2025,8 @@ struct HuntView: View, Equatable {
                 }
                 let rest = onMapPins.filter { $0.id != currentSelectedId }
                 let loneSelected = onMapPins.filter { $0.id == currentSelectedId }.map { PinGroup(lead: $0, pins: [$0]) }
-                let grouped: [PinGroup] = if let rs = regionSpan {
-                    Wanted.group(rest, cellLon: Wanted.cell(across: rs.1, fine: roomy), latitude: 52.23) + loneSelected
-                } else {
-                    loneSelected + rest.map { PinGroup(lead: $0, pins: [$0]) }
-                }
+                let merged = regionSpan.map { Wanted.group(rest, across: $0.1, fineLimit: fineLimit) }
+                let grouped = (merged?.groups ?? rest.map { PinGroup(lead: $0, pins: [$0]) }) + loneSelected
                 let lone = grouped.filter { $0.pins.count == 1 }.map(\.lead)
 
                 func near(_ pin: WantedPin, screens: Double) -> Bool {
@@ -2033,7 +2048,8 @@ struct HuntView: View, Equatable {
                 let wraps = Wanted.wrapsOut(snapshot: snapshot, catalog: catalog, caught: stats,
                                             lat: fromCoord.0, lon: fromCoord.1, from: userCoord)
                 let shouldGlide = animated && lone.count(where: { near($0, screens: 1) }) <= glideLimit
-                return (stats: stats, next: next, placed: placed, coordinates: coordinates, wraps: wraps, shouldGlide: shouldGlide)
+                return (stats: stats, next: next, placed: placed, coordinates: coordinates, wraps: wraps, shouldGlide: shouldGlide,
+                        fine: merged?.fine ?? false)
             }.value
 
             guard !Task.isCancelled, turn.active, snapshot.fetched == service.snapshot?.fetched else { return }
@@ -2050,6 +2066,8 @@ struct HuntView: View, Equatable {
             matches = result.placed
             if wrapsOut != result.wraps { wrapsOut = result.wraps }
 
+            if fine != result.fine { fine = result.fine }
+            if let regionSpan { turn.cell = Wanted.cell(across: regionSpan.1) }
             let pinsChanged = pins != result.next
             let coordsChanged = nowCoordinates != result.coordinates
             if pinsChanged || coordsChanged {
@@ -2460,6 +2478,8 @@ private struct WantedPinView: View {
 private final class MapTurn {
     @ObservationIgnored var active = false
     @ObservationIgnored var pending: MapCameraUpdateContext?
+    /// The zoom `HuntView.fine` was last decided at (`Wanted.cell`).
+    @ObservationIgnored var cell = 0.0
     /// Degrees clockwise from north.
     private(set) var heading: Double = 0
     /// The same in 5° steps, for the pins' arrows (eight of them, 45° apart): a smooth turn
@@ -3220,19 +3240,17 @@ private struct MessageCard: View {
 }
 
 private extension View {
-    /// A card floating over the map: glass like the controls, but tinted dark enough that pins
-    /// and street names don't get in the way of the text. Solid before iOS 26.
-    @ViewBuilder
-    func huntCard(radius: CGFloat = 20, stroke: Color = Palette.hairline) -> some View {
+    /// A card floating over the map, drawn to look like the glass around it: its grey and its lit
+    /// top edge, but solid. Real glass this big is worked out again on every frame of a pan, and
+    /// pins and street names showing through the text made it hard to read.
+    func huntCard(radius: CGFloat = 20, stroke: Color? = nil) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if #available(iOS 26, *) {
-            glassEffect(.regular.tint(Palette.bg.opacity(0.7)), in: shape)
-                .overlay(shape.stroke(stroke))
-        } else {
-            background(Palette.card, in: shape)
-                .overlay(shape.stroke(stroke))
+        let rim = LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.07)], startPoint: .top, endPoint: .bottom)
+        return background {
+            shape.fill(Color(hex: 0x1C1F22))
                 .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
         }
+        .overlay(shape.strokeBorder(stroke.map(AnyShapeStyle.init) ?? AnyShapeStyle(rim), lineWidth: 1))
     }
 
     @ViewBuilder

@@ -720,12 +720,20 @@ public struct PinGroup: Identifiable, Equatable, Sendable {
 }
 
 extension Wanted {
-    /// The side of the squares `group` merges within, for a map `span` degrees of longitude
-    /// wide: about a tenth of the screen, a bit under a tag. `fine` halves it up to a little
-    /// past the 3 km view; further out a crowd of tags on top of each other says less than bubbles.
-    /// Snapped to powers of two, so the squares only change when you really zoom.
-    public static func cell(across span: Double, fine: Bool) -> Double {
-        pow(2, log2(span / (fine && span < 0.13 ? 20 : 10)).rounded())
+    /// The side of the squares pins merge within on a map `span` degrees of longitude wide: about
+    /// a tenth of it, a bit under a tag. Snapped to powers of two, so a nudge of the map (or a
+    /// tap) doesn't redraw every group; they only change when you really zoom.
+    public static func cell(across span: Double) -> Double { pow(2, log2(span / 10).rounded()) }
+
+    /// Merges pins for a map that wide, within those squares, or half the size when that leaves
+    /// no more than `fineLimit` on the map. A fixed latitude, so they don't shift as you pan.
+    public static func group(_ pins: [WantedPin], across span: Double, fineLimit: Int) -> (groups: [PinGroup], fine: Bool) {
+        let cell = cell(across: span)
+        if fineLimit > 0 {
+            let fine = group(pins, cellLon: cell / 2, latitude: 52.23)
+            if fine.count <= fineLimit { return (fine, true) }
+        }
+        return (group(pins, cellLon: cell, latitude: 52.23), false)
     }
 
     /// Buckets pins into fixed map squares `cellLon` degrees wide (and as tall on screen).

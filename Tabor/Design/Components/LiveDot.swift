@@ -60,7 +60,9 @@ struct LiveDot: UIViewRepresentable {
             breathe.autoreverses = true
             breathe.repeatCount = .infinity
             breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            breathe.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+            // Plenty for a fade this slow and this small. Every frame of it redraws the glass
+            // around the dot too, the whole time HUNT is open.
+            breathe.preferredFrameRateRange = CAFrameRateRange(minimum: 5, maximum: 10, preferred: 8)
             layer.add(breathe, forKey: "breathe")
         }
     }
