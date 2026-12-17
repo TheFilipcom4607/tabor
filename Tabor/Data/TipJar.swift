@@ -14,6 +14,7 @@ final class TipJar {
     static let ids = [supporterID, "com.filipmanikowski.tabor.tip", "com.filipmanikowski.tabor.tip.big"]
     /// Remembered so the heart shows at once, before StoreKit answers.
     private static let supporterKey = "supporter"
+    private static let bigSupporterKey = "bigSupporter"
 
     enum Outcome { case thanks, pending, cancelled, failed }
 
@@ -34,6 +35,17 @@ final class TipJar {
         true
         #else
         tipped
+        #endif
+    }
+    /// Either of the bigger two tips, which also unlock the holographic icon.
+    private(set) var tippedBig = UserDefaults.standard.bool(forKey: bigSupporterKey) {
+        didSet { UserDefaults.standard.set(tippedBig, forKey: Self.bigSupporterKey) }
+    }
+    var isBigSupporter: Bool {
+        #if DEBUG
+        true
+        #else
+        tippedBig
         #endif
     }
     /// The one-off unlock, which can't be bought twice.
@@ -103,14 +115,17 @@ final class TipJar {
     /// Supporter if any tip on this account wasn't refunded. An empty history (offline, not
     /// synced yet) keeps what we knew; only a refund takes the heart away.
     func refresh() async {
-        var any = false, unlock = false, refunded = false
+        var any = false, unlock = false, big = false, refunded = false
         for await result in Transaction.all {
             guard case .verified(let t) = result, Self.ids.contains(t.productID) else { continue }
             if t.revocationDate != nil { refunded = true; continue }
             any = true
-            if t.productID == Self.supporterID { unlock = true }
+            if t.productID == Self.supporterID { unlock = true } else { big = true }
         }
-        if any || refunded { tipped = any }
+        if any || refunded {
+            tipped = any
+            tippedBig = big
+        }
         ownsSupporter = unlock
     }
 }

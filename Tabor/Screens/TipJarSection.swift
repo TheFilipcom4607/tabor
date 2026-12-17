@@ -200,8 +200,8 @@ struct TipRows: View {
     }
 }
 
-/// Settings › Support TABOR: three tips. Any tip unlocks six extra app icons (#62); badges and
-/// everything else stay free.
+/// Settings › Support TABOR: three tips. Any tip unlocks six extra app icons (#62), the bigger two
+/// a holographic one as well; badges and everything else stay free.
 struct TipJarSection: View {
     @State private var checkout = TipCheckout()
     @State private var restoring = false
@@ -221,6 +221,7 @@ struct TipJarSection: View {
             Text("Support TABOR")
         } footer: {
             Text(SupportCopy.cost) + Text(" ") + Text(SupportCopy.perks)
+                + Text(" ") + Text("The bigger two unlock a holographic icon too.")
                 + Text(" ") + Text("Badges and everything else stay free.")
         }
         .task { await TipJar.shared.load() }

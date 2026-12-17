@@ -153,7 +153,32 @@ func yutongShape() -> Shape {
                  arms: [arm, mirrored(arm)], heads: [head, mirrored(head)])
 }
 
-func render(_ variant: Variant, on backdrop: Backdrop = .black, vehicle: Vehicle = .yutong) -> CGImage {
+/// The app's holographic foil (`Palette.foil`, what event wraps wear) with slanted glints.
+func foilSheet(_ ctx: CGContext, _ v: Variant) {
+    let hues: [UInt32] = v == .tinted ? [0xFFFFFF, 0xB4B4B4, 0xF4F4F4, 0xA8A8A8, 0xE8E8E8, 0xFFFFFF]
+        : [0xFF7AD9, 0xB98CFF, 0x7FD4FF, 0x8CF5CF, 0xFFE58A, 0xFF7AD9]
+    let g = CGGradient(colorsSpace: nil, colors: hues.map { rgb($0) } as CFArray, locations: nil)!
+    ctx.drawLinearGradient(g, start: CGPoint(x: 230, y: 180), end: CGPoint(x: 800, y: 880),
+                           options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+    for (x, w, a) in [(120, 70, 0.34), (225, 22, 0.28), (430, 120, 0.26), (585, 26, 0.34), (770, 80, 0.30), (880, 24, 0.26)] as [(CGFloat, CGFloat, CGFloat)] {
+        fill(ctx, soft([(x + 260, 60, 0), (x + 260 + w, 60, 0), (x - 160 + w, 980, 0), (x - 160, 980, 0)]), rgb(0xFFFFFF, a))
+    }
+}
+
+/// A four-pointed glint.
+func sparkle(_ ctx: CGContext, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+    let p = CGMutablePath(); p.move(to: CGPoint(x: x, y: y - r))
+    for (dx, dy) in [(1, 0), (0, 1), (-1, 0), (0, -1)] as [(CGFloat, CGFloat)] {
+        p.addQuadCurve(to: CGPoint(x: x + dx * r, y: y + dy * r), control: CGPoint(x: x, y: y))
+    }
+    ctx.saveGState()
+    ctx.setShadow(offset: .zero, blur: 18, color: rgb(0xFFFFFF, 0.8))
+    fill(ctx, p, rgb(0xFFFFFF))
+    ctx.restoreGState()
+}
+
+/// `foil`: the die-cut edge in holographic foil, for the bigger tips' icon.
+func render(_ variant: Variant, on backdrop: Backdrop = .black, vehicle: Vehicle = .yutong, foil: Bool = false) -> CGImage {
     let ctx = CGContext(data: nil, width: Int(S), height: Int(S), bitsPerComponent: 8, bytesPerRow: 0,
                         space: CGColorSpace(name: CGColorSpace.sRGB)!,
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -164,7 +189,10 @@ func render(_ variant: Variant, on backdrop: Backdrop = .black, vehicle: Vehicle
     if variant != .dark {
         let backdrop = variant == .tinted ? .black : backdrop
         ctx.setFillColor(backdrop.fill); ctx.fill(CGRect(x: 0, y: 0, width: S, height: S))
-        let glow = CGGradient(colorsSpace: nil, colors: [rgb(0xFFCE00, backdrop.glow), rgb(0xFFCE00, 0)] as CFArray,
+        // Violet behind the foil: the warm one muddies it.
+        let hue: UInt32 = !foil ? 0xFFCE00 : variant == .tinted ? 0xFFFFFF : 0x9A6BFF
+        let strength = !foil ? backdrop.glow : variant == .tinted ? 0.12 : 0.42
+        let glow = CGGradient(colorsSpace: nil, colors: [rgb(hue, strength), rgb(hue, 0)] as CFArray,
                               locations: [0, 1])!
         ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 512, y: 470), startRadius: 0,
                                endCenter: CGPoint(x: 512, y: 470), endRadius: 520, options: [])
@@ -196,8 +224,18 @@ func render(_ variant: Variant, on backdrop: Backdrop = .black, vehicle: Vehicle
         ctx.addPath(p); ctx.setLineWidth(border * 2); ctx.drawPath(using: .fillStroke)
     }
     for a in sh.arms { ctx.addPath(a); ctx.setLineWidth(sh.armWidth + border * 2); ctx.strokePath() }
+    if foil { ctx.setBlendMode(.sourceAtop); foilSheet(ctx, variant) }
     ctx.endTransparencyLayer()
     ctx.restoreGState()
+    if foil {
+        // A white line keeps the dark mirrors and the bus off the rainbow.
+        ctx.setFillColor(rgb(0xFFFFFF)); ctx.setStrokeColor(rgb(0xFFFFFF))
+        ctx.setLineJoin(.round); ctx.setLineCap(.round)
+        for p in [sh.bodyPath] + sh.heads + sh.wheels.map({ rounded($0, 26) }) {
+            ctx.addPath(p); ctx.setLineWidth(32); ctx.drawPath(using: .fillStroke)
+        }
+        for a in sh.arms { ctx.addPath(a); ctx.setLineWidth(sh.armWidth + 32); ctx.strokePath() }
+    }
 
     // 2. Mirrors and tyres, under the body.
     ctx.setLineCap(.round); ctx.setLineJoin(.round)
@@ -217,9 +255,16 @@ func render(_ variant: Variant, on backdrop: Backdrop = .black, vehicle: Vehicle
     ctx.saveGState()
     ctx.addPath(sh.bodyPath); ctx.clip()
     vehicle.face(ctx, sh.bodyRect, c)
+    if foil {
+        // A faint rainbow over the bus, which mostly shows in the dark glass.
+        ctx.setBlendMode(.screen); ctx.setAlpha(0.15)
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil); foilSheet(ctx, variant); ctx.endTransparencyLayer()
+    }
     ctx.restoreGState()
 
     ctx.restoreGState()
+
+    if foil { sparkle(ctx, 846, 172, 74); sparkle(ctx, 908, 268, 30); sparkle(ctx, 176, 700, 46) }
 
     // 4. The little white number tag, stuck over the corner like a second sticker.
     numberTag(ctx, vehicle.tag)
@@ -760,14 +805,14 @@ func write(_ img: CGImage, _ path: URL, size: Int? = nil, opaque: Bool = false) 
     try! NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])!.write(to: path)
 }
 
-func iconSet(_ name: String, on backdrop: Backdrop = .black, vehicle: Vehicle = .yutong) {
+func iconSet(_ name: String, on backdrop: Backdrop = .black, vehicle: Vehicle = .yutong, foil: Bool = false) {
     let dir = assets.appendingPathComponent("\(name).appiconset")
     try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    let light = render(.normal, on: backdrop, vehicle: vehicle)
+    let light = render(.normal, on: backdrop, vehicle: vehicle, foil: foil)
     write(light, dir.appendingPathComponent("\(name).png"), opaque: true)
     // The dark icon is meant to be transparent: iOS puts it on its own dark backdrop.
-    write(render(.dark, vehicle: vehicle), dir.appendingPathComponent("\(name)-Dark.png"))
-    write(render(.tinted, vehicle: vehicle), dir.appendingPathComponent("\(name)-Tinted.png"), opaque: true)
+    write(render(.dark, vehicle: vehicle, foil: foil), dir.appendingPathComponent("\(name)-Dark.png"))
+    write(render(.tinted, vehicle: vehicle, foil: foil), dir.appendingPathComponent("\(name)-Tinted.png"), opaque: true)
     try! iconContents(name).write(to: dir.appendingPathComponent("Contents.json"), atomically: true, encoding: .utf8)
     // Alternate icons can't be loaded as images, so Settings shows a small copy of each.
     imageSet("\(name)-Preview", light, size: 180)
@@ -822,5 +867,7 @@ iconSet("AppIcon-Konstal", vehicle: .konstal)
 iconSet("AppIcon-Swing", vehicle: .swing)
 iconSet("AppIcon-Solcity", vehicle: .solcity)
 iconSet("AppIcon-Vectio", vehicle: .vectio)
+// The bigger two tips' one: the main Yutong with a foil edge.
+iconSet("AppIcon-Holo", foil: true)
 imageSet("WelcomeSticker", render(.dark))
 print("wrote icons to \(assets.path)")

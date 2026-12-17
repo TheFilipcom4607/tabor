@@ -5,7 +5,7 @@ import UIKit
 /// sets come from `scripts/make_icon.swift`; each needs its name in the target's
 /// ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case black, white, blue, urbino, rotem, konstal, swing, solcity, vectio
+    case black, white, blue, urbino, rotem, konstal, swing, solcity, vectio, holo
 
     var id: Self { self }
 
@@ -21,6 +21,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         case .swing: "AppIcon-Swing"
         case .solcity: "AppIcon-Solcity"
         case .vectio: "AppIcon-Vectio"
+        case .holo: "AppIcon-Holo"
         }
     }
 
@@ -38,11 +39,19 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         case .swing: "Swing"
         case .solcity: "Solcity"
         case .vectio: "Vectio C"
+        case .holo: "Holo"
         }
     }
 
-    /// Unlocked by any tip. Only extra icons, never anything you need.
-    var forSupporters: Bool { ![.black, .white, .blue].contains(self) }
+    /// What unlocks it. Only extra icons, never anything you need.
+    enum Unlock { case free, anyTip, biggerTip }
+    var unlock: Unlock {
+        switch self {
+        case .black, .white, .blue: .free
+        case .holo: .biggerTip
+        default: .anyTip
+        }
+    }
 
     @MainActor
     static var current: AppIconChoice {
@@ -58,33 +67,50 @@ struct AppIconSection: View {
 
     var body: some View {
         Section {
-            grid(AppIconChoice.allCases.filter { !$0.forSupporters })
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 5) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 10, weight: .bold))
-                    Text(String(localized: "FOR SUPPORTERS").sentenceCased)
-                        .font(TaborFont.grotesk(12.5, 600))
-                }
-                .foregroundStyle(Palette.yellow)
-                grid(AppIconChoice.allCases.filter(\.forSupporters))
-            }
+            grid(.free)
+            group(.anyTip, String(localized: "FOR SUPPORTERS"), symbol: "heart.fill", color: Palette.yellow)
+            group(.biggerTip, String(localized: "FOR BIGGER TIPS"), symbol: "sparkles", color: Palette.foilInk)
         } header: {
             Text("App icon")
         } footer: {
-            if !jar.isSupporter { Text("Any tip in Support TABOR unlocks these.") }
+            if !jar.isSupporter {
+                Text("Any tip in Support TABOR unlocks the vehicles. Either of the bigger two unlocks the holographic icon too.")
+            } else if !jar.isBigSupporter {
+                Text("Either of the bigger two tips in Support TABOR unlocks the holographic icon.")
+            }
         }
         .animation(.snappy, value: current)
         // A refunded tip takes its icons back with it.
-        .task(id: jar.isSupporter) {
-            guard current.forSupporters, !jar.isSupporter else { return }
+        .task(id: [jar.isSupporter, jar.isBigSupporter]) {
+            guard locked(current) else { return }
             select(.black)
         }
     }
 
-    private func grid(_ choices: [AppIconChoice]) -> some View {
+    private func locked(_ choice: AppIconChoice) -> Bool {
+        switch choice.unlock {
+        case .free: false
+        case .anyTip: !jar.isSupporter
+        case .biggerTip: !jar.isBigSupporter
+        }
+    }
+
+    private func group(_ unlock: AppIconChoice.Unlock, _ title: String, symbol: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: 10, weight: .bold))
+                Text(title.sentenceCased)
+                    .font(TaborFont.grotesk(12.5, 600))
+            }
+            .foregroundStyle(color)
+            grid(unlock)
+        }
+    }
+
+    private func grid(_ unlock: AppIconChoice.Unlock) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 16) {
-            ForEach(choices) { button($0) }
+            ForEach(AppIconChoice.allCases.filter { $0.unlock == unlock }) { button($0) }
         }
         .padding(.vertical, 6)
     }
@@ -99,7 +125,8 @@ struct AppIconSection: View {
 
     private func button(_ choice: AppIconChoice) -> some View {
         let on = current == choice
-        let locked = choice.forSupporters && !jar.isSupporter
+        let locked = locked(choice)
+        let big = choice.unlock == .biggerTip
         return Button {
             guard !on else { return }
             guard !locked else { return Haptics.shared.nope() }
@@ -118,9 +145,9 @@ struct AppIconSection: View {
                     .opacity(locked ? 0.45 : 1)
                     .overlay(alignment: .bottomTrailing) {
                         if locked {
-                            Image(systemName: "heart.fill")
+                            Image(systemName: big ? "sparkles" : "heart.fill")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Palette.yellow)
+                                .foregroundStyle(big ? Palette.foilInk : Palette.yellow)
                                 .padding(5)
                                 .background(Palette.card, in: Circle())
                                 .offset(x: 4, y: 4)
@@ -143,6 +170,8 @@ struct AppIconSection: View {
         // Custom ButtonStyle rather than the list default, or a List row fires every button in it on any tap.
         .buttonStyle(RowPressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityHint(locked ? Text("Any tip in Support TABOR unlocks these.") : Text(verbatim: ""))
+        .accessibilityHint(!locked ? Text(verbatim: "")
+            : big ? Text("Either of the bigger two tips in Support TABOR unlocks the holographic icon.")
+            : Text("Any tip in Support TABOR unlocks these."))
     }
 }

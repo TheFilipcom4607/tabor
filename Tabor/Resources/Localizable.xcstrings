@@ -2033,6 +2033,46 @@
         }
       }
     },
+    "FOR BIGGER TIPS": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZA WIĘKSZY NAPIWEK"
+          }
+        }
+      }
+    },
+    "Any tip in Support TABOR unlocks the vehicles. Either of the bigger two unlocks the holographic icon too.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dowolny napiwek w sekcji „Wesprzyj TABOR” odblokuje pojazdy, a każdy z dwóch większych także ikonę holograficzną."
+          }
+        }
+      }
+    },
+    "Either of the bigger two tips in Support TABOR unlocks the holographic icon.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikonę holograficzną odblokujesz jednym z dwóch większych napiwków w sekcji „Wesprzyj TABOR”."
+          }
+        }
+      }
+    },
+    "The bigger two unlock a holographic icon too.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dwa większe odblokowują też ikonę holograficzną."
+          }
+        }
+      }
+    },
     "FOR SUPPORTERS": {
       "localizations": {
         "pl": {
