@@ -5,7 +5,7 @@ import UIKit
 /// sets come from `scripts/make_icon.swift`; each needs its name in the target's
 /// ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case black, white, blue, urbino, rotem, konstal
+    case black, white, blue, urbino, rotem, konstal, swing, solcity, vectio
 
     var id: Self { self }
 
@@ -18,6 +18,9 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         case .urbino: "AppIcon-Urbino"
         case .rotem: "AppIcon-Rotem"
         case .konstal: "AppIcon-Konstal"
+        case .swing: "AppIcon-Swing"
+        case .solcity: "AppIcon-Solcity"
+        case .vectio: "AppIcon-Vectio"
         }
     }
 
@@ -32,11 +35,14 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
         case .urbino: "Urbino"
         case .rotem: "Rotem"
         case .konstal: "105Na"
+        case .swing: "Swing"
+        case .solcity: "Solcity"
+        case .vectio: "Vectio C"
         }
     }
 
     /// Unlocked by any tip. Only extra icons, never anything you need.
-    var forSupporters: Bool { [.urbino, .rotem, .konstal].contains(self) }
+    var forSupporters: Bool { ![.black, .white, .blue].contains(self) }
 
     @MainActor
     static var current: AppIconChoice {
@@ -45,14 +51,14 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     }
 }
 
-/// Settings › App icon: a row of the icons, tap one to switch; the supporters' row below.
+/// Settings › App icon: a row of the icons, tap one to switch; the supporters’ rows below.
 struct AppIconSection: View {
     @State private var current = AppIconChoice.current
     private let jar = TipJar.shared
 
     var body: some View {
         Section {
-            row(AppIconChoice.allCases.filter { !$0.forSupporters })
+            grid(AppIconChoice.allCases.filter { !$0.forSupporters })
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 5) {
                     Image(systemName: "heart.fill")
@@ -61,7 +67,7 @@ struct AppIconSection: View {
                         .font(TaborFont.grotesk(12.5, 600))
                 }
                 .foregroundStyle(Palette.yellow)
-                row(AppIconChoice.allCases.filter(\.forSupporters))
+                grid(AppIconChoice.allCases.filter(\.forSupporters))
             }
         } header: {
             Text("App icon")
@@ -76,8 +82,8 @@ struct AppIconSection: View {
         }
     }
 
-    private func row(_ choices: [AppIconChoice]) -> some View {
-        HStack(spacing: 12) {
+    private func grid(_ choices: [AppIconChoice]) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 16) {
             ForEach(choices) { button($0) }
         }
         .padding(.vertical, 6)

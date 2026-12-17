@@ -94,7 +94,7 @@ struct Shape {
 /// Which vehicle the sticker shows. The Yutong is the main icon; the others are the tip
 /// jar's thank-you icons.
 enum Vehicle {
-    case yutong, urbino, rotem, konstal
+    case yutong, urbino, rotem, konstal, swing, solcity, vectio
 
     /// A real fleet number of that model.
     var tag: String {
@@ -102,7 +102,10 @@ enum Vehicle {
         case .yutong: "1971"
         case .urbino: "5900"
         case .rotem: "4267"
-        case .konstal: "1282"
+        case .konstal: "1296"
+        case .swing: "3167"
+        case .solcity: "1075"
+        case .vectio: "9046"
         }
     }
 
@@ -113,7 +116,10 @@ enum Vehicle {
         case .yutong: yutongShape()
         case .urbino: urbinoShape()
         case .rotem: rotemShape()
-        case .konstal: konstalShape()
+        case .konstal: stickerShape(width: 470, height: 638, roof: 42, base: 12, mirrorY: 105, mirrorHeight: 103, tyres: false)
+        case .swing: swingShape()
+        case .solcity: stickerShape(width: 580, height: 616, roof: 65, base: 19, mirrorY: 80, mirrorHeight: 132, tyres: true)
+        case .vectio: stickerShape(width: 510, height: 636, roof: 38, base: 18, mirrorY: 88, mirrorHeight: 102, tyres: true)
         }
     }
 
@@ -123,6 +129,9 @@ enum Vehicle {
         case .urbino: urbinoFace(ctx, r, c)
         case .rotem: rotemFace(ctx, r, c)
         case .konstal: konstalFace(ctx, r, c)
+        case .vectio: vectioFace(ctx, r, c)
+        case .solcity: solcityFace(ctx, r, c)
+        case .swing: swingFace(ctx, r, c)
         }
     }
 }
@@ -463,64 +472,153 @@ func rotemFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
     }
 }
 
-/// The Konstal 105Na ("akwarium"), proportions from Tramwaje Warszawskie's head-on drawing,
-/// simplified for the icon: a grey roof edge with the route box on top, one dark glass band
-/// across the front (a big windscreen with a sun strip, a narrow pane each side), two square
-/// headlights close together in the middle, red corners round a big black bumper.
-func konstalShape() -> Shape {
-    let r = CGRect(x: 312, y: 290, width: 400, height: 500)
-    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x, y: r.minY + y) }
-    // The body and the route box on its roof, as one silhouette.
-    let p = CGMutablePath()
-    p.addPath(body(r, top: 40, bottom: 20))
-    p.addPath(rounded(CGRect(x: r.minX + 110, y: r.minY - 40, width: 180, height: 52), 12))
-    // Mirror stalks off the top corners, like the others.
+/// Front views in local coordinates, with the mirrors outside the body clip.
+func stickerShape(width: CGFloat, height: CGFloat, roof: CGFloat, base: CGFloat,
+                  mirrorY: CGFloat, mirrorHeight: CGFloat, tyres: Bool) -> Shape {
+    let r = CGRect(x: 512 - width / 2, y: 515 - height / 2, width: width, height: height)
     let arm = CGMutablePath()
-    arm.move(to: pt(24, 50))
-    arm.addCurve(to: pt(-40, 76), control1: pt(0, 34), control2: pt(-40, 44))
-    let head = rounded(CGRect(x: r.minX - 62, y: r.minY + 68, width: 44, height: 104), 16)
-    var shape = Shape(bodyRect: r, bodyPath: p, wheels: [], arms: [arm, mirrored(arm)], heads: [head, mirrored(head)])
-    shape.armWidth = 18
-    return shape
+    arm.move(to: CGPoint(x: r.minX + 16, y: r.minY + mirrorY))
+    arm.addLine(to: CGPoint(x: r.minX - 40, y: r.minY + mirrorY))
+    arm.addLine(to: CGPoint(x: r.minX - 61, y: r.minY + mirrorY + 36))
+    let head = rounded(CGRect(x: r.minX - 84, y: r.minY + mirrorY + 25, width: 46, height: mirrorHeight), 15)
+    let wheels = [r.minX + 42, r.maxX - 130].map { CGRect(x: $0, y: r.maxY - 38, width: 88, height: 80) }
+    return Shape(bodyRect: r, bodyPath: body(r, top: roof, bottom: base), wheels: tyres ? wheels : [],
+                 arms: [arm, mirrored(arm)], heads: [head, mirrored(head)], armWidth: 18)
 }
 
-func konstalFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
-    func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
-        CGRect(x: r.minX + x, y: r.minY + y, width: w, height: h)
-    }
-    let w = r.width
-    ctx.setFillColor(c.yellow); ctx.fill(rect(-20, -60, w + 40, 600))
-    // The route box's display, and the grey roof edge.
-    ctx.setFillColor(c.trim); ctx.addPath(rounded(rect(126, -28, 148, 30), 7)); ctx.fillPath()
-    ctx.setFillColor(c.led)
-    for (x, bw) in [(140.0, 28.0), (178.0, 52.0), (240.0, 22.0)] as [(CGFloat, CGFloat)] {
-        ctx.addPath(rounded(rect(x, -20, bw, 14), 5)); ctx.fillPath()
-    }
-    ctx.setFillColor(rgb(0xC9CDD3)); ctx.fill(rect(-20, 12, w + 40, 20))
-    // One dark band of glass across the front: a narrow pane each side, the big windscreen
-    // in the middle with its sun strip.
-    ctx.setFillColor(c.trim); ctx.fill(rect(0, 32, w, 250))
-    for pane in [rect(16, 44, 64, 226), rect(96, 44, 208, 226), rect(320, 44, 64, 226)] {
-        let path = rounded(pane, 8)
-        ctx.setFillColor(c.glass); ctx.addPath(path); ctx.fillPath()
-    }
-    ctx.setFillColor(rgb(0x050607)); ctx.addPath(rounded(rect(96, 44, 208, 40), 8)); ctx.fillPath()
-    ctx.saveGState(); ctx.addPath(rounded(rect(96, 84, 208, 186), 8)); ctx.clip()
-    let sheen = CGMutablePath()
-    sheen.addLines(between: [CGPoint(x: r.minX + 214, y: r.minY + 84), CGPoint(x: r.minX + 260, y: r.minY + 84),
-                             CGPoint(x: r.minX + 176, y: r.minY + 270), CGPoint(x: r.minX + 130, y: r.minY + 270)])
-    sheen.closeSubpath()
-    ctx.setFillColor(rgb(0xFFFFFF, 0.12)); ctx.addPath(sheen); ctx.fillPath()
+func panel(_ ctx: CGContext, _ color: CGColor, _ x: CGFloat, _ y: CGFloat,
+           _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat = 0) {
+    ctx.setFillColor(color)
+    ctx.addPath(rounded(CGRect(x: x, y: y, width: w, height: h), radius))
+    ctx.fillPath()
+}
+
+/// Draw the left headlight cluster and reflect it across the vehicle.
+func corners(_ ctx: CGContext, width: CGFloat, draw: () -> Void) {
+    draw()
+    ctx.saveGState()
+    ctx.translateBy(x: width, y: 0); ctx.scaleBy(x: -1, y: 1)
+    draw()
     ctx.restoreGState()
-    // Two square headlights close together in the middle, an orange indicator over each.
-    for x in [w / 2 - 70, w / 2 + 70] {
-        ctx.setFillColor(c.trim); ctx.addPath(rounded(rect(x - 26, 340, 52, 46), 12)); ctx.fillPath()
-        ctx.setFillColor(c.lamp); ctx.fillEllipse(in: rect(x - 15, 348, 30, 30))
-        ctx.setFillColor(c.led); ctx.addPath(rounded(rect(x - 18, 314, 36, 12), 5)); ctx.fillPath()
+}
+
+// 105Na #1296: louvred roof, route board in the windscreen and a deep, stepped bumper.
+func konstalFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    ctx.translateBy(x: r.minX, y: r.minY)
+    panel(ctx, c.yellow, 0, 0, 470, 638)
+    for y in [13, 30, 47] as [CGFloat] { panel(ctx, c.trim, 88, y, 294, 9, 4) }
+    panel(ctx, c.glass, 0, 66, 470, 290)
+    panel(ctx, rgb(0x343941), 16, 86, 438, 254, 21)
+    panel(ctx, c.trim, 26, 96, 418, 234, 14)
+    panel(ctx, c.glass, 26, 96, 418, 64, 12)
+    panel(ctx, c.chrome, 38, 101, 114, 66, 7)
+    let seven = CGMutablePath()
+    seven.addLines(between: [CGPoint(x: 73, y: 115), CGPoint(x: 116, y: 115), CGPoint(x: 90, y: 154)])
+    ctx.setStrokeColor(c.glass); ctx.setLineWidth(13); ctx.addPath(seven); ctx.strokePath()
+    let sheen = CGMutablePath()
+    sheen.addLines(between: [CGPoint(x: 228, y: 98), CGPoint(x: 300, y: 98),
+                             CGPoint(x: 199, y: 330), CGPoint(x: 127, y: 330)])
+    ctx.setFillColor(rgb(0xFFFFFF, 0.13)); ctx.addPath(sheen); ctx.fillPath()
+    corners(ctx, width: 470) {
+        panel(ctx, c.trim, 47, 394, 69, 23, 8)
+        panel(ctx, c.led, 53, 399, 57, 13, 5)
+        panel(ctx, c.trim, 47, 424, 69, 56, 10)
+        panel(ctx, c.lamp, 57, 433, 49, 38, 8)
     }
-    // Red corners at the base, the big black bumper between them.
-    ctx.setFillColor(c.red); ctx.fill(rect(0, 428, w, 72))
-    ctx.setFillColor(c.trim); ctx.addPath(rounded(rect(64, 406, w - 128, 94), 14)); ctx.fillPath()
+    panel(ctx, c.red, 0, 504, 470, 134)
+    panel(ctx, c.trim, 0, 490, 470, 66, 10)
+    panel(ctx, rgb(0x08090A), 31, 534, 408, 99, 9)
+    panel(ctx, c.trim, 10, 602, 450, 36, 8)
+}
+
+func swingShape() -> Shape {
+    let r = CGRect(x: 292, y: 185, width: 440, height: 660)
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x, y: r.minY + y) }
+    let p = CGMutablePath()
+    p.move(to: pt(0, 508))
+    p.addLine(to: pt(37, 91))
+    p.addQuadCurve(to: pt(116, 0), control: pt(48, 0))
+    p.addLine(to: pt(324, 0))
+    p.addQuadCurve(to: pt(403, 91), control: pt(392, 0))
+    p.addLine(to: pt(440, 508))
+    p.addQuadCurve(to: pt(397, 660), control: pt(440, 660))
+    p.addLine(to: pt(43, 660))
+    p.addQuadCurve(to: pt(0, 508), control: pt(0, 660))
+    p.closeSubpath()
+    return Shape(bodyRect: r, bodyPath: p, wheels: [], arms: [], heads: [])
+}
+
+// Swing #3167: the yellow nose rises in the middle above one continuous lamp strip.
+func swingFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    ctx.translateBy(x: r.minX, y: r.minY)
+    panel(ctx, c.red, 0, 0, 440, 660)
+    for y in [22, 39, 56] as [CGFloat] { panel(ctx, c.trim, 68, y, 304, 8, 4) }
+    panel(ctx, c.yellow, 0, 88, 440, 572)
+    let glass = CGMutablePath()
+    glass.move(to: CGPoint(x: 0, y: 81))
+    glass.addQuadCurve(to: CGPoint(x: 440, y: 81), control: CGPoint(x: 220, y: 62))
+    glass.addLine(to: CGPoint(x: 440, y: 384))
+    glass.addCurve(to: CGPoint(x: 220, y: 374), control1: CGPoint(x: 403, y: 454), control2: CGPoint(x: 322, y: 374))
+    glass.addCurve(to: CGPoint(x: 0, y: 384), control1: CGPoint(x: 118, y: 374), control2: CGPoint(x: 37, y: 454))
+    glass.closeSubpath()
+    windscreen(ctx, glass, display: CGRect(x: 118, y: 83, width: 204, height: 70), c)
+    panel(ctx, c.glass, 42, 436, 356, 55, 27)
+    panel(ctx, rgb(0x454950), 113, 469, 214, 11, 5)
+    corners(ctx, width: 440) {
+        panel(ctx, c.led, 52, 450, 27, 27, 13)
+        panel(ctx, c.lamp, 85, 447, 33, 33, 16)
+    }
+    panel(ctx, c.glass, 0, 508, 440, 152)
+    panel(ctx, c.trim, 0, 514, 440, 62, 16)
+    panel(ctx, rgb(0x383B40), 20, 522, 400, 9, 4)
+    panel(ctx, c.trim, 47, 620, 346, 21, 10)
+}
+
+// Solcity 12 #1075: split glass and two levels of round lamps at the corners.
+func solcityFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    ctx.translateBy(x: r.minX, y: r.minY)
+    panel(ctx, c.yellow, 0, 0, 580, 616)
+    panel(ctx, c.chrome, 0, 0, 580, 42)
+    windscreen(ctx, rounded(CGRect(x: 0, y: 24, width: 580, height: 392), 24),
+               display: CGRect(x: 116, y: 38, width: 348, height: 94), c)
+    panel(ctx, rgb(0x363A40), 280, 138, 20, 272)
+    panel(ctx, c.red, 0, 530, 580, 86)
+    corners(ctx, width: 580) {
+        panel(ctx, c.trim, 0, 487, 136, 44, 16)
+        panel(ctx, c.led, 10, 495, 28, 28, 14)
+        panel(ctx, c.lamp, 46, 489, 40, 40, 20)
+        panel(ctx, c.chrome, 95, 497, 24, 24, 12)
+        panel(ctx, c.trim, 0, 539, 259, 14, 7)
+        panel(ctx, c.lamp, 60, 567, 24, 24, 12)
+    }
+    panel(ctx, c.trim, 266, 495, 48, 48, 24)
+    panel(ctx, c.chrome, 273, 502, 34, 34, 17)
+    plate(ctx, center: CGPoint(x: 290, y: 583), electric: false)
+}
+
+// ReloBus Vectio C mild hybrid #9046: black intake above a silver band and swept lamps.
+func vectioFace(_ ctx: CGContext, _ r: CGRect, _ c: Palette) {
+    ctx.translateBy(x: r.minX, y: r.minY)
+    panel(ctx, c.yellow, 0, 0, 510, 636)
+    windscreen(ctx, rounded(CGRect(x: 0, y: 0, width: 510, height: 420), 16),
+               display: CGRect(x: 81, y: 16, width: 348, height: 96), c)
+    panel(ctx, c.red, 0, 572, 510, 64)
+    panel(ctx, c.chrome, 0, 550, 510, 40)
+    let intake = CGMutablePath()
+    intake.addLines(between: [CGPoint(x: 161, y: 492), CGPoint(x: 349, y: 492),
+                              CGPoint(x: 328, y: 529), CGPoint(x: 182, y: 529)])
+    intake.closeSubpath()
+    ctx.setLineJoin(.round); ctx.setLineWidth(9); ctx.setStrokeColor(c.glass); ctx.setFillColor(c.glass)
+    ctx.addPath(intake); ctx.drawPath(using: .fillStroke)
+    corners(ctx, width: 510) {
+        let pod = CGMutablePath()
+        pod.addLines(between: [CGPoint(x: 0, y: 518), CGPoint(x: 101, y: 552),
+                               CGPoint(x: 111, y: 590), CGPoint(x: 0, y: 590)])
+        ctx.setFillColor(c.trim); ctx.addPath(pod); ctx.fillPath()
+        panel(ctx, c.lamp, 10, 542, 39, 39, 19)
+        panel(ctx, c.led, 60, 556, 24, 24, 12)
+    }
+    plate(ctx, center: CGPoint(x: 255, y: 612), electric: false)
 }
 
 func numberTag(_ ctx: CGContext, _ text: String) {
@@ -608,7 +706,7 @@ func imageSet(_ name: String, _ img: CGImage, size: Int? = nil) {
 // --preview <dir>: draws every vehicle there, leaving the asset catalog alone.
 if let i = CommandLine.arguments.firstIndex(of: "--preview"), i + 1 < CommandLine.arguments.count {
     let dir = URL(fileURLWithPath: CommandLine.arguments[i + 1])
-    for (name, v) in [("yutong", Vehicle.yutong), ("urbino", .urbino), ("rotem", .rotem), ("konstal", .konstal)] {
+    for (name, v) in [("yutong", Vehicle.yutong), ("urbino", .urbino), ("rotem", .rotem), ("swing", .swing), ("solcity", .solcity), ("vectio", .vectio), ("konstal", .konstal)] {
         write(render(.normal, vehicle: v), dir.appendingPathComponent("\(name).png"), size: 512)
         write(render(.dark, vehicle: v), dir.appendingPathComponent("\(name)-dark.png"), size: 512)
         write(render(.tinted, vehicle: v), dir.appendingPathComponent("\(name)-tinted.png"), size: 512)
@@ -624,5 +722,8 @@ iconSet("AppIcon-Blue", on: .blue)
 iconSet("AppIcon-Urbino", vehicle: .urbino)
 iconSet("AppIcon-Rotem", vehicle: .rotem)
 iconSet("AppIcon-Konstal", vehicle: .konstal)
+iconSet("AppIcon-Swing", vehicle: .swing)
+iconSet("AppIcon-Solcity", vehicle: .solcity)
+iconSet("AppIcon-Vectio", vehicle: .vectio)
 imageSet("WelcomeSticker", render(.dark))
 print("wrote icons to \(assets.path)")

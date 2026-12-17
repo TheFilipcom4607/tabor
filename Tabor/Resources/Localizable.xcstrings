@@ -71,12 +71,12 @@
         }
       }
     },
-    "Any tip puts a heart next to ME, unlocks three extra app icons and a gold rim on the cards you share.": {
+    "Any tip puts a heart next to ME, unlocks six extra app icons and a gold rim on the cards you share.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Każdy napiwek dodaje serduszko przy ME, odblokowuje trzy dodatkowe ikony aplikacji i złotą ramkę na kartach, które udostępniasz."
+            "value": "Każdy napiwek dodaje serduszko przy ME, odblokowuje sześć dodatkowych ikon aplikacji i złotą ramkę na kartach, które udostępniasz."
           }
         }
       }
@@ -6464,12 +6464,12 @@
         }
       }
     },
-    "TABOR is free, with no ads. Tips pay for the server behind HUNT's live map and the Apple developer fee. Any tip puts a heart next to ME and unlocks three extra app icons; badges and everything else stay free.": {
+    "TABOR is free, with no ads. Tips pay for the server behind HUNT's live map and the Apple developer fee. Any tip puts a heart next to ME and unlocks six extra app icons; badges and everything else stay free.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "TABOR jest darmowy i bez reklam. Napiwki pokrywają koszt serwera, z którego HUNT bierze pozycje pojazdów na żywo, i roczną opłatę dla Apple. Każdy napiwek dodaje serduszko przy ME i odblokowuje trzy dodatkowe ikony aplikacji. Odznaki i cała reszta pozostają za darmo."
+            "value": "TABOR jest darmowy i bez reklam. Napiwki pokrywają koszt serwera, z którego HUNT bierze pozycje pojazdów na żywo, i roczną opłatę dla Apple. Każdy napiwek dodaje serduszko przy ME i odblokowuje sześć dodatkowych ikon aplikacji. Odznaki i cała reszta pozostają za darmo."
           }
         }
       }

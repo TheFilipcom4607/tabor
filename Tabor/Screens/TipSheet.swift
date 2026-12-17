@@ -55,7 +55,7 @@ struct TipSheet: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     fact("server.rack", "About 55 zł a month keeps it running: the server behind HUNT's live map and Apple's developer fee.")
-                    fact("sparkles", "Any tip puts a heart next to ME, unlocks three extra app icons and a gold rim on the cards you share.")
+                    fact("sparkles", "Any tip puts a heart next to ME, unlocks six extra app icons and a gold rim on the cards you share.")
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
