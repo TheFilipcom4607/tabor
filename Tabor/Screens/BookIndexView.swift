@@ -200,7 +200,9 @@ private struct BookIndexList: View, Equatable {
             .frame(width: scrollWidth)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if $0 > 0 { scrollWidth = $0 } }
+        // Whole points only. A width a hair over (402.00000001) came back from the content a
+        // rounding error wider, was set as its width again, and so on for ever: the app froze.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded(.down) } action: { if $0 > 0 { scrollWidth = $0 } }
         .scrollIndicators(.hidden)
         .softTopEdge()
     }
