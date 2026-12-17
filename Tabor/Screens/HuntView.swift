@@ -595,7 +595,7 @@ struct HuntView: View, Equatable {
         })
         let selectedPin = shown.first { $0.id == selectedId }
         let now = selectedPin.flatMap(creeping)
-        let pinGroups = groups(shown)
+        let pinGroups = turn.same(groups(shown))
         return HuntMapView(
             position: $position,
             selection: selection,
@@ -2358,6 +2358,16 @@ private final class MapTurn {
     @ObservationIgnored private(set) var camera: MapCamera?
     /// Where it last came to rest.
     @ObservationIgnored private var settled: MapCamera?
+    /// The pins last handed to the map.
+    @ObservationIgnored private var groups: [PinGroup] = []
+
+    /// The array from last time when the pins are the same. The map keeps the whole array with
+    /// each pin and compares them all on an update: one rebuilt with the same pins was gone
+    /// through once per pin, seconds at a time on an iPhone 12. The very same array is equal at once.
+    func same(_ new: [PinGroup]) -> [PinGroup] {
+        if new != groups { groups = new }
+        return groups
+    }
 
     func update(_ camera: MapCamera) {
         self.camera = camera
