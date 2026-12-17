@@ -13,14 +13,14 @@
   <img src="https://img.shields.io/badge/iOS-18%2B-1d1d1f?style=flat-square&logo=apple&logoColor=white" alt="iOS 18 or later">
   <img src="https://img.shields.io/badge/Xcode-27-1d1d1f?style=flat-square&logo=xcode&logoColor=white" alt="Xcode 27">
   <img src="https://img.shields.io/badge/SwiftUI-1d1d1f?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/fleet-2%20684%20vehicles-1d1d1f?style=flat-square" alt="2 684 vehicles">
+  <img src="https://img.shields.io/badge/fleet-2%20703%20vehicles-1d1d1f?style=flat-square" alt="2 703 vehicles">
 </p>
 
 <p>
   <a href="https://apps.apple.com/app/tabor/id6816408610?pt=129517810&ct=readme&mt=8"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" height="48" alt="Download on the App Store"></a>
 </p>
 
-<img src="docs/reveal.png" width="330" alt="The reveal after catching Ursus City Smile #1996: NEW BUS · YOUR 3rd, the bus cut out of its photo as a die-cut sticker with a thick white border, a 1996 number tag, R-1 WORONICZA · 2017, LEGENDARY · 12, and the line: 7 left in the 2017 batch, 9 Ursus City Smile to find overall. Below it, Hold to stick it in the book.">
+<img src="docs/reveal.png" width="330" alt="The reveal after catching Ursus City Smile #1996: the bus cut out of its photo as a die-cut sticker with a thick white border, a 1996 number tag, line 166, R-1 WORONICZA · 2017, LEGENDARY, 5/12 progress bar, and a vehicle story banner. Below it, Hold to stick it in the book.">
 
 <p>
   <sub>Ursus City Smile #1996, one of only twelve in Warsaw, caught through a car's windscreen.</sub>
@@ -28,8 +28,8 @@
 
 </div>
 
-"Tabor" is Polish for rolling stock. Warsaw runs about 2 600 buses and trams
-in regular service, split across 44 models. Some models have hundreds of
+"Tabor" is Polish for rolling stock. Warsaw runs about 2 700 buses and trams
+in regular service, split across 45 models. Some models have hundreds of
 vehicles, and some have four. On top of that come 39 kinds of museum and club
 vehicles, Tramwaje Warszawskie's works cars, and the odd bus on trial. Every vehicle carries a fleet number, and
 ZTM's database says which model each number belongs to. So a photo of a bus is
@@ -42,8 +42,8 @@ shows every vehicle you haven't caught yet, live, on a map, and follows one to
 your stop on the Lock Screen. **ME** keeps the score.
 
 <p align="center">
-  <img src="docs/tour-1.jpg" width="100%" alt="CATCH: point at any bus or tram, the camera reading fleet number 1996 on an Ursus City Smile. NEW STICKER: every catch becomes a sticker, the reveal for #1996, LEGENDARY · 12. HUNT: see rare ones coming your way, the legendary Pesa Swing Duo #3501 on line 19, coming your way. TRACK: know when it reaches your stop, the Lock Screen counting it down, 177 m and one stop away, then HERE · AT YOUR STOP with a CATCH button.">
-  <img src="docs/tour-2.jpg" width="100%" alt="BOOK: over 2,700 buses and trams to collect, the book listing models with how many of each you have. MODEL PAGES: every batch, every number, the Hyundai Rotem 140N page with its specs and stickers filed by batch. ME: earn badges and flex your rarest, the trophy shelf led by the legendary ZAZ A10 #70002. STATS & WIDGETS: your stats, on your Home Screen too, the stats screen with 161 catches beside the Memories and Stats widgets.">
+  <img src="docs/tour-1.jpg" width="100%" alt="CATCH: point at any bus or tram, the camera framing Ursus City Smile #1996. NEW STICKER: every catch becomes a sticker, the reveal for #1996, LEGENDARY, with its vehicle story. HUNT: spot rare and wrapped vehicles live, the Christmas 2026 Pesa 120Na Swing #3227 on line 7 coming your way. TRACK: follow it to your stop on the Lock Screen with Live Activity countdown and a CATCH button.">
+  <img src="docs/tour-2.jpg" width="100%" alt="BOOK: over 2,700 buses and trams to collect, with the event wraps shelf and model progress bars. MODEL PAGES: every batch, every number, the Ursus City Smile page with its specs, stickers and empty slots. ME: earn coins and flex your rarest, the trophy shelf led by the Christmas wraps #3193 and #5913 and Irizar #959. STATS & WIDGETS: your stats, on your Home Screen too, 877 catches and 19% of Warsaw's fleet beside the dark Memories and Stats widgets.">
 </p>
 
 ---
@@ -159,8 +159,8 @@ Hold the sticker to peel it off the backing and stick it in the book.
 ## HUNT
 
 <div align="center">
-  <img src="docs/hunt.png" width="260" alt="The HUNT tab over central Warsaw: tier-coloured tags with line numbers and direction arrows, and bubbles counting vehicles too close to tell apart. Below, the list of uncaught vehicles nearby, rarest first: an Alstom 116Na and three Hyundai Rotem 141Ns, all GOLD.">
-  <img src="docs/hunt-card.png" width="260" alt="The Swing Duo #3501 selected: its trail solid behind it and its route ahead dotted. The card reads TRAM, LEGENDARY · 6, #3501 · LINE 19 · 600 M, COMING YOUR WAY, NEXT Goworka · Spacerowa · Dolna, with BOOK, TRACK and CATCH IT buttons.">
+  <img src="docs/hunt.png" width="260" alt="The HUNT tab over central Warsaw: tier-coloured tags with line numbers and direction arrows, bubbles counting nearby vehicles, and a live banner for the Christmas 2026 tram.">
+  <img src="docs/hunt-card.png" width="260" alt="Christmas 2026 Pesa 120Na Swing #3227 selected on line 7: its trail solid behind it and its route ahead dotted, COMING YOUR WAY, with Book, Track and Catch it buttons.">
   <img src="docs/hunt-track.png" width="260" alt="The Lock Screen with TABOR's Live Activity: #3501, line 19, NEW MODEL, Pesa 120NaDuo Swing Duo, HERE · AT YOUR STOP, GET THE CAMERA OUT and a CATCH button.">
 </div>
 
@@ -254,14 +254,14 @@ deleted sighting can be brought back with UNDO for a few seconds.
 ## ME
 
 <div align="center">
-  <img src="docs/me-badges.png" width="400" alt="The ME tab: a stats row reading 100 caught, 3.7% of fleet, 10 day streak, 10/18 depots; then BADGES, 12 OF 53, with gold coins for Rainbow day, Fresh off the line, Veteran, Suburbanite, Busy street and Twins.">
+  <img src="docs/me-badges.png" width="400" alt="The ME tab: a stats row reading 538 caught, 19% of fleet, 4 day streak, 17/18 depots; then Badges, 33/59, with struck gold and silver coins for Photographer, Dressed up, Deck the bus, Unicorn, All 10 rare and Full batch.">
 </div>
 
 - **The trophy shelf:** your three rarest stickers. Then **caught**, the
   **fleet share** (to one decimal place under 10%, so the first few hundred
   catches visibly move it), the **day streak**, and how many **depots** you've
   caught vehicles from.
-- **53 badges**, drawn as struck coins. Drag one to spin it: it has a rim and an
+- **59 badges**, drawn as struck coins. Drag one to spin it: it has a rim and an
   engraved back, and the phone clicks on every quarter turn. Some are tiered, from bronze up to
   platinum (Collector, Fleet share, Line hopper, Photographer). Others are for
   one thing: *Unicorn* (the only vehicle of its model in Warsaw), *Twins*
@@ -287,7 +287,7 @@ deleted sighting can be brought back with UNDO for a few seconds.
 ### Outside the app
 
 <div align="center">
-  <img src="docs/widgets.png" width="300" alt="The Home Screen with three TABOR widgets: Memories (A WEEK AGO, Yutong U12 #1951), Latest catches (ZAZ A10 #70002, Mercedes-Benz Conecto G #9843 and #9851) and Stats (October: 49 catches, 22 new vehicles, 3 new models, +0.8% of the fleet).">
+  <img src="docs/widgets.png" width="300" alt="The Home Screen with three dark TABOR widgets: Memories (A MONTH AGO, Solaris Urbino 18 #8889), Latest catches (501 / 2,703, Yutong U12 #1943, Solaris Urbino 10 #1010 and Solbus Solcity 12 #1072) and Stats (December: 249 catches, 170 new vehicles, 20 new models, +5.5% of the fleet, 5d best streak).">
 </div>
 
 - **Widgets:** *Stats* (a month, a year or all time, picked when you add it),
