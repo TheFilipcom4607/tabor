@@ -297,16 +297,19 @@ struct RootView: View {
             // Back in the app, it's for a shot: CATCH, wherever it was left (a catch leaves it on
             // BOOK), unless a link sent it elsewhere. On the way in, before it's active, so the
             // camera starts in the meantime.
-            if old == .background, phase != .background, !sent { router.tab = .catchTab }
-            if phase == .active {
-                if wasAway { LaunchTiming.warm() }
+            if old == .background, phase != .background {
+                if wasAway, !sent, !router.hasReveal { LaunchTiming.warm() }
                 wasAway = false
+                if !sent { router.tab = .catchTab }
+            }
+            if phase == .active {
                 LiveFleetService.shared.start(LiveFleetService.appClient)
                 // Shared while TABOR was closed, or the share sheet couldn't open it.
                 router.catchShared()
                 router.catchLocked()
             }
             if phase == .background {
+                LaunchTiming.cancel()
                 wasAway = true
                 sent = false
                 LiveFleetService.shared.stop(LiveFleetService.appClient)

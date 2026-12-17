@@ -276,7 +276,6 @@ struct CatchView: View, Equatable {
             camera.mode = mode
             if !router.hasReveal { live.start("camera") }
             await startCamera("CATCH opened")
-            LaunchTiming.mark("running")
             catches = (try? context.fetchCount(FetchDescriptor<Sighting>())) ?? 0
             // Ask for location now, while spotting — never in the middle of a reveal.
             if geotag { LocationService.shared.requestPermission() }
@@ -329,10 +328,7 @@ struct CatchView: View, Equatable {
             // On the way back in rather than once active: the app is in front for a third to
             // half a second before it's active, and the camera takes about a quarter to start.
             if old == .background, phase != .background, !router.hasReveal, visible {
-                Task {
-                    await startCamera("back to the app")
-                    LaunchTiming.mark("running")
-                }
+                Task { await startCamera("back to the app") }
             }
             if phase == .background {
                 watchdog?.cancel()
@@ -455,7 +451,9 @@ struct CatchView: View, Equatable {
         HangLog.mark("camera: \(why)")
         CameraLog.note("start: \(why)")
         watch()
-        await camera.start()
+        let turn = await camera.start()
+        guard camera.isCurrent(turn) else { return }
+        if camera.status == .running { LaunchTiming.mark("running") } else { LaunchTiming.cancel() }
     }
 
     private func watch(rebuilt: Bool = false) {
@@ -494,6 +492,7 @@ struct CatchView: View, Equatable {
     private func leaveCatch() {
         guard visible else { return }
         let t = CACurrentMediaTime()
+        LaunchTiming.cancel()
         HangLog.mark("leave CATCH")
         CameraLog.note("CATCH off screen")
         camera.freezePreview()

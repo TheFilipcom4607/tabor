@@ -49,16 +49,11 @@ private final class HuntFeed {
         if status != service.status { status = service.status }
     }
 
-    @discardableResult
-    func take(_ service: LiveFleetService) -> Bool {
-        var changed = false
-        if snapshot?.fetched != service.snapshot?.fetched {
-            snapshot = service.snapshot
-            trails = service.trails
-            changed = true
-        }
-        if status != service.status { status = service.status }
-        return changed
+    func take(_ service: LiveFleetService) {
+        takeStatus(service)
+        guard hasSnapshotUpdate(from: service) else { return }
+        snapshot = service.snapshot
+        trails = service.trails
     }
 
     func fresh(maxAge: TimeInterval = 60) -> LiveSnapshot? {
@@ -71,20 +66,15 @@ private final class HuntFeed {
 /// another tab nothing of HUNT's hangs on the feed.
 private struct FeedTap: View {
     let into: HuntFeed
-    /// New positions are in. Called in the same pass that hands them over, so the map is
-    /// redrawn once per refresh: watching the copy from HUNT's body redrew it twice, first
-    /// with the old pins.
+    /// Publish the new trails together with the pins once the background work finishes.
     let refreshed: () -> Void
     private let service = LiveFleetService.shared
 
     // Nothing on appearing: HUNT takes the feed itself as it comes on screen.
     var body: some View {
         Color.clear
-            .onChange(of: service.snapshot?.fetched) {
-                into.take(service)
-                refreshed()
-            }
-            .onChange(of: service.status) { into.take(service) }
+            .onChange(of: service.snapshot?.fetched) { refreshed() }
+            .onChange(of: service.status) { into.takeStatus(service) }
     }
 }
 
@@ -563,8 +553,6 @@ struct HuntView: View, Equatable {
         }
     }
 
-    /// A city-wide (filtered) hunt only gets pins around where you're looking, with a screen's
-    /// margin all round, so a broad filter doesn't hand the map a thousand annotations.
     /// The compass is only for your dot's cone and the facing map, so it rests while HUNT is
     /// hidden or the map is panned to where your dot isn't.
     private var wantsCompass: Bool {
@@ -575,8 +563,9 @@ struct HuntView: View, Equatable {
             && abs(you.longitude - r.center.longitude) < r.span.longitudeDelta * 0.6
     }
 
+    /// Keep a margin for panning. The list still needs all nearby vehicles even at street zoom.
     private func onMap(_ shown: [WantedPin]) -> [WantedPin] {
-        guard cityWideHunt, let r = mapRegion else { return shown }
+        guard let r = mapRegion ?? position.region else { return shown }
         return shown.filter { p in
             p.id == selectedId || (abs(p.vehicle.latitude - r.center.latitude) < r.span.latitudeDelta
                                    && abs(p.vehicle.longitude - r.center.longitude) < r.span.longitudeDelta)
@@ -657,7 +646,7 @@ struct HuntView: View, Equatable {
     private func groups(_ shown: [WantedPin]) -> [PinGroup] {
         let rest = shown.filter { $0.id != selectedId }
         let lone = shown.filter { $0.id == selectedId }.map { PinGroup(lead: $0, pins: [$0]) }
-        guard let region = mapRegion else { return lone + rest.map { PinGroup(lead: $0, pins: [$0]) } }
+        guard let region = mapRegion ?? position.region else { return lone + rest.map { PinGroup(lead: $0, pins: [$0]) } }
         // Squares snap to powers of two, so a nudge of the map (or a tap) doesn't redraw
         // every group; they only change when you really zoom.
         let cell = pow(2, (log2(region.span.longitudeDelta / 10)).rounded())
@@ -1760,7 +1749,6 @@ struct HuntView: View, Equatable {
                 await Task.yield()
                 guard !Task.isCancelled, onScreen else { return }
             }
-            live.take(service)
             fix.take(location)
             centerOnceOnYou()
 
@@ -1782,7 +1770,8 @@ struct HuntView: View, Equatable {
             }
 
             let user = here
-            guard let snapshot = live.snapshot, let center = mapCenter ?? user else {
+            guard let snapshot = service.snapshot, let center = mapCenter ?? user else {
+                live.take(service)
                 if let recordsToCount {
                     let stats = await Task.detached(priority: .userInitiated) {
                         CollectionStats(sightings: recordsToCount)
@@ -1796,7 +1785,7 @@ struct HuntView: View, Equatable {
                 return
             }
 
-            let region = mapRegion
+            let region = mapRegion ?? position.region
             let picked = targets
             let currentFilter = filter
             let currentStarred = starred
@@ -1804,7 +1793,7 @@ struct HuntView: View, Equatable {
             let filtered = picked.isCityWide || currentFilter == .starred
             let currentFocusId = focusId
             let currentSelectedId = selectedId
-            let trails = live.trails
+            let trails = service.trails
             let routeBook = routes.book
             let catalog = catalog
             let now = Date()
@@ -1878,7 +1867,7 @@ struct HuntView: View, Equatable {
                     }
                     return ((wanted || pin.wrap != nil || picked.line != nil) && picked.matches(pin)) || pin.id == currentFocusId
                 }
-                let onMapPins: [WantedPin] = if filtered, let rc = regionCenter, let rs = regionSpan {
+                let onMapPins: [WantedPin] = if let rc = regionCenter, let rs = regionSpan {
                     shownPins.filter { p in
                         p.id == currentSelectedId || (abs(p.vehicle.latitude - rc.0) < rs.0 && abs(p.vehicle.longitude - rc.1) < rs.1)
                     }
@@ -1916,7 +1905,7 @@ struct HuntView: View, Equatable {
                 return (stats: stats, next: next, placed: placed, coordinates: coordinates, wraps: wraps, shouldGlide: shouldGlide)
             }.value
 
-            guard !Task.isCancelled, onScreen else { return }
+            guard !Task.isCancelled, onScreen, snapshot.fetched == service.snapshot?.fetched else { return }
 
             if recordsToCount != nil {
                 if let currentBookKey { bookState.storeHuntStats(result.stats, for: currentBookKey) }
@@ -1924,6 +1913,7 @@ struct HuntView: View, Equatable {
                 bookRead = true
                 bookKey = currentBookKey
             }
+            live.take(service)
             lastRouteFeed = routeBook?.feed
             computedOnce = true
             matches = result.placed

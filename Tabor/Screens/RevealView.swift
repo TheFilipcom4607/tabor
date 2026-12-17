@@ -1276,7 +1276,7 @@ struct RevealView: View {
         withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { sticking = true }
         try? await Task.sleep(for: .milliseconds(480))
         let prewarmed = await prewarmTask.value
-        save(model: model, number: number, prewarmed: prewarmed)
+        await save(model: model, number: number, prewarmed: prewarmed)
 
         let owned = ownedBefore.union(cars)
         // As the badges count: what's in service, plus the retired ones you have.
@@ -1307,7 +1307,23 @@ struct RevealView: View {
         return out
     }
 
-    private func save(model: VehicleModel, number: Int, prewarmed: PrewarmedThumbs) {
+    private func save(model: VehicleModel, number: Int, prewarmed: PrewarmedThumbs) async {
+        // Snapshot the finished cuts after the flight. Each sighting owns its files,
+        // but writing full-size photos mustn't block the transition to the book.
+        let partner = secondCar(model: model, number: number)
+        let extras = draft.alsoAdded.compactMap { n -> AlsoInShot.Vehicle? in
+            guard !misreads.contains(n) else { return nil }
+            return draft.alsoInShot.first { $0.number == n }
+        }
+        let photo = draft.photo
+        let cut = stickerPNG
+        let cuts = [cut] + (partner == nil ? [] : [cut]) + extras.map { alsoStickers[$0.number]?.png }
+        let files = await Task.detached(priority: .userInitiated) {
+            let ext = PhotoStore.fileExtension(of: photo)
+            return cuts.map { png in
+                (photo: PhotoStore.save(photo, ext: ext), sticker: png.flatMap { PhotoStore.save($0, ext: "png") })
+            }
+        }.value
         HangLog.mark("save")
         func seed(_ images: [Int: UIImage], for file: String?) {
             guard let file, !images.isEmpty else { return }
@@ -1317,10 +1333,8 @@ struct RevealView: View {
             }
         }
         let line = draft.line?.trimmingCharacters(in: .whitespaces).nonEmpty
-        let ext = PhotoStore.fileExtension(of: draft.photo)
         let s = Sighting(number: number, modelId: model.id, date: draft.date, line: line,
-                         photoFile: PhotoStore.save(draft.photo, ext: ext),
-                         stickerFile: stickerPNG.flatMap { PhotoStore.save($0, ext: "png") })
+                         photoFile: files[0].photo, stickerFile: files[0].sticker)
         s.wrap = draft.wrap?.id
         seed(prewarmed.sticker, for: s.stickerFile)
         seed(prewarmed.photo, for: s.photoFile)
@@ -1331,17 +1345,16 @@ struct RevealView: View {
         // its motor car the tram model that pairs (never `catalog.match`: its number may be a
         // bus's too), and a millisecond earlier so lists keep the shot car on top.
         var cars = [s]
-        var carStickers: [(group: Int, png: Data?)] = [(-1, stickerPNG)]
-        if let (p, pModel) = secondCar(model: model, number: number) {
+        var carStickers: [(group: Int, png: Data?)] = [(-1, cut)]
+        if let (p, pModel) = partner {
             let second = Sighting(number: p, modelId: pModel.id, date: draft.date.addingTimeInterval(-0.001), line: line,
-                                  photoFile: PhotoStore.save(draft.photo, ext: ext),
-                                  stickerFile: stickerPNG.flatMap { PhotoStore.save($0, ext: "png") })
+                                  photoFile: files[1].photo, stickerFile: files[1].sticker)
             second.pairedWith = number
             seed(prewarmed.sticker, for: second.stickerFile)
             seed(prewarmed.photo, for: second.photoFile)
             context.insert(second)
             cars.append(second)
-            carStickers.append((-1, stickerPNG))
+            carStickers.append((-1, cut))
             let source = draft.partnerSuggestions.first { $0.number == p }?.source.rawValue ?? "typed"
             draft.debug?.log("partner", number: p, modelId: pModel.id, line: line, note: source)
         }
@@ -1350,16 +1363,16 @@ struct RevealView: View {
         let shot = cars
         // Other vehicles in the shot: catches of their own, each with its own copy of the photo,
         // and a moment earlier still so the one you shot stays on top.
-        for (i, n) in draft.alsoAdded.enumerated() {
-            guard let v = draft.alsoInShot.first(where: { $0.number == n }), !misreads.contains(n) else { continue }
+        for (i, v) in extras.enumerated() {
+            let n = v.number
             let vLine = draft.fromCamera
                 ? LiveHints.line(for: n, kind: v.model.kind, snapshot: LiveFleetService.shared.snapshot,
                                  at: draft.date, model: v.model, nearby: draft.nearby, catalog: catalog)
                 : nil
-            let extraPNG = alsoStickers[n]?.png
+            let extraPNG = cuts[cars.count]
             let other = Sighting(number: n, modelId: v.model.id, date: draft.date.addingTimeInterval(-0.002 - 0.001 * Double(i)),
-                                 line: vLine, photoFile: PhotoStore.save(draft.photo, ext: ext),
-                                 stickerFile: extraPNG.flatMap { PhotoStore.save($0, ext: "png") })
+                                 line: vLine, photoFile: files[cars.count].photo,
+                                 stickerFile: files[cars.count].sticker)
             seed(prewarmed.also[n] ?? [:], for: other.stickerFile)
             seed(prewarmed.photo, for: other.photoFile)
             context.insert(other)

@@ -122,6 +122,8 @@ final class CameraModel: NSObject, @unchecked Sendable {
         observeSession()
     }
 
+    func isCurrent(_ turn: Int) -> Bool { lock.withLock { _turn == turn } }
+
     /// Returns this start's turn, for `stop(started:)`.
     @MainActor @discardableResult
     func start() async -> Int {
@@ -137,18 +139,17 @@ final class CameraModel: NSObject, @unchecked Sendable {
         // A stop that came in meanwhile (the phone locking as the camera starts) wins: starting
         // anyway, or writing this start's "running" over the stop, left a black viewfinder
         // with the shutter lit.
-        func current() -> Bool { lock.withLock { _turn == turn } }
         let asked = Date()
         let result: Status? = await withCheckedContinuation { cont in
             sessionQueue.async {
                 let began = Date()
-                let result = current() ? self.startSession() : nil
+                let result = self.isCurrent(turn) ? self.startSession() : nil
                 self.trace("start #\(turn): queued \(Self.ms(since: asked) - Self.ms(since: began)) ms, "
                     + (result.map { "took \(Self.ms(since: began)) ms → \($0)" } ?? "a stop overtook it"))
                 cont.resume(returning: result)
             }
         }
-        if let result, current() { status = result }
+        if let result, isCurrent(turn) { status = result }
         return turn
     }
 
@@ -175,6 +176,8 @@ final class CameraModel: NSObject, @unchecked Sendable {
         guard mine else { return trace("stop: a newer start keeps it") }
         let asked = Date()
         sessionQueue.async {
+            // A quick return can overtake a stop queued behind session configuration.
+            guard !self.wantsRunning || self.device?.torchMode == .on else { return self.trace("stop: superseded") }
             guard self.session.isRunning else { return self.trace("stop: wasn't running") }
             let began = Date()
             self.session.stopRunning()
@@ -188,12 +191,16 @@ final class CameraModel: NSObject, @unchecked Sendable {
     func retry() async {
         trace("retry: building the session again")
         status = .idle
+        // A slow stop can hold this queue past the watchdog. Don't tear down a newer
+        // session or turn the camera back on after the user has left CATCH.
+        let turn = lock.withLock { _turn }
         await withCheckedContinuation { cont in
             sessionQueue.async {
-                self.tearDown()
+                if self.isCurrent(turn) { self.tearDown() }
                 cont.resume()
             }
         }
+        guard isCurrent(turn) else { return }
         await start()
     }
 
@@ -325,6 +332,9 @@ final class CameraModel: NSObject, @unchecked Sendable {
     /// Called on sessionQueue.
     private func recover(from error: AVError?) {
         record("runtime error \(error.map { "\($0.code.rawValue): \($0.localizedDescription)" } ?? "unknown")")
+        // An error from a failed start can arrive after startSession has already
+        // rebuilt the camera. Tearing it down again blanks the new picture.
+        if wantsRunning, session.isRunning { return trace("already running after error") }
         // The media server restarted under us: the session may just need starting again.
         if error?.code == .mediaServicesWereReset, wantsRunning {
             session.startRunning()
@@ -392,7 +402,7 @@ final class CameraModel: NSObject, @unchecked Sendable {
     /// Called on sessionQueue, once the main lens is running: swaps in the multi-lens camera,
     /// so 0.5× and 5× are real lenses. A shot asked for meanwhile waits for the swap.
     private func addLenses() {
-        guard configured, session.isRunning, device?.isVirtualDevice == false,
+        guard wantsRunning, configured, session.isRunning, device?.isVirtualDevice == false,
               let cam = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back)
                 ?? AVCaptureDevice.default(.builtInDualWideCamera, for: .video, position: .back),
               let input = try? AVCaptureDeviceInput(device: cam),

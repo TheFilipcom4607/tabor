@@ -18,6 +18,11 @@ enum LaunchTiming {
         run.withLock { $0 = Run(kind: "warm", from: Date()) }
     }
 
+    /// A later start mustn't finish a run that went into the background.
+    static func cancel() {
+        run.withLock { $0 = nil }
+    }
+
     /// A step on the way; "running" ends the run and writes it down.
     static func mark(_ step: String) {
         #if DEBUG
