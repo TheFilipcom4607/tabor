@@ -29,6 +29,8 @@ struct CaptureView: View {
     @State private var tap = UIImpactFeedbackGenerator(style: .medium)
     @State private var tick = UISelectionFeedbackGenerator()
     @Namespace private var zoomPill
+    /// The hold-to-slide ruler has the finger: the button under it mustn't jump to its lens.
+    @State private var dialing = false
 
     private static let yellow = Color(red: 1, green: 0.808, blue: 0)
     /// A plain fill, not frosted glass: over the camera a blur is redone on every frame. The
@@ -323,7 +325,7 @@ struct CaptureView: View {
             ForEach(stops, id: \.self) { s in
                 let on = s == active
                 Button {
-                    guard abs(camera.zoom - s) > 0.01 else { return }
+                    guard !dialing, abs(camera.zoom - s) > 0.01 else { return }
                     tick.selectionChanged()
                     camera.setZoom(s, smooth: true)
                 } label: {
@@ -349,6 +351,10 @@ struct CaptureView: View {
         }
         .padding(3)
         .captureGlass(Capsule())
+        .zoomDial(camera: camera, tint: Self.yellow, font: .system(size: 11, weight: .semibold, design: .monospaced),
+                  engaged: $dialing, label: Self.zoomLabel) {
+            tick.selectionChanged()
+        }
         .animation(.snappy(duration: 0.2), value: active)
         .opacity(camera.controlsFullscreen ? 0 : 1)
         .animation(.easeOut(duration: 0.2), value: camera.controlsFullscreen)
