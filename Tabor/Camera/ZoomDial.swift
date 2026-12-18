@@ -53,6 +53,8 @@ struct ZoomDial: ViewModifier {
                 }
             }
             .onChange(of: holding || swiping) { _, down in if !down && owner != nil { release() } }
+            // Swiping up or down reads the new zoom back.
+            .accessibilityValue(Text(label(camera.zoom) + "×"))
             .accessibilityAdjustableAction { direction in
                 let step: CGFloat = direction == .increment ? 1.25 : 1 / 1.25
                 camera.setZoom(camera.zoom * step, smooth: true)
@@ -107,14 +109,18 @@ struct ZoomDial: ViewModifier {
         let range = camera.zoomRange
         let span = log2(range.upperBound / range.lowerBound)
         guard span > 0 else { return }
-        var target = from * pow(2, (distance - origin) / Self.length * span)
+        // Over the ruler's scale, not its whole length (it has a margin at each end), so the
+        // marker keeps up with the finger.
+        var target = from * pow(2, (distance - origin) / (Self.length - 2 * ZoomRulerTicks.inset) * span)
         // A light pull onto each lens, so 1× and 2× are easy to land on exactly.
         if let near = camera.zoomStops.first(where: { abs(log2(target / $0)) < 0.035 }) { target = near }
         let before = camera.zoom
         // Under a hair's difference the camera wouldn't show it: skip the device round trip.
         guard abs(target - before) > before * 0.002 else { return }
         camera.setZoom(target, smooth: false)
-        if camera.zoomStops.contains(where: { (before - $0) * (camera.zoom - $0) < 0 }) { onStop() }
+        // Onto or past a lens. The pull above lands the zoom on it exactly, so a strict
+        // crossing alone would never tick on a slow slide; leaving it doesn't tick again.
+        if camera.zoomStops.contains(where: { $0 != before && (before - $0) * (camera.zoom - $0) <= 0 }) { onStop() }
     }
 
     private func release() {
