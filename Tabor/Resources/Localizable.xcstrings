@@ -1398,16 +1398,6 @@
         }
       }
     },
-    "1972 · YUTONG U12": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1972 · YUTONG U12"
-          }
-        }
-      }
-    },
     "3 KM": {
       "localizations": {
         "pl": {
@@ -12204,6 +12194,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj Złap do ekranu blokady"
+          }
+        }
+      }
+    },
+    "What's new in 1.9": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co nowego w 1.9"
+          }
+        }
+      }
+    },
+    "The whole app has a new look.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cała apka ma nowy wygląd."
+          }
+        }
+      }
+    },
+    "I rewrote a big part of the app. It's faster, your phone stays cooler and the battery lasts longer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sporą część apki napisałem od nowa. Działa szybciej, używa mniej baterii, a telefon mniej się grzeje."
+          }
+        }
+      }
+    },
+    "Shot didn't come out? Tap Crop and move the frame.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdjęcie nie wyszło? Kliknij Przytnij i przesuń kadr."
+          }
+        }
+      }
+    },
+    "Slide along the zoom buttons, like in the Camera app.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesuń palcem po przyciskach zoomu, jak w Aparacie."
+          }
+        }
+      }
+    },
+    "Hold the button to stick each card in.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartę wklejasz, przytrzymując przycisk."
+          }
+        }
+      }
+    },
+    "A lot of this was made by [Szpieg0](https://github.com/Szpieg0). Thanks!": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sporo z tego zrobił [Szpieg0](https://github.com/Szpieg0). Dzięki!"
+          }
+        }
+      }
+    },
+    "Want to add something to TABOR too? It's on [GitHub](https://github.com/TheFilipcom4607/tabor).": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Też chcesz coś dodać do TABOR-u? Kod jest na [GitHubie](https://github.com/TheFilipcom4607/tabor)."
+          }
+        }
+      }
+    },
+    "Nice": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Super"
+          }
+        }
+      }
+    },
+    "Shot didn't come out?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdjęcie nie wyszło?"
+          }
+        }
+      }
+    },
+    "It might still be saved. Tap Crop to cut it down or move the frame.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Może da się je uratować. Kliknij Przytnij: możesz przyciąć zdjęcie albo zmienić kadr."
+          }
+        }
+      }
+    },
+    "Thanks to [Szpieg0](https://github.com/Szpieg0) for the PR!": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzięki [Szpieg0](https://github.com/Szpieg0) za PR!"
+          }
+        }
+      }
+    },
+    "Liquid Glass": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liquid Glass"
+          }
+        }
+      }
+    },
+    "Faster and cooler": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybciej i chłodniej"
+          }
+        }
+      }
+    },
+    "Crop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przytnij"
+          }
+        }
+      }
+    },
+    "1058 · SOLARIS URBINO 10": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1058 · SOLARIS URBINO 10"
           }
         }
       }

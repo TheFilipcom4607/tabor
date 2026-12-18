@@ -235,6 +235,7 @@ struct RootView: View {
     /// A widget, Live Activity or control sent the app somewhere while it was away. iOS hands
     /// the link over before the app comes to the front, so coming back mustn't undo it.
     @State private var sent = false
+    @State private var whatsNew = false
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
 
@@ -390,6 +391,17 @@ struct RootView: View {
             router.supportSheet = reason
         }
         .sheet(item: $router.supportSheet) { reason in TipSheet(reason: reason) }
+        // What's new, once after an update, and never over a catch the app was opened for
+        // (a share, the Lock Screen camera): then it waits for the next launch.
+        .task {
+            guard WhatsNew.due else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled, !router.hasReveal, !router.capturing, !router.finishing,
+                  router.supportSheet == nil else { return }
+            WhatsNew.record()
+            whatsNew = true
+        }
+        .sheet(isPresented: $whatsNew) { WhatsNewSheet() }
         // Not while the camera is starting: none of these is in a hurry.
         .task {
             try? await Task.sleep(for: .seconds(1.5))

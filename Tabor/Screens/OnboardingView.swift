@@ -13,7 +13,7 @@ struct OnboardingView: View {
     @State private var tall = false
     private let location = LocationService.shared
 
-    enum Page: Int, CaseIterable { case welcome, book, rarity, camera, buttons, rapid, hunt, specials, wraps }
+    enum Page: Int, CaseIterable { case welcome, book, rarity, camera, buttons, rapid, crop, hunt, specials, wraps }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,6 +46,7 @@ struct OnboardingView: View {
                 CameraPage().tag(Page.camera)
                 ButtonsPage(active: page == .buttons).tag(Page.buttons)
                 RapidPage(active: page == .rapid).tag(Page.rapid)
+                CropPage(active: page == .crop).tag(Page.crop)
                 HuntPage().tag(Page.hunt)
                 SpecialsPage(active: page == .specials).tag(Page.specials)
                 WrapsPage(active: page == .wraps).tag(Page.wraps)
@@ -117,7 +118,7 @@ struct OnboardingView: View {
     /// The permission this page is about hasn't been asked for yet.
     private var needsPermission: Bool {
         switch page {
-        case .welcome, .book, .rarity, .specials, .wraps, .buttons, .rapid: false
+        case .welcome, .book, .rarity, .specials, .wraps, .buttons, .rapid, .crop: false
         case .camera: AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined
         case .hunt: location.authorization == .notDetermined
         }
@@ -126,7 +127,7 @@ struct OnboardingView: View {
     private var primaryLabel: String {
         switch page {
         case .welcome: String(localized: "Let's go")
-        case .book, .rarity, .buttons, .rapid, .specials: String(localized: "Next")
+        case .book, .rarity, .buttons, .rapid, .crop, .specials: String(localized: "Next")
         case .camera: needsPermission ? String(localized: "Allow camera") : String(localized: "Next")
         case .hunt: needsPermission ? String(localized: "Allow location") : String(localized: "Next")
         case .wraps: String(localized: "Start catching")
@@ -135,7 +136,7 @@ struct OnboardingView: View {
 
     private func primary() {
         switch page {
-        case .welcome, .book, .rarity, .buttons, .rapid, .specials:
+        case .welcome, .book, .rarity, .buttons, .rapid, .crop, .specials:
             advance()
         case .camera:
             guard needsPermission else { return advance() }
@@ -158,6 +159,8 @@ struct OnboardingView: View {
     }
 
     private func finish() {
+        // Everything in this version's What's New was just shown here.
+        WhatsNew.record()
         Haptics.shared.stick()
         done()
     }
@@ -207,7 +210,7 @@ private struct PageLayout<Art: View>: View {
     }
 }
 
-/// The app's sticker slaps down, like a catch landing in the book.
+/// A real sticker slaps down, like a catch landing in the book: the user's own Yutong U12 #1940.
 private struct WelcomePage: View {
     @State private var landed = false
     private let total = Fleet.catalog.totalFleet
@@ -558,9 +561,10 @@ private struct WrapsPage: View {
 /// The line number on its display is marked too, because that's the one people read first.
 private struct CameraPage: View {
     @State private var found = false
-    /// Where "1972" and the line "163" sit in the photo, as fractions of the image.
-    private static let number = CGRect(x: 0.293, y: 0.612, width: 0.05, height: 0.05)
-    private static let line = CGRect(x: 0.136, y: 0.214, width: 0.048, height: 0.072)
+    /// Where "1058" and the line "107" sit in the photo (the user's own catch of the Urbino),
+    /// as fractions of the image.
+    private static let number = CGRect(x: 0.334, y: 0.652, width: 0.062, height: 0.058)
+    private static let line = CGRect(x: 0.180, y: 0.356, width: 0.039, height: 0.068)
 
     var body: some View {
         PageLayout(kicker: String(localized: "CATCH"),
@@ -589,7 +593,7 @@ private struct CameraPage: View {
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 HStack(spacing: 7) {
                     Circle().fill(Palette.green).frame(width: 6, height: 6)
-                    Mono("1972 · YUTONG U12", size: 11, weight: 600, spacing: 0.1, color: Palette.ink)
+                    Mono("1058 · SOLARIS URBINO 10", size: 11, weight: 600, spacing: 0.1, color: Palette.ink)
                 }
                 .padding(.vertical, 9)
                 .padding(.horizontal, 14)
@@ -756,6 +760,84 @@ private struct RapidPage: View {
     var body: some View {
         PageLayout(kicker: RapidTip.kicker, title: RapidTip.title, text: RapidTip.text) {
             RapidArt(active: active)
+        }
+    }
+}
+
+/// A shot that cut the bus in half, CROP's frame sliding over the whole photo until it's all
+/// in, and the sticker that comes out of it: the user's own catch of #9046 and its own cut.
+/// Szpieg0 made the movable frame (#145): his thanks sit under it.
+private struct CropPage: View {
+    let active: Bool
+    @State private var moved = false
+    @State private var cut = false
+    /// Where the frame starts (the back half of the bus) and ends (the whole bus), as
+    /// fractions of the photo.
+    private static let missed = CGRect(x: 0.48, y: 0.17, width: 0.50, height: 0.68)
+    private static let whole = CGRect(x: 0.10, y: 0.17, width: 0.70, height: 0.68)
+
+    var body: some View {
+        PageLayout(kicker: String(localized: "CROP"),
+                   title: String(localized: "Shot didn't come out?"),
+                   text: String(localized: "It might still be saved. Tap Crop to cut it down or move the frame.")) {
+            VStack(spacing: 14) {
+                Color.clear
+                    .aspectRatio(320 / 200, contentMode: .fit)
+                    .frame(maxWidth: 320, maxHeight: 200)
+                    .overlay {
+                        GeometryReader { g in
+                            let r = moved ? Self.whole : Self.missed
+                            let box = CGRect(x: g.size.width * r.minX, y: g.size.height * r.minY,
+                                             width: g.size.width * r.width, height: g.size.height * r.height)
+                            ZStack {
+                                Image("IntroCropBus")
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: g.size.width, height: g.size.height)
+                                // Outside the frame dims, as in CROP; once cut, all of it.
+                                Color.black.opacity(cut ? 0.7 : 0.55)
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .frame(width: box.width, height: box.height)
+                                            .position(x: box.midX, y: box.midY)
+                                            .blendMode(.destinationOut)
+                                    }
+                                    .compositingGroup()
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .stroke(Palette.yellow, lineWidth: 2.5)
+                                    .frame(width: box.width, height: box.height)
+                                    .position(x: box.midX, y: box.midY)
+                                    .opacity(cut ? 0 : 1)
+                                // The sticker the new frame gives, slapped down like a reveal.
+                                Image("IntroCropSticker")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: g.size.width * 0.86)
+                                    .position(x: g.size.width / 2, y: g.size.height / 2)
+                                    .scaleEffect(cut ? 1 : 1.5)
+                                    .rotationEffect(.degrees(cut ? -3 : -14))
+                                    .opacity(cut ? 1 : 0)
+                            }
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                Text("Thanks to [Szpieg0](https://github.com/Szpieg0) for the PR!")
+                    .font(TaborFont.grotesk(13))
+                    .foregroundStyle(Palette.sub)
+                    .tint(Palette.yellow)
+            }
+        }
+        .task(id: active) {
+            guard active, !moved else { return }
+            // Long enough on the bad crop to see what's wrong with it, then a slow slide.
+            try? await Task.sleep(for: .milliseconds(1150))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.9)) { moved = true }
+            try? await Task.sleep(for: .milliseconds(1300))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { cut = true }
+            try? await Task.sleep(for: .milliseconds(120))
+            Haptics.shared.stick()
         }
     }
 }
