@@ -28,9 +28,6 @@ final class LiveFleetService {
     /// Screens that want the fast rate. The camera only uses the feed to nudge OCR and fill
     /// in the line, which 30 s old positions do fine; every poll keeps the radio awake.
     static let fastClients: Set<String> = ["hunt"]
-    /// Screens that want a precise location. The camera's hints reach 300 m, which a rough
-    /// fix covers; the shutter takes its own precise one for the catch's pin.
-    static let preciseClients: Set<String> = ["hunt"]
 
     enum Status: Equatable {
         case noKey, idle, loading, live
@@ -47,6 +44,7 @@ final class LiveFleetService {
     private(set) var trails = LiveTrails()
 
     @ObservationIgnored private var clients: Set<String> = []
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
     @ObservationIgnored private var poller: Task<Void, Never>?
     /// Until when the app client alone keeps polling, after a screen closed.
     @ObservationIgnored private var graceUntil: Date?
@@ -102,10 +100,10 @@ final class LiveFleetService {
     }
 
     /// The app client only keeps the feed (and trails) going; it doesn't ask for location.
-    func start(_ client: String) {
+    func start(_ client: String, precise: Bool = false) {
         clients.insert(client)
         if client != Self.appClient {
-            LocationService.shared.startUpdating("live-\(client)", precise: Self.preciseClients.contains(client))
+            LocationService.shared.startUpdating("live-\(client)", precise: precise)
         }
         guard poller == nil else {
             // A live screen opening mid-way through a slow wait gets a fresh snapshot now if
@@ -114,6 +112,11 @@ final class LiveFleetService {
             return
         }
         if wanted { startPolling() }
+    }
+
+    func setHuntPrecision(_ precise: Bool) {
+        guard clients.contains("hunt") else { return }
+        LocationService.shared.startUpdating("live-hunt", precise: precise)
     }
 
     func stop(_ client: String) {
@@ -148,6 +151,8 @@ final class LiveFleetService {
     }
 
     private func stopPolling() {
+        refreshing?.cancel()
+        refreshing = nil
         poller?.cancel()
         poller = nil
     }
@@ -155,6 +160,8 @@ final class LiveFleetService {
     /// The key may have changed in Settings; starts over only if it really did.
     func keyChanged() {
         guard Self.source != usedSource else { return }
+        refreshing?.cancel()
+        refreshing = nil
         snapshot = nil
         nearby = []
         status = Self.source == nil ? .noKey : .idle
@@ -163,7 +170,19 @@ final class LiveFleetService {
 
     // MARK: - Fetching
 
+    // A shutter or tab switch can ask for the same positions while a poll is in flight.
     func refresh() async {
+        if let refreshing { return await refreshing.value }
+        let task = Task {
+            await fetchSnapshot()
+            if !Task.isCancelled { refreshing = nil }
+        }
+        refreshing = task
+        await task.value
+    }
+
+    private func fetchSnapshot() async {
+        guard !Task.isCancelled else { return }
         guard let source = Self.source else {
             status = .noKey
             return
@@ -173,6 +192,7 @@ final class LiveFleetService {
         async let buses = Self.fetch(.bus, from: source)
         async let trams = Self.fetch(.tram, from: source)
         let results: [(VehicleKind, Result<[LiveVehicle], Error>)] = [(.bus, await buses), (.tram, await trams)]
+        guard !Task.isCancelled else { return }
         var vehicles: [LiveVehicle] = []
         var failure: Error?
         var lag: TimeInterval?

@@ -359,7 +359,7 @@ struct HuntView: View, Equatable {
             let t = CACurrentMediaTime()
             let mapChanged = turn.pending.map(settleCamera) ?? false
             turn.pending = nil
-            service.start("hunt")
+            service.start("hunt", precise: needsPreciseFix)
             routes.prepare()
             // Models a fleet update dropped can't match anything; don't leave them as ghost chips.
             let known = targets.models.filter { catalog.model(id: $0) != nil }
@@ -383,8 +383,11 @@ struct HuntView: View, Equatable {
             TabTiming.step("huntOnScreen", since: t)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, onScreen { service.start("hunt") }
+            if phase == .active, onScreen { service.start("hunt", precise: needsPreciseFix) }
             if phase == .background { service.stop("hunt") }
+        }
+        .onChange(of: needsPreciseFix) { _, precise in
+            service.setHuntPrecision(precise)
         }
         .onChange(of: wantsCompass, initial: true) { _, wanted in
             if wanted { location.startHeading("hunt") } else { location.stopHeading("hunt") }
@@ -569,6 +572,19 @@ struct HuntView: View, Equatable {
             // Out in a wrap you haven't caught it in: wanted in every view.
             return ((wanted || pin.wrap != nil || picked.line != nil) && picked.matches(pin)) || pin.id == focusId
         }
+    }
+
+    /// Keep a sharp fix for the nearby list, directions and tracking. Only relax it
+    /// when even the nearest edge of the map is beyond the list's 3 km radius.
+    private var needsPreciseFix: Bool {
+        guard onScreen, !facing, selectedId == nil, track.trackedId == nil,
+              let region = mapRegion, let you = fix.latest?.coordinate else { return true }
+        func nearest(_ value: Double, _ center: Double, _ span: Double) -> Double {
+            min(max(value, center - span / 2), center + span / 2)
+        }
+        let edge = (nearest(you.latitude, region.center.latitude, region.span.latitudeDelta),
+                    nearest(you.longitude, region.center.longitude, region.span.longitudeDelta))
+        return Geo.km((you.latitude, you.longitude), edge) * 1000 <= Wanted.radius
     }
 
     /// The compass is only for your dot's cone and the facing map, so it rests while HUNT is
