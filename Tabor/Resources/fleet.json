@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-15), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-15), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-15 20:14 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-18), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-18), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-18 01:23 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -114,8 +114,8 @@
      "depotName": "Płochocińska",
      "operator": "MZA",
      "numbers": [
-      8581, 8582, 8583, 8584, 8585, 8586, 8587, 8588, 8589,
-      8590
+      8580, 8581, 8582, 8583, 8584, 8585, 8586, 8587, 8588, 8589,
+      8590, 8592
      ]
     },
     {
@@ -123,10 +123,7 @@
      "depotCode": "R-3",
      "depotName": "Ostrobramska",
      "operator": "MZA",
-     "numbers": [
-      8580,
-      8591, 8592, 8593, 8594, 8595
-     ]
+     "numbers": [8591, 8593, 8594, 8595]
     },
     {
      "year": 2011,
