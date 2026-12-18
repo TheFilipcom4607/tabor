@@ -250,7 +250,7 @@ jobs:
         id: czynaczas-sync
         continue-on-error: true
         env:
-          CZYNACZAS_API_KEY: ${{ secrets.CZYNACZAS_API_KEY }}
+          CZYNACZAS_URL: https://taborapi.thefilip.com/v1/czynaczas/partner
           ROUTES_UPLOAD_TOKEN: ${{ secrets.ROUTES_UPLOAD_TOKEN }}
         run: python3 scripts/czynaczas.py sync "$RUNNER_TEMP/czynaczas-special.json"
 
