@@ -425,7 +425,9 @@ struct HuntView: View, Equatable {
             router.huntModel = nil
             centered = true
             selectedId = nil
-            fit(cityWide().filter { $0.model.id == id && targets.matches($0) })
+            // The service's newest feed: HUNT's own copy is only refreshed after the tab is up,
+            // and may be from when HUNT was last on screen.
+            fit(cityWide(service.snapshot).filter { $0.model.id == id && targets.matches($0) })
         }
         // A tracked vehicle's Live Activity: straight to it on the map (#61).
         .onChange(of: router.huntVehicle, initial: true) { _, id in
@@ -1883,8 +1885,8 @@ struct HuntView: View, Equatable {
 
     /// Every uncaught vehicle out right now, anywhere (caught ones too in the ALL view);
     /// distances from you when there's a fix.
-    private func cityWide() -> [WantedPin] {
-        guard let snapshot = live.snapshot else { return [] }
+    private func cityWide(_ newer: LiveSnapshot? = nil) -> [WantedPin] {
+        guard let snapshot = newer ?? live.snapshot else { return [] }
         let user = here
         let from = user ?? mapCenter ?? Self.warsaw.center
         if let line = targets.line {

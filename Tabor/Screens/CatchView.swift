@@ -253,6 +253,8 @@ struct CatchView: View, Equatable {
                 CameraLog.note("CATCH on screen")
                 visible = true
                 Haptics.shared.warmUp()
+                // A share that came in during a reveal you left for BOOK waits for CATCH.
+                if pendingImport { takePending() }
             } else {
                 leaveCatch()
             }
@@ -262,6 +264,8 @@ struct CatchView: View, Equatable {
             camera.mode = mode
             if !router.hasReveal { live.start("camera") }
             await startCamera("CATCH opened")
+            // Left again while the camera was starting: the rest watcher would run behind BOOK.
+            guard !Task.isCancelled else { return }
             catches = (try? context.fetchCount(FetchDescriptor<Sighting>())) ?? 0
             // Ask for location now, while spotting — never in the middle of a reveal.
             if geotag { LocationService.shared.requestPermission() }
@@ -324,7 +328,13 @@ struct CatchView: View, Equatable {
         }
         .onChange(of: router.incomingPhotos, initial: true) { takePending() }
         .onChange(of: router.capturing || router.finishing) { _, busy in
-            if !busy, pendingImport, !router.hasReveal { takePending() }
+            guard !busy, !router.hasReveal else { return }
+            if pendingImport { takePending() }
+            // Back on CATCH while a rapid fire shot was still being cut: the start on the way
+            // in was turned down, so it happens now.
+            if visible, scenePhase != .background, rest.level != .asleep, !camera.wantsRunning {
+                Task { await startCamera("shot done") }
+            }
         }
         .onChange(of: picking) { _, busy in
             guard !busy else { return }

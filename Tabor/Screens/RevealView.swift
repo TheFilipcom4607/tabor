@@ -69,6 +69,9 @@ struct RevealView: View {
     /// Which of a burst card's shots is showing, once you've switched (`step.shown` until then).
     @State private var shotPicked: Int?
     @State private var switchingShot = false
+    /// The number and model came from moving CROP's frame on this shot, which can find another
+    /// vehicle: they belong to this photo, not to the card's other shots.
+    @State private var reframed = false
 
     private let catalog = Fleet.catalog
     // Rapid fire is about pace: a shorter hold than a single catch's.
@@ -353,6 +356,8 @@ struct RevealView: View {
                             .hitArea(top: 4, bottom: 4, sides: 4)
                     }
                     .buttonStyle(StickerPressStyle())
+                    // Once it's going into the book, a skip would deal the next card a second time.
+                    .disabled(stuck || sticking)
                 }
                 .padding(.top, 8)
                 .padding(.horizontal, 26)
@@ -461,7 +466,10 @@ struct RevealView: View {
         .onDisappear { if step == nil { router.revealGone() } }
         .task {
             guard let tag = draft.geotag else { return }
-            placed = await tag.value
+            let place = await tag.value
+            // A burst card may have switched to another shot, and its place, meanwhile.
+            guard draft.geotag == tag else { return }
+            placed = place
             placeKnown = true
         }
         .task {
@@ -535,6 +543,7 @@ struct RevealView: View {
                 next.modelPickedByHand = draft.modelPickedByHand
             }
         }
+        if case .frame = pick { reframed = true }
         draft = next
         skipEdit = editKey != before
         replayReveal()
@@ -1034,6 +1043,18 @@ struct RevealView: View {
         Haptics.shared.tick()
         shotPicked = i
         let typedLine = (draft.line ?? "") != (draft.autoLine ?? "")
+        let before = editKey
+        // A vehicle found by moving the frame on the last shot isn't the one in this one.
+        if reframed {
+            reframed = false
+            draft.number = other.number
+            draft.modelId = other.modelId
+            draft.choices = other.choices
+            draft.modelPickedByHand = other.modelPickedByHand
+            draft.partner = nil
+            draft.wrap = other.wrap
+        }
+        skipEdit = editKey != before
         draft.photo = other.photo
         draft.full = other.full
         draft.preview = other.preview
@@ -1043,6 +1064,7 @@ struct RevealView: View {
         draft.debug = other.debug
         draft.date = other.date
         draft.nearby = other.nearby
+        draft.geotag = other.geotag
         draft.wrapFinding = nil
         if !typedLine {
             draft.line = other.line
@@ -1055,6 +1077,16 @@ struct RevealView: View {
         photoNumbers = []
         photoReport = nil
         draft.debug?.log("shot", number: draft.number, modelId: draft.modelId, note: "\(i + 1) of \(step.shots.count)")
+        // Where this shot was taken; the save waits for it like the first shot's.
+        placeKnown = false
+        placed = nil
+        let tag = other.geotag
+        Task {
+            let place = await tag?.value
+            guard draft.geotag == tag else { return }
+            placed = place
+            placeKnown = true
+        }
         Task {
             let made = await other.sticker?.value
             withAnimation(.spring(response: 0.42, dampingFraction: 0.62)) {
@@ -1211,6 +1243,7 @@ struct RevealView: View {
     }
 
     private func edited() {
+        reframed = false
         refreshPartner()
         // Misreads were judged against the old number, and a cut avoided the old vehicle.
         misreads = []
@@ -1435,7 +1468,8 @@ struct RevealView: View {
                 }
             }
             guard !replaced.isEmpty else { return }
-            try? context.save()
+            // The book still names the old files until this save goes through: keep them if it doesn't.
+            guard (try? context.save()) != nil else { return }
             replaced.forEach(PhotoStore.delete)
         }
         // After the reveal, never during it: the Photos permission prompt may appear here.
