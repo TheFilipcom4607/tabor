@@ -1137,6 +1137,11 @@ private func nearby(_ vehicles: [LiveVehicle]) -> [NearbyVehicle] {
     #expect(again.first { $0.pins.count == 3 }?.id == crowd.id)
     // Zoomed right in, nothing shares a square.
     #expect(Wanted.group(pins, cellLon: 0.00005, latitude: here.lat).count == 4)
+    // Told apart while that keeps the map under the limit, merged the usual way past it.
+    #expect(Wanted.group(pins, across: 0.0008, fineLimit: 0).fine == false)
+    let apart = Wanted.group(pins, across: 0.0008, fineLimit: 4)
+    #expect(apart.fine && apart.groups.count <= 4)
+    #expect(Wanted.group(pins, across: 0.0008, fineLimit: 1).fine == false)
 }
 
 @Test func trailsGiveDirectionAndMotion() {

@@ -103,7 +103,7 @@ struct MeView: View, Equatable {
         }
         .fullScreenCover(isPresented: $showMap) {
             ZStack(alignment: .topLeading) {
-                SpotMap(sightings: sightings, interactive: true) { s in
+                SpotMap(sightings: sightings) { s in
                     showMap = false
                     router.openVehicle(modelId: s.modelId, number: s.number)
                 }
@@ -224,7 +224,9 @@ private struct MeScrollContent: View, Equatable {
             .frame(width: scrollWidth)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if $0 > 0 { scrollWidth = $0 } }
+        // Whole points only. A width a hair over (402.00000001) came back from the content a
+        // rounding error wider, was set as its width again, and so on for ever: the app froze.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded(.down) } action: { if $0 > 0 { scrollWidth = $0 } }
         .scrollIndicators(.hidden)
     }
 
@@ -626,80 +628,136 @@ private struct StatsStrip: View {
 
 // MARK: - Map
 
-struct SpotMap: View {
+private struct SpotMap: View {
     let sightings: [Sighting]
-    let interactive: Bool
-    /// Interactive only: a picked catch's OPEN, to its page in the book.
-    var onOpen: ((Sighting) -> Void)?
-    /// The catch whose card is open. Tapping empty map clears it.
-    @State private var selectedId: UUID?
-    @Namespace private var mapScope
+    let onOpen: (Sighting) -> Void
+    @State private var selected: Sighting?
     static let warsaw = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 52.2297, longitude: 21.0122),
         span: MKCoordinateSpan(latitudeDelta: 0.22, longitudeDelta: 0.22))
 
     var body: some View {
-        // A coupled tram's second car sits on the first one's spot: one pin for the pair.
-        let pins = sightings.filter { $0.latitude != nil && $0.longitude != nil && $0.pairedWith == nil }
-        let selected = pins.first { $0.id == selectedId }
         ZStack(alignment: .bottom) {
-            Map(initialPosition: pins.isEmpty ? .region(Self.warsaw) : .automatic,
-                interactionModes: interactive ? .all : [],
-                selection: interactive ? $selectedId : .constant(nil), scope: mapScope) {
-                ForEach(pins) { s in
-                    // A catch in an event wrap: foil pink, and a little bigger.
-                    let wrapped = s.wrap != nil
-                    let color = wrapped ? Palette.foilInk : (Fleet.catalog.model(id: s.modelId)?.tier ?? .common).mapColor
-                    let picked = s.id == selectedId
-                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: s.latitude!, longitude: s.longitude!)) {
-                        ZStack {
-                            // A soft glow drawn as a gradient: a blur on each of a few hundred pins
-                            // made the map lag whenever it moved.
-                            Circle()
-                                .fill(RadialGradient(colors: [color.opacity(picked ? 0.5 : 0.35), color.opacity(0)],
-                                                     center: .center, startRadius: 0, endRadius: picked ? 20 : 13))
-                                .frame(width: picked ? 40 : 26, height: picked ? 40 : 26)
-                            Circle().fill(wrapped ? AnyShapeStyle(AngularGradient(colors: Palette.foil, center: .center)) : AnyShapeStyle(color))
-                                .frame(width: picked ? 13 : wrapped ? 10 : 7, height: picked ? 13 : wrapped ? 10 : 7)
-                                .overlay(Circle().stroke(picked ? Palette.ink : Palette.bg.opacity(0.8), lineWidth: 2))
-                        }
-                        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: picked)
-                    }
-                    .annotationTitles(.hidden)
-                    .tag(s.id)
-                }
-            }
-            .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
-            .mapControls {}
-            .environment(\.colorScheme, .dark)
-            // The map runs to the screen's edges, and so did its Maps logo: into the rounded
-            // corner, half off the glass. Room for it, clear of the corner.
-            .safeAreaPadding(interactive ? EdgeInsets(top: 0, leading: 24, bottom: 22, trailing: 24) : EdgeInsets())
-            .ignoresSafeArea(edges: interactive ? .all : [])
+            CatchMap(sightings: sightings, selected: $selected)
+                .ignoresSafeArea()
 
-            if let selected, let onOpen {
+            if let selected {
                 SpotCard(sighting: selected, sightings: sightings, onOpen: { onOpen(selected) }, onClose: {
                     Haptics.shared.tick()
-                    selectedId = nil
+                    self.selected = nil
                 })
-                    .id(selected.id)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 10)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                .id(selected.id)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 10)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        // The map runs under the status bar, and so would its own compass (#39): this one keeps
-        // to the safe area, level with the close button. It shows only while the map is turned.
-        .overlay(alignment: .topTrailing) {
-            if interactive {
-                MapCompass(scope: mapScope)
-                    .padding(.trailing, 18)
-                    .padding(.top, 8)
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: selected?.id)
+        .onChange(of: selected?.id) { _, id in if id != nil { Haptics.shared.tick() } }
+    }
+}
+
+/// The book stays put while the map is open. Install its pins once and let MapKit reuse
+/// their views as we pan. Picking a catch only changes the old and new pin images.
+private struct CatchMap: UIViewRepresentable {
+    let sightings: [Sighting]
+    @Binding var selected: Sighting?
+
+    func makeCoordinator() -> Coordinator { Coordinator(selected: $selected) }
+
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        style.pointOfInterestFilter = .excludingAll
+        map.preferredConfiguration = style
+        map.layoutMargins = UIEdgeInsets(top: 8, left: 24, bottom: 0, right: 18)
+        context.coordinator.mapScale = context.environment.displayScale
+        map.delegate = context.coordinator
+        map.register(MKAnnotationView.self, forAnnotationViewWithReuseIdentifier: "catch")
+        let pins = sightings.compactMap(Pin.init)
+        if pins.isEmpty {
+            map.setRegion(SpotMap.warsaw, animated: false)
+        } else {
+            map.showAnnotations(pins, animated: false)
+        }
+        return map
+    }
+
+    func updateUIView(_ map: MKMapView, context: Context) {
+        if selected == nil, let pin = map.selectedAnnotations.first {
+            map.deselectAnnotation(pin, animated: true)
+        }
+    }
+
+    final class Pin: NSObject, MKAnnotation {
+        let coordinate: CLLocationCoordinate2D
+        let sighting: Sighting
+
+        init?(_ s: Sighting) {
+            // A coupled tram's second car sits on the first one's spot.
+            guard s.pairedWith == nil, let lat = s.latitude, let lon = s.longitude else { return nil }
+            coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+            sighting = s
+        }
+    }
+
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        @Binding var selected: Sighting?
+        private var images: [Dot: UIImage] = [:]
+        var mapScale: CGFloat = 1
+
+        init(selected: Binding<Sighting?>) { _selected = selected }
+
+        func mapView(_ map: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            guard let pin = annotation as? Pin else { return nil }
+            let view = map.dequeueReusableAnnotationView(withIdentifier: "catch", for: pin)
+            view.displayPriority = .required
+            view.accessibilityLabel = FleetNumber.label(pin.sighting.number)
+            view.image = image(pin, picked: selected?.id == pin.sighting.id)
+            return view
+        }
+
+        func mapView(_ map: MKMapView, didSelect view: MKAnnotationView) {
+            guard let pin = view.annotation as? Pin else { return }
+            view.image = image(pin, picked: true)
+            selected = pin.sighting
+        }
+
+        func mapView(_ map: MKMapView, didDeselect view: MKAnnotationView) {
+            guard let pin = view.annotation as? Pin else { return }
+            view.image = image(pin, picked: false)
+            if selected?.id == pin.sighting.id { selected = nil }
+        }
+
+        private func image(_ pin: Pin, picked: Bool) -> UIImage? {
+            let s = pin.sighting
+            let dot = Dot(tier: Fleet.catalog.model(id: s.modelId)?.tier ?? .common,
+                          wrapped: s.wrap != nil, picked: picked)
+            if let cached = images[dot] { return cached }
+            let renderer = ImageRenderer(content: dot)
+            renderer.scale = mapScale
+            images[dot] = renderer.uiImage
+            return images[dot]
+        }
+    }
+
+    private struct Dot: View, Hashable {
+        let tier: Tier
+        let wrapped: Bool
+        let picked: Bool
+
+        var body: some View {
+            let color = wrapped ? Palette.foilInk : tier.mapColor
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(colors: [color.opacity(picked ? 0.5 : 0.35), color.opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: picked ? 20 : 13))
+                    .frame(width: picked ? 40 : 26, height: picked ? 40 : 26)
+                Circle().fill(wrapped ? AnyShapeStyle(AngularGradient(colors: Palette.foil, center: .center)) : AnyShapeStyle(color))
+                    .frame(width: picked ? 13 : wrapped ? 10 : 7, height: picked ? 13 : wrapped ? 10 : 7)
+                    .overlay(Circle().stroke(picked ? Palette.ink : Palette.bg.opacity(0.8), lineWidth: 2))
             }
         }
-        .mapScope(mapScope)
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: selectedId)
-        .onChange(of: selectedId) { _, id in if id != nil { Haptics.shared.tick() } }
     }
 }
 

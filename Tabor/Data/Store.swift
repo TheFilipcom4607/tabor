@@ -154,7 +154,8 @@ enum TaborStore {
         guard let copies = await StickerCopies(of: sightings) else { return }
         let replaced = copies.swap()
         guard !replaced.isEmpty else { return }
-        try? context.save()
+        // The book still names the PNGs until this save goes through: keep them if it doesn't.
+        guard (try? context.save()) != nil else { return }
         replaced.forEach(PhotoStore.delete)
     }
 

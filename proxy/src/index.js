@@ -13,6 +13,7 @@
 //   POST/DELETE /v1/track     a phone following a vehicle on its Lock Screen (track.js)
 //   GET /v1/remarks/bus/5869  czynaczas.pl's remark on one vehicle (czynaczas.js)
 //   PUT /v1/czynaczas         the nightly upload of those remarks, from the fleet Action
+//   GET /v1/czynaczas/partner czynaczas.pl's partner API, passed through for the fleet Action
 //   GET/PUT /v1/czynaczas/vehicles  his brand, model and year per vehicle, for the Actions only
 //   GET /v1/bots                the cron's dispatches and each vehicle's last day on the feed (token-gated)
 //   cron at :23 every hour      starts the repo's GitHub Actions on time, notes who ran (bots.js)
@@ -24,7 +25,7 @@ import { fetchFeed } from './city.js';
 import { lookup } from './lookup.js';
 import { getMaster } from './master.js';
 import { getGtfs, getPojazdy, getRoutes, putRoutes } from './routes.js';
-import { czynaczasVehicles, getCzynaczasMeta, getRemark, putCzynaczas } from './czynaczas.js';
+import { czynaczasVehicles, getCzynaczasMeta, getCzynaczasPartner, getRemark, putCzynaczas } from './czynaczas.js';
 import { getBots, startBots } from './bots.js';
 import { count } from './stats.js';
 import { handleTrack } from './track.js';
@@ -74,7 +75,7 @@ export default {
 
 async function handle(request, env, ctx, url) {
   const remarks = url.pathname.startsWith('/v1/remarks/');
-  if (!remarks && !['/v1/vehicles', '/v1/routes', '/v1/gtfs', '/v1/pojazdy', '/v1/track', '/v1/czynaczas', '/v1/czynaczas/meta', '/v1/czynaczas/vehicles', '/v1/master', '/v1/bots'].includes(url.pathname)) return json({ result: 'Not found' }, 404);
+  if (!remarks && !['/v1/vehicles', '/v1/routes', '/v1/gtfs', '/v1/pojazdy', '/v1/track', '/v1/czynaczas', '/v1/czynaczas/meta', '/v1/czynaczas/partner', '/v1/czynaczas/vehicles', '/v1/master', '/v1/bots'].includes(url.pathname)) return json({ result: 'Not found' }, 404);
 
   // A phone polls twice (buses, trams) every 10 s, 12 calls a minute. The limit leaves room
   // for several phones behind one carrier NAT, and stops a script hammering the key.
@@ -93,6 +94,7 @@ async function handle(request, env, ctx, url) {
   if (url.pathname === '/v1/czynaczas/vehicles') return czynaczasVehicles(request, env);
   if (url.pathname === '/v1/bots') return getBots(request, env);
   if (url.pathname === '/v1/czynaczas/meta') return request.method === 'GET' ? getCzynaczasMeta(request, env) : json({ result: 'GET only' }, 405);
+  if (url.pathname === '/v1/czynaczas/partner') return request.method === 'GET' ? getCzynaczasPartner(request, env) : json({ result: 'GET only' }, 405);
   if (url.pathname === '/v1/gtfs') return request.method === 'GET' ? getGtfs(request, env) : json({ result: 'GET only' }, 405);
   if (url.pathname === '/v1/pojazdy') return request.method === 'GET' ? getPojazdy(request, env) : json({ result: 'GET only' }, 405);
   if (url.pathname === '/v1/routes') {

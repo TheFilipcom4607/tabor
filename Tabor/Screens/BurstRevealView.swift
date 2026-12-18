@@ -44,7 +44,8 @@ struct BurstRevealView: View {
             if cards.index < cards.current.count {
                 RevealView(draft: cards.current[cards.index], reread: reread,
                            step: BurstStep(index: cards.index, count: cards.current.count, shots: shots(cards.index),
-                                           shown: cards.cards[cards.index].shown, done: next))
+                                           shown: cards.cards[cards.index].shown,
+                                           done: { [card = cards.index] in next($0, from: card) }))
                     .id(cards.index)
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
             } else {
@@ -79,7 +80,9 @@ struct BurstRevealView: View {
         return card.shots.map { var d = $0; d.book = cards.current[i].book; return d }
     }
 
-    private func next(_ draft: CatchDraft?) {
+    private func next(_ draft: CatchDraft?, from card: Int) {
+        // A card moves the burst on once: a late save or a second tap mustn't skip the next one.
+        guard card == cards.index, card < cards.current.count else { return }
         // The summary holds the cards long after their last chance to reframe.
         for shot in cards.cards[cards.index].shots { shot.full?.file.discard() }
         if let draft { cards.stuck.append(draft) }

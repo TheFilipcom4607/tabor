@@ -2,6 +2,7 @@
 //
 //   PUT /v1/czynaczas          the nightly upload from the fleet Action (token-gated)
 //   GET /v1/czynaczas/meta     its ETag and the special-vehicles list, for that Action (token-gated)
+//   GET /v1/czynaczas/partner  czynaczas.pl's partner API, passed through for that Action (token-gated)
 //   PUT /v1/czynaczas/vehicles brand, model and year per vehicle, from the same nightly run (token-gated)
 //   GET /v1/czynaczas/vehicles the same, for the Actions' issues: trial buses, types with no model
 //   GET /v1/remarks/bus/5869   one vehicle's remark, for the app's vehicle page
@@ -19,6 +20,7 @@
 // for as long as the Polish it translates stays the same.
 
 const KEY = 'czynaczas';
+const PARTNER = 'https://czynaczas.pl/api/partner?api_key=';
 const KINDS = { bus: '3', tram: '0' };
 const SOURCE = { source: 'czynaczas.pl', url: 'https://czynaczas.pl' };
 // A normal upload has a few dozen remarks. Far fewer means a broken reply: keep yesterday's.
@@ -93,6 +95,41 @@ export async function getCzynaczasMeta(request, env) {
   if (!(await authorized(request, env))) return json({ result: 'Unauthorized' }, 401);
   const meta = await env.ROUTES.get(`${KEY}:meta`, { type: 'json' });
   return meta ? json(meta, 200) : json({ result: 'Nothing uploaded yet' }, 404);
+}
+
+// Passed straight through from Warsaw for the nightly fleet Action, like /v1/gtfs and /v1/pojazdy:
+// GitHub's AWS runners got a 403 from nginx (2026-12-18). Streamed untouched so 580 KB of JSON
+// stays under the free plan's 10 ms CPU limit.
+export async function getCzynaczasPartner(request, env) {
+  if (!(await authorized(request, env))) return json({ result: 'Unauthorized' }, 401);
+  if (!env.CZYNACZAS_API_KEY) return json({ result: 'CZYNACZAS_API_KEY not configured' }, 503);
+  const etag = request.headers.get('If-None-Match');
+  let res;
+  try {
+    res = await fetch(PARTNER + encodeURIComponent(env.CZYNACZAS_API_KEY), {
+      headers: { 'User-Agent': 'tabor-fleet-action', ...(etag ? { 'If-None-Match': etag } : {}) },
+      signal: AbortSignal.timeout(50_000),
+    });
+  } catch (e) {
+    console.log(`czynaczas partner: ${e}`);
+    return json({ result: `czynaczas didn't answer: ${e}` }, 502);
+  }
+  const resEtag = res.headers.get('ETag');
+  if (res.status === 304) {
+    return new Response(null, { status: 304, headers: resEtag ? { ETag: resEtag } : {} });
+  }
+  if (!res.ok) {
+    console.log(`czynaczas partner: answered ${res.status} (colo ${request.cf?.colo})`);
+    const retry = res.headers.get('Retry-After');
+    const headers = { 'Content-Type': 'application/json; charset=utf-8', ...(retry ? { 'Retry-After': retry } : {}) };
+    return new Response(JSON.stringify({ result: `czynaczas answered ${res.status}` }), {
+      status: res.status === 429 ? 429 : 502,
+      headers,
+    });
+  }
+  return new Response(res.body, {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...(resEtag ? { ETag: resEtag } : {}) },
+  });
 }
 
 // /v1/remarks/bus/5869 → {remark, remarkEn, source, url}: the Polish and its English (null until

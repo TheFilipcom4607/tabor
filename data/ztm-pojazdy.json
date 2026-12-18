@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-15",
+"fetched": "2026-12-18",
 "source": "https://dane.um.warszawa.pl/api/action/get_ztm_pojazdy",
 "vehicles": [
 {
@@ -14255,7 +14255,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {
@@ -14363,7 +14363,7 @@
 "idMarki": 42,
 "year": 2013,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
+"depot": "R-6 \"Płochocińska\" (R-14)",
 "colour": "RAL 1003+3020"
 },
 {

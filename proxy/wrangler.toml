@@ -6,6 +6,7 @@
 #   npx wrangler secret put APNS_KEY   # the .p8 APNs auth key, for Live Activity pushes (track.js)
 #   npx wrangler secret put STATS_SECRET  # any long random string, kept nowhere else (stats.js)
 #   npx wrangler secret put GH_DISPATCH_TOKEN  # fine-grained, tabor only, Actions read/write (bots.js)
+#   npx wrangler secret put CZYNACZAS_API_KEY  # czynaczas.pl partner API key (czynaczas.js)
 #   npx wrangler deploy
 name = "tabor-live"
 main = "src/index.js"

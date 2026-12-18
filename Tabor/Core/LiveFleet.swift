@@ -720,6 +720,22 @@ public struct PinGroup: Identifiable, Equatable, Sendable {
 }
 
 extension Wanted {
+    /// The side of the squares pins merge within on a map `span` degrees of longitude wide: about
+    /// a tenth of it, a bit under a tag. Snapped to powers of two, so a nudge of the map (or a
+    /// tap) doesn't redraw every group; they only change when you really zoom.
+    public static func cell(across span: Double) -> Double { pow(2, log2(span / 10).rounded()) }
+
+    /// Merges pins for a map that wide, within those squares, or half the size when that leaves
+    /// no more than `fineLimit` on the map. A fixed latitude, so they don't shift as you pan.
+    public static func group(_ pins: [WantedPin], across span: Double, fineLimit: Int) -> (groups: [PinGroup], fine: Bool) {
+        let cell = cell(across: span)
+        if fineLimit > 0 {
+            let fine = group(pins, cellLon: cell / 2, latitude: 52.23)
+            if fine.count <= fineLimit { return (fine, true) }
+        }
+        return (group(pins, cellLon: cell, latitude: 52.23), false)
+    }
+
     /// Buckets pins into fixed map squares `cellLon` degrees wide (and as tall on screen).
     /// Squares are anchored to the map, not to the vehicles, so groups hold still between
     /// refreshes instead of reshuffling. Pins keep their priority order: the rarest leads.

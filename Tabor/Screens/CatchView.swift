@@ -253,6 +253,8 @@ struct CatchView: View, Equatable {
                 CameraLog.note("CATCH on screen")
                 visible = true
                 Haptics.shared.warmUp()
+                // A share that came in during a reveal you left for BOOK waits for CATCH.
+                if pendingImport { takePending() }
             } else {
                 leaveCatch()
             }
@@ -262,6 +264,8 @@ struct CatchView: View, Equatable {
             camera.mode = mode
             if !router.hasReveal { live.start("camera") }
             await startCamera("CATCH opened")
+            // Left again while the camera was starting: the rest watcher would run behind BOOK.
+            guard !Task.isCancelled else { return }
             catches = (try? context.fetchCount(FetchDescriptor<Sighting>())) ?? 0
             // Ask for location now, while spotting — never in the middle of a reveal.
             if geotag { LocationService.shared.requestPermission() }
@@ -324,13 +328,23 @@ struct CatchView: View, Equatable {
         }
         .onChange(of: router.incomingPhotos, initial: true) { takePending() }
         .onChange(of: router.capturing || router.finishing) { _, busy in
-            if !busy, pendingImport, !router.hasReveal { takePending() }
+            guard !busy, !router.hasReveal else { return }
+            if pendingImport { takePending() }
+            // Back on CATCH while a rapid fire shot was still being cut: the start on the way
+            // in was turned down, so it happens now.
+            if visible, scenePhase != .background, rest.level != .asleep, !camera.wantsRunning {
+                Task { await startCamera("shot done") }
+            }
         }
         .onChange(of: picking) { _, busy in
-            guard !busy, pendingImport else { return }
+            guard !busy else { return }
             Task {
                 await Task.yield()
-                if !picking, pendingImport, router.canCapture { takePending() }
+                guard !picking, router.canCapture else { return }
+                if pendingImport { takePending() }
+                if visible, scenePhase != .background, !camera.wantsRunning {
+                    await startCamera("picker dismissed")
+                }
             }
         }
         .photosPicker(isPresented: $pickingPhoto, selection: $pickerItem, matching: .images)
@@ -371,10 +385,10 @@ struct CatchView: View, Equatable {
                 for item in items {
                     if let data = try? await item.loadTransferable(type: Data.self) { addImport(data) }
                 }
-                pickerItems = []
                 try? await Task.sleep(until: pickerGone)
                 router.finishing = false
                 await finishBurst()
+                pickerItems = []
             }
         }
         .fullScreenCover(item: $router.cards, onDismiss: revealClosed) { c in
@@ -433,7 +447,7 @@ struct CatchView: View, Equatable {
     /// from scratch; if that draws nothing either, CATCH says the camera stopped (with Try
     /// again) instead of showing black.
     private func startCamera(_ why: String) async {
-        guard !router.hasReveal, !router.capturing, router.tab == .catchTab, scenePhase != .background else {
+        guard router.canCapture, !picking, router.tab == .catchTab, scenePhase != .background else {
             LaunchTiming.cancel()
             return
         }
@@ -475,7 +489,7 @@ struct CatchView: View, Equatable {
 
     /// Nothing for the camera to rest from: a shot being read, a reveal up, no camera running.
     private var restBusy: Bool {
-        !onScreen || !router.canCapture || camera.status != .running || scenePhase != .active
+        !onScreen || picking || !router.canCapture || camera.status != .running || scenePhase != .active
     }
 
     private func leaveCatch() {
@@ -956,8 +970,16 @@ struct CatchView: View, Equatable {
         .accessibilityLabel(rapid ? "Import photos" : "Import a photo")
     }
 
+    private func pauseCamera() {
+        guard camera.wantsRunning else { return }
+        watchdog?.cancel()
+        camera.freezePreview()
+        camera.stop()
+    }
+
     private func openPicker() {
         guard router.canCapture, !picking else { return }
+        pauseCamera()
         if rapid { pickingPhotos = true } else { pickingPhoto = true }
     }
 
@@ -1168,6 +1190,7 @@ struct CatchView: View, Equatable {
         withAnimation(.easeOut(duration: 0.06)) { flash = true }
         // The brackets as they were at the shutter: they slide about if the phone turns now.
         let bracketsAtShutter = bracketGlobal, finderAtShutter = finderFrame
+        let isBurst = rapid
         let photo = await camera.capture()
         withAnimation(.easeOut(duration: 0.35)) { flash = false }
         let record = DebugRecord.begin(source: "camera", mode: mode)
@@ -1184,6 +1207,7 @@ struct CatchView: View, Equatable {
             Haptics.shared.nope()
             return
         }
+        if !isBurst { pauseCamera() }
         // Keep only what's inside the brackets (plus a little breathing room), turned with the
         // photo: on a phone, whichever way it's held (`Viewfinder.region` maps what the screen
         // showed onto the photo for each angle). A foldable held any way but upright keeps the
@@ -1204,7 +1228,7 @@ struct CatchView: View, Equatable {
                 record?.update { $0.crop = "brackets \(frame.integral) in \(size.width)×\(size.height) viewfinder" }
             }
         }
-        guard rapid else { return await begin(with: data, fromCamera: true, record: record, full: wholeShot) }
+        guard isBurst else { return await begin(with: data, fromCamera: true, record: record, full: wholeShot) }
         // Rapid fire: into the stack, read in the background, and the camera carries on.
         let nearby = live.fresh() != nil ? live.nearby : []
         router.burst.add(data, fromCamera: true, date: Date(), mode: mode, nearby: nearby,
@@ -1264,6 +1288,7 @@ struct CatchView: View, Equatable {
                 }
                 return
             }
+            pauseCamera()
             if shots.count == 1, let one = shots.first {
                 await revealLocked(one.photo, one.shot)
                 router.finishing = false
@@ -1293,7 +1318,6 @@ struct CatchView: View, Equatable {
         d.full = p.full
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
         d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
-        camera.stop()
         router.draft = d
     }
 
@@ -1337,14 +1361,15 @@ struct CatchView: View, Equatable {
         router.finishing = true
         defer { router.finishing = false }
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
+        pauseCamera()
         let dealt = await router.burst.finish(book: book)
         guard !dealt.isEmpty else { return }
-        camera.stop()
         router.cards = BurstCards(cards: dealt)
     }
 
     private func begin(with data: Data, fromCamera: Bool, record: DebugRecord? = nil,
                        presentAfter: ContinuousClock.Instant? = nil, full: FullShot? = nil) async {
+        if !fromCamera { pauseCamera() }
         let preview = await CatchReader.preview(data)
         withAnimation(.easeOut(duration: 0.2)) { frozen = preview }
         let record = record ?? DebugRecord.begin(source: fromCamera ? "camera" : "import", mode: mode)
@@ -1364,11 +1389,7 @@ struct CatchView: View, Equatable {
         }
         let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
         d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
-        camera.stop()
-        if let presentAfter {
-            try? await Task.sleep(until: presentAfter)
-            camera.stop()
-        }
+        if let presentAfter { try? await Task.sleep(until: presentAfter) }
         router.draft = d
     }
 

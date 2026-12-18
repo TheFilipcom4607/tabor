@@ -91,7 +91,16 @@ def code(entry):
 def fetch(etag=None):
     """(status, body, etag). Errors never carry the URL, which holds the key."""
     headers = dict(HEADERS, **({"If-None-Match": etag} if etag else {}))
-    req = urllib.request.Request(API.format(secret("CZYNACZAS_API_KEY", "CZYNACZAS_API_KEY")), headers=headers)
+    via = os.environ.get("CZYNACZAS_URL")
+    if via:
+        url = via
+        headers["Authorization"] = f"Bearer {secret('ROUTES_UPLOAD_TOKEN', 'TABOR_ROUTES_UPLOAD_TOKEN')}"
+        redact = None
+    else:
+        key = secret("CZYNACZAS_API_KEY", "CZYNACZAS_API_KEY")
+        url = API.format(key)
+        redact = key
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=60) as res:
             return res.status, json.load(res), res.headers.get("ETag")
@@ -102,8 +111,9 @@ def fetch(etag=None):
         # Who refused, for the log: an error page is no partner data, but the key never shows.
         seen = {h: e.headers.get(h) for h in ("Server", "CF-Mitigated", "Content-Type") if e.headers.get(h)}
         page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", e.read()[:400].decode("utf-8", "replace"))).strip()[:160]
-        raise SystemExit(f"czynaczas answered {e.code}" + (f" (retry after {retry} s)" if retry else "")
-                         + f" {seen} {page!r}".replace(secret("CZYNACZAS_API_KEY", "CZYNACZAS_API_KEY"), "***"))
+        msg = (f"czynaczas answered {e.code}" + (f" (retry after {retry} s)" if retry else "")
+               + f" {seen} {page!r}")
+        raise SystemExit(msg.replace(redact, "***") if redact else msg)
     except urllib.error.URLError as e:
         raise SystemExit(f"couldn't reach czynaczas ({type(e.reason).__name__})")
 
