@@ -1,26 +1,20 @@
 import SwiftUI
 
-/// Hold the zoom buttons, or slide along them, and they open a ruler, as in the Camera app:
-/// right zooms in, left zooms out, always on from the zoom as it is. Shared by CATCH and the Lock Screen capture.
-///
-/// Kept cheap: nothing extra exists until the hold, the ruler's ticks are drawn once per
-/// opening (an equatable Canvas), only the marker moves, and the background is a plain fill,
-/// not a blur that would be worked out again on every camera frame.
+/// Hold the zoom buttons, or slide along them, to zoom smoothly, as in the Camera app: right
+/// zooms in, left zooms out, always on from the zoom as it is. The active button's own number
+/// shows where it's got to: a ruler popping up over the viewfinder said the same thing again,
+/// and looked cheap next to the Camera app's (the user, 2026-12-18). Shared by CATCH and the
+/// Lock Screen capture.
 struct ZoomDial: ViewModifier {
     let camera: CameraModel
     var vertical = false
-    /// The labels' quarter turn when the phone is held sideways.
-    var turn: Double = 0
-    let tint: Color
-    let font: Font
     let label: (CGFloat) -> String
-    /// Ticks as the zoom crosses onto another lens, and once as the ruler opens.
+    /// Ticks as the zoom crosses onto another lens, and once as the slide takes over.
     let onStop: () -> Void
-    /// True while the ruler holds the finger and just after, so the button under it ignores
+    /// True while the slide holds the finger and just after, so the button under it ignores
     /// the lift that ends the slide.
     @Binding var engaged: Bool
 
-    @State private var open = false
     /// Which gesture this touch's slide belongs to; none between touches. Each touch starts
     /// again from the zoom as it is now, never from where an earlier slide began.
     @State private var owner: Owner?
@@ -33,25 +27,13 @@ struct ZoomDial: ViewModifier {
 
     private enum Owner { case hold, swipe }
 
-    static let length: CGFloat = 264
-    static let thickness: CGFloat = 46
-    private static let gap: CGFloat = 10
+    /// How far the finger travels for the whole zoom range: about the bar's own width.
+    static let travel: CGFloat = 228
 
     func body(content: Content) -> some View {
         content
             .simultaneousGesture(hold)
             .simultaneousGesture(swipe)
-            .overlay(alignment: vertical ? .leading : .top) {
-                if open {
-                    // Just above the buttons (beside them in the side column), clear of the finger.
-                    ruler
-                        .fixedSize()
-                        .offset(x: vertical ? -(Self.thickness + Self.gap) : 0,
-                                y: vertical ? 0 : -(Self.thickness + Self.gap))
-                        .transition(.scale(scale: 0.85, anchor: vertical ? .trailing : .bottom).combined(with: .opacity))
-                        .allowsHitTesting(false)
-                }
-            }
             .onChange(of: holding || swiping) { _, down in if !down && owner != nil { release() } }
             // Swiping up or down reads the new zoom back.
             .accessibilityValue(Text(label(camera.zoom) + "×"))
@@ -101,17 +83,14 @@ struct ZoomDial: ViewModifier {
         origin = distance
         engaged = true
         onStop()
-        if !open { withAnimation(.snappy(duration: 0.22)) { open = true } }
     }
 
-    /// The marker follows the finger point for point along the ruler.
+    /// The zoom follows the finger on a log scale, so 0.5→1 takes as much room as 1→2.
     private func slide(_ distance: CGFloat) {
         let range = camera.zoomRange
         let span = log2(range.upperBound / range.lowerBound)
         guard span > 0 else { return }
-        // Over the ruler's scale, not its whole length (it has a margin at each end), so the
-        // marker keeps up with the finger.
-        var target = from * pow(2, (distance - origin) / (Self.length - 2 * ZoomRulerTicks.inset) * span)
+        var target = from * pow(2, (distance - origin) / Self.travel * span)
         // A light pull onto each lens, so 1× and 2× are easy to land on exactly.
         if let near = camera.zoomStops.first(where: { abs(log2(target / $0)) < 0.035 }) { target = near }
         let before = camera.zoom
@@ -130,106 +109,13 @@ struct ZoomDial: ViewModifier {
             try? await Task.sleep(for: .seconds(0.25))
             guard !Task.isCancelled else { return }
             engaged = false
-            // Stays a moment, as in the Camera app, to show where it landed.
-            try? await Task.sleep(for: .seconds(1.1))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.25)) { open = false }
-        }
-    }
-
-    private var ruler: some View {
-        let range = camera.zoomRange
-        let marks = camera.zoomStops.map { ZoomRulerTicks.Mark(value: $0, text: label($0)) }
-        let fraction = ZoomRulerTicks.fraction(camera.zoom, in: range)
-        let labelTurn = turn + (vertical ? 90 : 0)
-        return ZStack(alignment: .leading) {
-            ZoomRulerTicks(lower: range.lowerBound, upper: range.upperBound, marks: marks,
-                           font: font, labelTurn: labelTurn)
-                .equatable()
-            // The marker: a bar across the ticks, and the exact zoom just outside the ruler,
-            // clear of the finger that's on the buttons below.
-            let at = ZoomRulerTicks.inset + fraction * (Self.length - 2 * ZoomRulerTicks.inset)
-            Capsule()
-                .fill(tint)
-                .frame(width: 3, height: 20)
-                .offset(x: at - 1.5, y: 6)
-            Text(label(camera.zoom) + "×")
-                .font(font)
-                .foregroundStyle(.black)
-                .fixedSize()
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(tint, in: Capsule())
-                .rotationEffect(.degrees(labelTurn))
-                .frame(width: 60)
-                .offset(x: at - 30, y: -(Self.thickness / 2 + 12))
-        }
-        .frame(width: Self.length, height: Self.thickness)
-        .background(Color(red: 10 / 255, green: 12 / 255, blue: 14 / 255, opacity: 0.62), in: Capsule())
-        .rotationEffect(.degrees(vertical ? -90 : 0))
-        .frame(width: vertical ? Self.thickness : Self.length, height: vertical ? Self.length : Self.thickness)
-    }
-}
-
-/// The ruler's scale, laid out by lens doublings like the Camera app's dial. Equatable, so the
-/// marker sliding over it doesn't redraw it.
-private struct ZoomRulerTicks: View, Equatable {
-    struct Mark: Equatable { let value: CGFloat; let text: String }
-
-    let lower: CGFloat
-    let upper: CGFloat
-    let marks: [Mark]
-    let font: Font
-    let labelTurn: Double
-
-    static let inset: CGFloat = 18
-
-    static func fraction(_ z: CGFloat, in range: ClosedRange<CGFloat>) -> CGFloat {
-        let span = log2(range.upperBound / range.lowerBound)
-        guard span > 0 else { return 0 }
-        return min(max(log2(z / range.lowerBound) / span, 0), 1)
-    }
-
-    static func == (a: Self, b: Self) -> Bool {
-        a.lower == b.lower && a.upper == b.upper && a.marks == b.marks && a.labelTurn == b.labelTurn
-    }
-
-    var body: some View {
-        Canvas { ctx, size in
-            let width = size.width - 2 * Self.inset
-            let baseline = size.height - 8
-            let x = { (z: CGFloat) in Self.inset + Self.fraction(z, in: lower...upper) * width }
-            // Minor ticks every tenth of a doubling.
-            let span = log2(upper / lower)
-            let count = max(Int((span * 10).rounded()), 1)
-            var minor = Path()
-            for i in 0...count {
-                let px = Self.inset + CGFloat(i) / CGFloat(count) * width
-                minor.move(to: CGPoint(x: px, y: baseline - 5))
-                minor.addLine(to: CGPoint(x: px, y: baseline))
-            }
-            ctx.stroke(minor, with: .color(.white.opacity(0.4)), lineWidth: 1)
-            // A taller tick and its number for each lens.
-            var major = Path()
-            for m in marks {
-                let px = x(m.value)
-                major.move(to: CGPoint(x: px, y: baseline - 11))
-                major.addLine(to: CGPoint(x: px, y: baseline))
-                var layer = ctx
-                layer.translateBy(x: px, y: baseline - 21)
-                layer.rotate(by: .degrees(labelTurn))
-                layer.draw(Text(m.text).font(font).foregroundStyle(.white.opacity(0.85)), at: .zero)
-            }
-            ctx.stroke(major, with: .color(.white.opacity(0.9)), lineWidth: 1.5)
         }
     }
 }
 
 extension View {
-    func zoomDial(camera: CameraModel, vertical: Bool = false, turn: Double = 0, tint: Color, font: Font,
-                  engaged: Binding<Bool>, label: @escaping (CGFloat) -> String,
-                  onStop: @escaping () -> Void) -> some View {
-        modifier(ZoomDial(camera: camera, vertical: vertical, turn: turn, tint: tint, font: font,
-                          label: label, onStop: onStop, engaged: engaged))
+    func zoomDial(camera: CameraModel, vertical: Bool = false, engaged: Binding<Bool>,
+                  label: @escaping (CGFloat) -> String, onStop: @escaping () -> Void) -> some View {
+        modifier(ZoomDial(camera: camera, vertical: vertical, label: label, onStop: onStop, engaged: engaged))
     }
 }

@@ -29,7 +29,7 @@ struct CaptureView: View {
     @State private var tap = UIImpactFeedbackGenerator(style: .medium)
     @State private var tick = UISelectionFeedbackGenerator()
     @Namespace private var zoomPill
-    /// The hold-to-slide ruler has the finger: the button under it mustn't jump to its lens.
+    /// A slide along the bar has the finger: the button under it mustn't jump to its lens.
     @State private var dialing = false
 
     private static let yellow = Color(red: 1, green: 0.808, blue: 0)
@@ -351,8 +351,7 @@ struct CaptureView: View {
         }
         .padding(3)
         .captureGlass(Capsule())
-        .zoomDial(camera: camera, tint: Self.yellow, font: .system(size: 11, weight: .semibold, design: .monospaced),
-                  engaged: $dialing, label: Self.zoomLabel) {
+        .zoomDial(camera: camera, engaged: $dialing, label: Self.zoomLabel) {
             tick.selectionChanged()
         }
         .animation(.snappy(duration: 0.2), value: active)

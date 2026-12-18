@@ -1452,7 +1452,7 @@ private struct CatchZoomBar: View {
     var vertical = false
     let onZoom: () -> Void
     @Namespace private var zoomPill
-    /// The hold-to-slide ruler has the finger: the button under it mustn't jump to its lens.
+    /// A slide along the bar has the finger: the button under it mustn't jump to its lens.
     @State private var dialing = false
 
     var body: some View {
@@ -1493,8 +1493,7 @@ private struct CatchZoomBar: View {
         }
         .padding(3)
         .controlGlass(Capsule(), interactive: true)
-        .zoomDial(camera: camera, vertical: vertical, turn: turn, tint: Palette.yellow,
-                  font: TaborFont.mono(11, 600), engaged: $dialing, label: CatchView.zoomLabel) {
+        .zoomDial(camera: camera, vertical: vertical, engaged: $dialing, label: CatchView.zoomLabel) {
             Haptics.shared.tick()
         }
         .animation(.snappy(duration: 0.2), value: active)
