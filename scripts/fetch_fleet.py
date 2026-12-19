@@ -809,9 +809,11 @@ NOTES = {
         "“Magiczny autobus”.",
         _MZA, "https://www.mza.waw.pl"),
     ("BUS", 1976): _note(
-        "Pod koniec października 2025 wystąpił w halloweenowym oklejeniu na pikniku na Ursynowie.",
-        "In late October 2025 it appeared in a Halloween wrap at a picnic in Ursynów.",
-        _MZA, "https://www.mza.waw.pl"),
+        "26 października 2025 na specjalnej linii H1 dowoził pasażerów "
+        "ze stacji metra Imielin na Strasznie Fajny Piknik w Arenie Ursynów. Na bokach miał dynie i duchy.",
+        "On 26 October 2025, decked out in pumpkins and ghosts, it ran on route H1 "
+        "from Imielin metro station to the Halloween picnic at Arena Ursynów.",
+        "passa.waw.pl", "https://www.passa.waw.pl/artykul/strasznie-fajny-piknik-ursynowskie-halloween,10230"),
     ("BUS", 1919): _note(
         "W grudniu 2025 jeździł jako „Prezentobus”, świąteczny autobus Radia Kolor i MZA.",
         "In December 2025 it ran as the “Prezentobus”, Radio Kolor and MZA's Christmas gift bus.",

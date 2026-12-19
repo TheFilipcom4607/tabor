@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-18), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-18), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-18 01:23 UTC",
+ "fetched": "2026-12-19 17:48 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -3874,10 +3874,10 @@
      "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
     },
     "1976": {
-     "pl": "Pod koniec października 2025 wystąpił w halloweenowym oklejeniu na pikniku na Ursynowie.",
-     "en": "In late October 2025 it appeared in a Halloween wrap at a picnic in Ursynów.",
-     "source": "mza.waw.pl",
-     "url": "https://www.mza.waw.pl"
+     "pl": "26 października 2025 na specjalnej linii H1 dowoził pasażerów ze stacji metra Imielin na Strasznie Fajny Piknik w Arenie Ursynów. Na bokach miał dynie i duchy.",
+     "en": "On 26 October 2025, decked out in pumpkins and ghosts, it ran on route H1 from Imielin metro station to the Halloween picnic at Arena Ursynów.",
+     "source": "passa.waw.pl",
+     "url": "https://www.passa.waw.pl/artykul/strasznie-fajny-piknik-ursynowskie-halloween,10230"
     },
     "1977": {
      "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca.",
