@@ -768,9 +768,9 @@ Ikona TABOR-u jest narysowana na podstawie tego autobusu.
 
 ### #1976 Yutong U12
 
-26 października 2025 na specjalnej linii H1 dowoził pasażerów ze stacji metra Imielin na Strasznie Fajny Piknik w Arenie Ursynów. Na bokach miał dynie i duchy.
+26 października 2025 na specjalnej linii H1 dowoził pasażerów ze stacji metra Imielin na Strasznie Fajny Piknik w Arenie Ursynów. Na bokach miał dynie i duchy, a dolny pas był fioletowy zamiast czerwonego.
 
-*On 26 October 2025, decked out in pumpkins and ghosts, it ran on route H1 from Imielin metro station to the Halloween picnic at Arena Ursynów.*
+*On 26 October 2025, decked out in pumpkins and ghosts, it ran on route H1 from Imielin metro station to the Halloween picnic at Arena Ursynów. The usual red stripe along the bottom was purple.*
 
 Source: [passa.waw.pl](https://www.passa.waw.pl/artykul/strasznie-fajny-piknik-ursynowskie-halloween,10230)
 
