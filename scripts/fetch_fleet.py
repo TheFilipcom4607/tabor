@@ -856,13 +856,13 @@ for _kind, _numbers, _batch_note in (
     # The 2026 Yutongs have cameras for mirrors (MZA's 2023-25 tender specs require them; photos of
     # #1956 and #1967), the 2024 ones classic mirrors (#1972, #1974, #1986).
     ("BUS", range(1940, 1970), _note(
-        "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku "
-        "mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca "
-        "patrzy na ekrany przy przednich słupkach.",
-        "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. "
-        "Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are "
-        "cameras: the driver watches screens on the windscreen pillars.",
-        "Warszawikia, mza.waw.pl", "https://warszawa.fandom.com/wiki/Yutong_U12")),
+        "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor "
+        "oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 "
+        "zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+        "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the "
+        "depot, and the driver can choose the colour of the interior LED lighting. Two things changed between "
+        "the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
+        "Warszawikia, mza.waw.pl", "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2")),
     ("BUS", range(1970, 1988), _note(
         "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku "
         "mają kolorowe oświetlenie LED, którego barwę ustawia kierowca.",

@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-18), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-18), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-19 17:50 UTC",
+ "fetched": "2026-12-19 18:10 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -3660,184 +3660,184 @@
    },
    "notes": {
     "1940": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1941": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1942": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1943": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1944": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1945": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1946": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1947": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1948": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1949": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1950": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1951": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1952": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1953": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1954": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1955": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1956": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1957": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1958": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1959": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1960": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1961": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1962": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1963": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1964": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1965": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1966": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1967": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1968": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1969": {
-     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca, a zamiast lusterek kamery: kierowca patrzy na ekrany przy przednich słupkach.",
-     "en": "The Yutongs are MZA's first electrics without a pantograph: they charge only by cable at the depot. Inside, the LED lighting changes colour, set by the driver, and instead of mirrors there are cameras: the driver watches screens on the windscreen pillars.",
+     "pl": "Yutongi to pierwsze elektryki MZA bez pantografu. Ładują się tylko z kabla w zajezdni, a kolor oświetlenia LED w środku wybiera kierowca. W porównaniu z pierwszą dostawą z 2024 roku w tych z 2026 zniknęły lusterka, które zastąpiły kamery, a na dachu pojawiły się panele fotowoltaiczne.",
+     "en": "The Yutongs are MZA's first electric buses without a pantograph. They charge only by cable at the depot, and the driver can choose the colour of the interior LED lighting. Two things changed between the 2024 and 2026 deliveries. Cameras replaced the mirrors, and solar panels appeared on the roof.",
      "source": "Warszawikia, mza.waw.pl",
-     "url": "https://warszawa.fandom.com/wiki/Yutong_U12"
+     "url": "https://www.mza.waw.pl/wp-content/uploads/2025/07/Wybor-oferty-najkorzystniejszej-Zadanie-I.pdf#page=2"
     },
     "1970": {
      "pl": "Yutongi to pierwsze elektryki MZA bez pantografu: ładują się tylko z kabla w zajezdni. W środku mają kolorowe oświetlenie LED, którego barwę ustawia kierowca.",
