@@ -153,8 +153,8 @@ private struct BookIndexList: View, Equatable {
         let stats = snapshot.stats
         ScrollView {
             LazyVStack(spacing: 9) {
-                if !snapshot.caughtWraps.isEmpty, !sections.wraps.isEmpty {
-                    WrapShelf(wraps: sections.wraps, caught: snapshot.latestByWrap, catalog: catalog)
+                if !sections.wraps.isEmpty {
+                    WrapShelf(wraps: sections.wraps, caught: snapshot.latestByWrap)
                         .padding(.bottom, 6)
                 }
                 if !sections.hasVisibleModels {
@@ -275,7 +275,6 @@ private final class BookIndexCache {
     struct Snapshot {
         var version = 0
         var stats = CollectionStats(sightings: [])
-        var caughtWraps: Set<String> = []
         var latestByWrap: [String: WrapPicture] = [:]
         var latestByModel: [String: LatestPicture] = [:]
         var fleetCaught = 0
@@ -337,11 +336,9 @@ private final class BookIndexCache {
         let t = CACurrentMediaTime()
         let stats = book.stats
         let pictures = VehicleSightings(book)
-        var caughtWraps: Set<String> = []
         var latestByWrap: [String: WrapPicture] = [:]
         for s in book {
             guard let wrap = s.wrap else { continue }
-            caughtWraps.insert(wrap)
             if let existing = latestByWrap[wrap] {
                 if s.date > existing.date {
                     latestByWrap[wrap] = WrapPicture(modelId: s.modelId, sticker: s.stickerFile, photo: s.photoFile, date: s.date)
@@ -363,7 +360,6 @@ private final class BookIndexCache {
         last = Snapshot(
             version: snapshotVersion,
             stats: stats,
-            caughtWraps: caughtWraps,
             latestByWrap: latestByWrap,
             latestByModel: latestByModel,
             fleetCaught: stats.fleetCaught(catalog: catalog)
@@ -393,8 +389,9 @@ private final class BookIndexCache {
         let vintage = sorted.filter(\.vintage)
         let works = sorted.filter(\.works)
         let gone = sorted.filter { $0.retiredOut && stats.ownedCount(modelId: $0.id) > 0 }
-        let wraps = Wrap.shelf(catalog.wraps, caught: snapshot.caughtWraps).filter { w in
-            switch filter {
+        let wraps = catalog.wraps.filter { w in
+            guard snapshot.latestByWrap[w.id] != nil else { return false }
+            return switch filter {
             case .all, .missing: true
             case .bus: w.kind == .bus
             case .tram: w.kind == .tram
@@ -539,23 +536,22 @@ extension Int {
     var grouped: String { TaborFormat.grouped(self) }
 }
 
-/// The event wraps caught, and those still out or coming, newest first: the catch in it on foil,
-/// or a slot to find it in. Each opens its vehicle's page, where the wraps are forms side by side.
+/// Caught event wraps, newest first. Each opens its vehicle’s page.
 private struct WrapShelf: View {
     let wraps: [Wrap]
     let caught: [String: BookIndexCache.WrapPicture]
-    let catalog: FleetCatalog
 
     var body: some View {
-        let caughtCount = wraps.filter { caught[$0.id] != nil }.count
         VStack(alignment: .leading, spacing: 10) {
             SectionHeading("Event wraps") {
-                Mono("\(caughtCount)/\(wraps.count)", size: 13, weight: 600, spacing: 0, color: Palette.foilInk)
+                Mono("\(wraps.count)", size: 13, weight: 600, spacing: 0, color: Palette.foilInk)
                     .fixedSize()
             }
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
-                    ForEach(wraps.reversed()) { w in card(w, caught: caught[w.id]) }
+                    ForEach(wraps.reversed()) { w in
+                        if let picture = caught[w.id] { card(w, caught: picture) }
+                    }
                 }
                 .padding(.vertical, 4)
             }
@@ -569,40 +565,19 @@ private struct WrapShelf: View {
         .padding(.top, 2)
     }
 
-    @ViewBuilder
-    private func card(_ w: Wrap, caught: BookIndexCache.WrapPicture?) -> some View {
-        let modelId = caught?.modelId ?? catalog.match(number: w.number, kind: w.kind).suggested?.id
-        let label = VStack(spacing: 8) {
-            ZStack {
-                if let caught {
-                    DieCut(number: w.number, sticker: caught.sticker, photo: caught.photo, height: 66, tagSize: 11,
-                           maxPixel: ThumbStore.indexRow, foil: true)
-                } else {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Palette.foilInk.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
-                        .background(Palette.slot.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay {
-                            VStack(spacing: 4) {
-                                Image(systemName: w.symbol).font(.system(size: 17, weight: .bold))
-                                Mono(FleetNumber.label(w.number), size: 13, weight: 600, spacing: 0, color: Palette.routeInk)
-                            }
-                            .foregroundStyle(Palette.foilInk)
-                        }
-                }
+    private func card(_ w: Wrap, caught: BookIndexCache.WrapPicture) -> some View {
+        BookLink(route: .vehicle(modelId: caught.modelId, number: w.number)) {
+            VStack(spacing: 8) {
+                DieCut(number: w.number, sticker: caught.sticker, photo: caught.photo, height: 66, tagSize: 11,
+                       maxPixel: ThumbStore.indexRow, foil: true)
+                    .frame(height: 76)
+                Mono(w.nameDisplay, size: 11, weight: 600, spacing: 0, color: Palette.foilInk)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
             }
-            .frame(height: 76)
-            Mono(w.nameDisplay, size: 11, weight: 600, spacing: 0, color: caught == nil ? Palette.routeInk : Palette.foilInk)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
+            .frame(width: 128)
         }
-        .frame(width: 128)
-        if let modelId {
-            BookLink(route: .vehicle(modelId: modelId, number: w.number)) { label }
-                .buttonStyle(StickerPressStyle(tilt: stickerTilt(w.number)))
-                .accessibilityLabel(caught == nil ? Text("\(w.nameDisplay), \(String(w.number)): not caught yet")
-                                                  : Text("\(w.nameDisplay), \(String(w.number)): caught"))
-        } else {
-            label
-        }
+        .buttonStyle(StickerPressStyle(tilt: stickerTilt(w.number)))
+        .accessibilityLabel(Text("\(w.nameDisplay), \(String(w.number)): caught"))
     }
 }
