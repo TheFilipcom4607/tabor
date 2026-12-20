@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-18), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-18), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-19 18:10 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-20), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-20), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-20 01:23 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -138,7 +138,7 @@
       8530, 8531, 8532, 8533, 8534, 8535, 8536, 8537, 8538, 8539,
       8540, 8541, 8542, 8543, 8544, 8545, 8546, 8547, 8548, 8549,
       8550, 8551, 8552, 8553, 8554, 8555, 8556, 8557, 8558, 8559,
-      8560, 8561, 8563, 8564, 8565, 8566, 8569,
+      8560, 8561, 8562, 8563, 8564, 8565, 8566, 8569,
       8570, 8571, 8573, 8574, 8575, 8576, 8577, 8579
      ]
     },
@@ -168,7 +168,7 @@
      "depotName": "Ostrobramska",
      "operator": "MZA",
      "numbers": [
-      8562, 8567, 8568,
+      8567, 8568,
       8572, 8578
      ]
     },
