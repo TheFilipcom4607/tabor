@@ -7,7 +7,7 @@
 #   npx wrangler secret put STATS_SECRET  # any long random string, kept nowhere else (stats.js)
 #   npx wrangler secret put GH_DISPATCH_TOKEN  # fine-grained, tabor only, Actions read/write (bots.js)
 #   npx wrangler secret put CZYNACZAS_API_KEY  # czynaczas.pl partner API key (czynaczas.js)
-#   npx wrangler deploy
+#   npx --package=wrangler -- node deploy.mjs  # updates to an existing deployment, with live feed checks
 name = "tabor-live"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
@@ -20,6 +20,9 @@ routes = [{ pattern = "taborapi.thefilip.com", custom_domain = true }]
 # and phones in Warsaw lose nothing by it.
 [placement]
 region = "gcp:europe-central2"
+
+[version_metadata]
+binding = "VERSION"
 
 [[ratelimits]]
 name = "PER_IP"

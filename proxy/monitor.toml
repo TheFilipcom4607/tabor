@@ -1,0 +1,16 @@
+name = "tabor-monitor"
+main = "monitor.mjs"
+compatibility_date = "2026-09-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "ROUTES"
+id = "197432fc70f44a5692736b7762d8eb60"
+
+[observability.logs]
+enabled = true
+invocation_logs = true

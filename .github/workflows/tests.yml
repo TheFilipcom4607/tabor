@@ -54,3 +54,4 @@ jobs:
         run: |
           node proxy/src/trackgeo.test.mjs
           node proxy/src/track.test.mjs
+          node proxy/feed-check.test.mjs

@@ -59,7 +59,8 @@ async function noteSeen(state) {
 // GET /v1/bots (token-gated): the dispatches' last results and the last-seen days.
 export async function getBots(request, env) {
   if (!(await authorized(request, env))) return new Response('{"result":"Unauthorized"}', { status: 401 });
-  const state = await env.ROUTES.get(KEY);
+  const monitor = new URL(request.url).searchParams.has('monitor');
+  const state = await env.ROUTES.get(monitor ? 'monitor' : KEY);
   return new Response(state ?? '{}', { headers: { 'Content-Type': 'application/json' } });
 }
 

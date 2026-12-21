@@ -64,7 +64,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     // Before the app's limit, under its own: lookups mustn't use up a phone's polls.
     if (fleet) return withCors(await lookup(request, env, url));
-    return withCors(await handle(request, env, ctx, url));
+    const res = await handle(request, env, ctx, url);
+    // Cloudflare can ignore a version override while a deployment propagates.
+    if (request.headers.get('User-Agent') === 'tabor-monitor/1') res.headers.set('X-Tabor-Version', env.VERSION.id);
+    return withCors(res);
   },
 
   // The repo's GitHub Actions, started on time (bots.js).

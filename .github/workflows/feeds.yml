@@ -1,0 +1,28 @@
+name: Check live positions
+
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: live-positions
+
+jobs:
+  feeds:
+    if: github.repository == 'TheFilipcom4607/tabor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            proxy/feed-check.mjs
+            proxy/outside.mjs
+          sparse-checkout-cone-mode: false
+      - name: Check both feeds and the minute monitor
+        env:
+          ROUTES_UPLOAD_TOKEN: ${{ secrets.ROUTES_UPLOAD_TOKEN }}
+        run: node proxy/outside.mjs
