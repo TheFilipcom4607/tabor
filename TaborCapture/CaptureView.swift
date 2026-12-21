@@ -45,7 +45,7 @@ struct CaptureView: View {
         ZStack {
             Self.scrim.ignoresSafeArea()
             if camera.status == .running {
-                CameraPreview(layer: camera.previewLayer) { point, devicePoint in
+                CameraPreview(layer: camera.previewLayer, model: camera) { point, devicePoint in
                     let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
                     guard brackets.contains(point) else { return }
                     camera.focus(at: devicePoint)
