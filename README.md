@@ -22,10 +22,6 @@
 
 <img src="docs/reveal.png" width="330" alt="The reveal after catching Ursus City Smile #1996: the bus cut out of its photo as a die-cut sticker with a thick white border, a 1996 number tag, line 166, R-1 WORONICZA · 2017, LEGENDARY, 5/12 progress bar, and a vehicle story banner. Below it, Hold to stick it in the book.">
 
-<p>
-  <sub>Ursus City Smile #1996, one of only twelve in Warsaw, caught through a car's windscreen.</sub>
-</p>
-
 </div>
 
 "Tabor" is Polish for rolling stock. Warsaw runs about 2 700 buses and trams
