@@ -115,7 +115,8 @@ async function handle(request, env, ctx, url) {
   const last = await cache.match(goodKey);
   const saved = Number(last?.headers.get('X-Tabor-Saved'));
   if (last && Date.now() - saved < FRESH_SECONDS * 1000) return reply(last.body, 'HIT');
-  last?.body.cancel();
+  // A failed cleanup of the old stream shouldn't interrupt the refresh.
+  last?.body?.cancel().catch(() => {});
 
   const down = await cache.match(downKey);
   const feed = down ? null : await fetchFeed(type, env);
