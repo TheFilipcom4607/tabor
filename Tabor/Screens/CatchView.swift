@@ -314,7 +314,11 @@ struct CatchView: View, Equatable {
         }
         .onChange(of: scenePhase) { old, phase in
             CameraLog.note("scene \(phase)")
-            if phase == .active, visible, !router.hasReveal { live.start("camera") }
+            if phase == .active, visible, !router.hasReveal {
+                live.start("camera")
+                // An Action Button start can capture an inactive scene in the watchdog task.
+                if camera.wantsRunning { watch() }
+            }
             // On the way back in rather than once active: the app is in front for a third to
             // half a second before it's active, and the camera takes about a quarter to start.
             if old == .background, phase != .background, !router.hasReveal, visible {
@@ -463,7 +467,7 @@ struct CatchView: View, Equatable {
         watchdog?.cancel()
         watchdog = Task {
             try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled, !camera.previewing, wantsPicture else { return }
+            guard !Task.isCancelled, wantsPicture, !camera.resumePreview() else { return }
             if rebuilt {
                 camera.noPicture()
             } else {

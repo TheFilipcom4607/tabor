@@ -90,17 +90,25 @@ final class CameraModel: NSObject, @unchecked Sendable {
     var lastCaptureError: String? { lock.withLock { _lastCaptureError } }
     /// The camera's heat level (for debug mode).
     var pressure: String { lock.withLock { _pressure } }
-    /// The viewfinder is drawing frames (`CameraPreview`'s `onPreviewing`), for CATCH's
-    /// watchdog. Main thread only.
+    /// Last preview notification, only for logging. A stop can go unreported.
     @ObservationIgnored var previewing = false
-    /// Hooks into the mounted `CameraPreview` so leaving CATCH can snapshot the live viewfinder
-    /// right before `session.stopRunning()` clears it, preventing a black flash on return.
-    @ObservationIgnored var onFreezePreview: (() -> Void)?
+    @ObservationIgnored weak var previewView: CameraPreview.PreviewView?
 
     @MainActor
     func freezePreview() {
-        guard previewing else { return }
-        onFreezePreview?()
+        guard previewLayer.isPreviewing else { return }
+        previewView?.freeze()
+    }
+
+    /// A stop and restart can pass without an isPreviewing change. Check the mounted
+    /// layer itself so the last shot's blur can't stay up until the next notification.
+    @MainActor @discardableResult
+    func resumePreview() -> Bool {
+        guard wantsRunning, let view = previewView, view.active, view.window != nil,
+              previewLayer.superlayer === view.layer, !previewLayer.bounds.isEmpty,
+              previewLayer.isPreviewing else { return false }
+        view.unfreeze(animated: true)
+        return true
     }
 
     /// Debug builds' camera diary (`CameraLog`); nothing in release or on the Lock Screen.
@@ -151,7 +159,10 @@ final class CameraModel: NSObject, @unchecked Sendable {
                 cont.resume(returning: result)
             }
         }
-        if let result, isCurrent(turn) { status = result }
+        if let result, isCurrent(turn) {
+            status = result
+            if result == .running { resumePreview() }
+        }
         return turn
     }
 
@@ -762,11 +773,11 @@ struct CameraPreview: UIViewRepresentable {
         v.addGestureRecognizer(UITapGestureRecognizer(target: v, action: #selector(PreviewView.tapped)))
         v.onTap = onTap
         v.onPreviewing = onPreviewing
-        model?.onFreezePreview = { [weak v] in v?.freeze() }
+        model?.previewView = v
         v.previewingWatch = layer.observe(\.isPreviewing, options: [.initial, .new]) { [weak v] layer, _ in
-            let on = layer.isPreviewing
             DispatchQueue.main.async {
-                guard let v else { return }
+                guard let v, layer.superlayer === v.layer else { return }
+                let on = layer.isPreviewing
                 if on, v.active { v.unfreeze(animated: true) }
                 v.onPreviewing?(on)
             }
@@ -779,7 +790,7 @@ struct CameraPreview: UIViewRepresentable {
         v.active = active
         v.onTap = onTap
         v.onPreviewing = onPreviewing
-        model?.onFreezePreview = { [weak v] in v?.freeze() }
+        guard layer.superlayer === v.layer else { return }
         if !wasActive, active, layer.isPreviewing {
             v.unfreeze(animated: false)
         }
