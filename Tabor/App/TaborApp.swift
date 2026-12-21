@@ -506,65 +506,84 @@ private struct BookChores: View, Equatable {
         var meHasher = Hasher()
         var vehicles = Set<VehicleKey>()
         var latest: Sighting?
+        var latestDate = Date.distantPast
         var coverIds: [String] = []
 
         for s in sightings {
-            pictureHasher.combine(s.stickerFile)
-            pictureHasher.combine(s.photoFile)
-            pictureHasher.combine(s.cover)
+            // Each field once: a read goes through SwiftData, and with a big book reading them
+            // again for every hash was the biggest part of the launch's work.
+            let id = s.id
+            let number = s.number
+            let modelId = s.modelId
+            let date = s.date
+            let line = s.line
+            let district = s.district
+            let street = s.street
+            let latitude = s.latitude
+            let longitude = s.longitude
+            let weatherCode = s.weatherCode
+            let temperature = s.temperature
+            let stickerFile = s.stickerFile
+            let photoFile = s.photoFile
+            let cover = s.cover
+            let pairedWith = s.pairedWith
+            let wrap = s.wrap
 
-            recordsHasher.combine(s.number)
-            recordsHasher.combine(s.modelId)
-            recordsHasher.combine(s.date)
-            recordsHasher.combine(s.line)
-            recordsHasher.combine(s.district)
-            recordsHasher.combine(s.street)
-            recordsHasher.combine(s.latitude)
-            recordsHasher.combine(s.longitude)
-            recordsHasher.combine(s.weatherCode)
-            recordsHasher.combine(s.temperature)
-            recordsHasher.combine(s.stickerFile != nil)
-            recordsHasher.combine(s.pairedWith)
-            recordsHasher.combine(s.wrap)
+            pictureHasher.combine(stickerFile)
+            pictureHasher.combine(photoFile)
+            pictureHasher.combine(cover)
 
-            huntHasher.combine(s.number)
-            huntHasher.combine(s.modelId)
-            huntHasher.combine(s.date)
-            huntHasher.combine(s.wrap)
+            recordsHasher.combine(number)
+            recordsHasher.combine(modelId)
+            recordsHasher.combine(date)
+            recordsHasher.combine(line)
+            recordsHasher.combine(district)
+            recordsHasher.combine(street)
+            recordsHasher.combine(latitude)
+            recordsHasher.combine(longitude)
+            recordsHasher.combine(weatherCode)
+            recordsHasher.combine(temperature)
+            recordsHasher.combine(stickerFile != nil)
+            recordsHasher.combine(pairedWith)
+            recordsHasher.combine(wrap)
 
-            bookHasher.combine(s.id)
-            bookHasher.combine(s.number)
-            bookHasher.combine(s.modelId)
-            bookHasher.combine(s.date)
-            bookHasher.combine(s.photoFile)
-            bookHasher.combine(s.stickerFile)
-            bookHasher.combine(s.cover)
-            bookHasher.combine(s.wrap)
+            huntHasher.combine(number)
+            huntHasher.combine(modelId)
+            huntHasher.combine(date)
+            huntHasher.combine(wrap)
 
-            meHasher.combine(s.id)
-            meHasher.combine(s.number)
-            meHasher.combine(s.modelId)
-            meHasher.combine(s.date)
-            meHasher.combine(s.latitude)
-            meHasher.combine(s.longitude)
-            meHasher.combine(s.street)
-            meHasher.combine(s.district)
-            meHasher.combine(s.line)
-            meHasher.combine(s.photoFile)
-            meHasher.combine(s.stickerFile)
-            meHasher.combine(s.weatherCode)
-            meHasher.combine(s.temperature)
-            meHasher.combine(s.pairedWith)
-            meHasher.combine(s.cover)
-            meHasher.combine(s.wrap)
+            bookHasher.combine(id)
+            bookHasher.combine(number)
+            bookHasher.combine(modelId)
+            bookHasher.combine(date)
+            bookHasher.combine(photoFile)
+            bookHasher.combine(stickerFile)
+            bookHasher.combine(cover)
+            bookHasher.combine(wrap)
 
-            vehicles.insert(VehicleKey(modelId: s.modelId, number: s.number))
-            if let current = latest {
-                if current.date < s.date { latest = s }
-            } else {
+            meHasher.combine(id)
+            meHasher.combine(number)
+            meHasher.combine(modelId)
+            meHasher.combine(date)
+            meHasher.combine(latitude)
+            meHasher.combine(longitude)
+            meHasher.combine(street)
+            meHasher.combine(district)
+            meHasher.combine(line)
+            meHasher.combine(photoFile)
+            meHasher.combine(stickerFile)
+            meHasher.combine(weatherCode)
+            meHasher.combine(temperature)
+            meHasher.combine(pairedWith)
+            meHasher.combine(cover)
+            meHasher.combine(wrap)
+
+            vehicles.insert(VehicleKey(modelId: modelId, number: number))
+            if latest == nil || latestDate < date {
                 latest = s
+                latestDate = date
             }
-            if s.cover == true { coverIds.append(s.id.uuidString) }
+            if cover == true { coverIds.append(id.uuidString) }
         }
 
         let widgetKey = [
