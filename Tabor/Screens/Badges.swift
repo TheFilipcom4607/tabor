@@ -50,6 +50,8 @@ struct Medallion: View {
     var showsProgress = true
     /// No sheen: a share card is drawn to an image, which can't hold the sheen's layer.
     var still = false
+    /// One of the shelf's: they shine together, now and then.
+    var inWave = false
 
     private var revealed: Bool { !badge.secret || badge.earned }
 
@@ -78,7 +80,7 @@ struct Medallion: View {
             glyph(color: dark.mix(with: .black, by: 0.55))
                 .shadow(color: light.opacity(0.9), radius: 0, x: -0.6, y: -0.6)
                 .shadow(color: .black.opacity(0.35), radius: 0, x: 0.8, y: 0.8)
-            if !still { MedalSheen(seed: badge.id).blendMode(.overlay) }
+            if !still { MedalSheen(inWave: inWave).blendMode(.overlay) }
         }
         .mask(Circle())
     }
@@ -112,18 +114,16 @@ struct Medallion: View {
     }
 }
 
-/// A band of light crossing the medal every few seconds; each badge on its own beat.
-/// A Core Animation layer rather than a `TimelineView`: nine of those redrawing 30 times a
-/// second were all of ME's CPU (7–9%), and with nine beats one is always mid-sweep, so
-/// pausing between sweeps saved little. This way the system moves the band and the app sleeps.
+/// A band of light crossing the medal. A Core Animation layer the system moves, not a
+/// `TimelineView`: nine of those were all of ME's CPU (7–9%). The shelf's medals shine in one
+/// wave as ME opens and every 10 s after: each on its own beat, one was always mid-sweep, and
+/// drawing that cost five times what HUNT's live map did.
 struct MedalSheen: UIViewRepresentable {
-    let seed: String
+    var inWave = false
     @Environment(\.tabActive) private var tabActive
     @Environment(\.lowPower) private var lowPower
 
-    func makeUIView(context: Context) -> SheenView {
-        SheenView(offset: Double(abs(seed.hashValue % 1000)) / 1000 * SheenView.beat)
-    }
+    func makeUIView(context: Context) -> SheenView { SheenView(inWave: inWave) }
 
     func updateUIView(_ view: SheenView, context: Context) {
         // Not behind another tab: ME stays alive there, and the medals went on shining.
@@ -132,18 +132,22 @@ struct MedalSheen: UIViewRepresentable {
 }
 
 final class SheenView: UIView {
-    static let beat = 5.5
-    /// The part of a beat the band takes to cross; the rest it waits off the medal.
-    private static let crossing = 0.35
+    private static let crossing = 1.9
+    /// When the shelf's latest wave began, for the medals to keep together.
+    private static var wave: CFTimeInterval = -.infinity
 
-    private let offset: Double
+    private let inWave: Bool
+    private let beat: Double
+    /// When this medal shines next.
+    private var due: CFTimeInterval = 0
     private let band = CAGradientLayer()
     var shining = false {
         didSet { if shining != oldValue { restart() } }
     }
 
-    init(offset: Double) {
-        self.offset = offset
+    init(inWave: Bool) {
+        self.inWave = inWave
+        beat = inWave ? 10 : 5.5
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         band.colors = [UIColor.white.withAlphaComponent(0).cgColor, UIColor.white.withAlphaComponent(0.7).cgColor,
@@ -176,20 +180,40 @@ final class SheenView: UIView {
         restart()
     }
 
-    /// Off the medal's right edge, where the band waits out the rest of its beat.
+    /// Off the medal's right edge, where the band waits between sweeps.
     private var restX: CGFloat { bounds.width * 1.425 }
 
     @objc private func restart() {
+        NSObject.cancelPreviousPerformRequests(withTarget: self)
         band.removeAnimation(forKey: "sweep")
         guard shining, window != nil, bounds.width > 0 else { return }
-        let sweep = CAKeyframeAnimation(keyPath: "position.x")
-        sweep.values = [-bounds.width * 0.475, restX, restX]
-        sweep.keyTimes = [0, NSNumber(value: Self.crossing), 1]
-        sweep.duration = Self.beat
-        sweep.repeatCount = .infinity
-        // Started as far into its beat as the clock says, so every medal keeps its own.
-        let into = (Date.timeIntervalSinceReferenceDate + offset).truncatingRemainder(dividingBy: Self.beat)
-        sweep.beginTime = band.convertTime(CACurrentMediaTime(), from: nil) - into
+        let now = CACurrentMediaTime()
+        if inWave {
+            // No wave lately: ME just opened, and this medal starts one. A medal scrolled in
+            // later waits for the next.
+            if now - Self.wave > beat { Self.wave = now + 0.5 }
+            due = Self.wave > now ? Self.wave : Self.wave + beat
+        } else {
+            due = now + 0.5
+        }
+        perform(#selector(shine), with: nil, afterDelay: due - now)
+    }
+
+    /// One sweep, and the next one booked: with nothing moving in between, nothing is drawn.
+    @objc private func shine() {
+        guard shining, let window else { return }
+        if inWave { Self.wave = due }
+        due += beat
+        perform(#selector(shine), with: nil, afterDelay: max(due - CACurrentMediaTime(), 0))
+        let place = convert(bounds, to: window)
+        guard place.intersects(window.bounds) else { return }
+        let sweep = CABasicAnimation(keyPath: "position.x")
+        sweep.fromValue = -bounds.width * 0.475
+        sweep.toValue = restX
+        sweep.duration = Self.crossing
+        // Top left first.
+        let along = inWave ? (place.midX / window.bounds.width + place.midY / window.bounds.height) / 2 : 0
+        sweep.beginTime = band.convertTime(CACurrentMediaTime(), from: nil) + along * 1.2
         // A slow soft band doesn't need a 120 Hz screen's full rate.
         sweep.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
         band.add(sweep, forKey: "sweep")
@@ -279,7 +303,7 @@ private struct BadgeCell: View {
     var body: some View {
         let revealed = !badge.secret || badge.earned
         VStack(spacing: 6) {
-            Medallion(badge: badge, size: 62)
+            Medallion(badge: badge, size: 62, inWave: true)
             if badge.tiered { LevelPips(badge: badge) } else { Color.clear.frame(height: 5) }
             Text(revealed ? badge.title : String(localized: "Secret", comment: "A secret badge's name until earned"))
                 .font(TaborFont.grotesk(12, 600))
