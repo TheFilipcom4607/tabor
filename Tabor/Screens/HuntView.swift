@@ -79,6 +79,18 @@ private struct FeedTap: View {
     }
 }
 
+/// The dot by LIVE: blinks as new positions reach the map. Its own view, so a refresh doesn't
+/// redraw the bar around it.
+private struct StatusDot: View {
+    let feed: HuntFeed
+    let color: Color
+
+    var body: some View {
+        LiveDot(color: UIColor(color), glows: feed.status == .live, beat: feed.snapshot?.fetched)
+            .frame(width: 6, height: 6)
+    }
+}
+
 /// Where you are, as HUNT last took it: the same idea as `HuntFeed`. Read from the service
 /// in HUNT's body, every fix worked the pins out again and sent the map through all of them
 /// behind whatever tab was up: the camera keeps a fix going, and a catch asks for a sharp one.
@@ -980,11 +992,7 @@ struct HuntView: View, Equatable {
             .buttonStyle(.plain)
             .accessibilityLabel("Search for a fleet number or a line")
             HStack(spacing: 6) {
-                let isLive = live.status == .live
-                // Breathes while the feed is live, like the camera's hint dot. Only on
-                // screen: it went on breathing behind the other tabs.
-                LiveDot(color: UIColor(statusColor), glows: isLive, breathing: isLive && onScreen)
-                    .frame(width: 6, height: 6)
+                StatusDot(feed: live, color: statusColor)
                 Mono(statusText, size: 10.5, weight: 600, spacing: 0.1, color: .white.opacity(0.85))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
