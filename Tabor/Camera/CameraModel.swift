@@ -454,7 +454,7 @@ final class CameraModel: NSObject, @unchecked Sendable {
     private var needsChange: Bool { wide != (wideScale != nil && wantedZoom < 0.995) }
 
     /// Called on sessionQueue. Between the main camera and the ultra-wide, if the zoom needs it:
-    /// about 0.3 s, under a soft blur. A shot asked for meanwhile waits for it.
+    /// about 0.3 s, which the old picture blurs and zooms through. A shot asked for meanwhile waits for it.
     private func changeLens() {
         // Not under a shot being taken: it's looked at again once that's done.
         guard configured, needsChange, photoContinuation == nil,
@@ -465,7 +465,9 @@ final class CameraModel: NSObject, @unchecked Sendable {
         let began = Date()
         let lit = device?.torchMode == .on
         let live = session.isRunning
-        if live { DispatchQueue.main.async { self.previewView?.freeze(softly: true) } }
+        let shown = device.map { $0.videoZoomFactor / (wide ? wideScale ?? 1 : 1) } ?? 1
+        let ratio = wantedZoom / shown
+        if live { DispatchQueue.main.async { self.previewView?.freeze(zoomingBy: ratio) } }
         session.beginConfiguration()
         session.removeInput(old)
         if session.canAddInput(input) {
@@ -785,10 +787,15 @@ struct CameraPreview: UIViewRepresentable {
         var active = true
         /// Softly blurred snapshot of the last live frame while the camera is stopped off CATCH.
         private var cover: UIView?
+        /// Set while the cover is a change of lens.
+        private var coverZoom: CGFloat?
+        private var blurring: UIViewPropertyAnimator?
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            cover?.frame = bounds
+            // Not its frame: a change of lens scales it.
+            cover?.bounds.size = bounds.size
+            cover?.center = CGPoint(x: bounds.midX, y: bounds.midY)
             guard previewLayer.superlayer === layer else { return }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -798,8 +805,10 @@ struct CameraPreview: UIViewRepresentable {
 
         /// Captures the live preview frame behind a soft dark blur before `session.stopRunning()`
         /// clears the preview layer to black.
-        /// `softly` for a change of lens, with the camera still on screen: the blur eases in.
-        func freeze(softly: Bool = false) {
+        /// With `zoomingBy`, for a change of lens while the camera is on screen: how much bigger
+        /// things will be in the next picture. The old one blurs a little and heads that way,
+        /// and `unfreeze` lands it in the new one, so it reads as one zoom.
+        func freeze(zoomingBy ratio: CGFloat? = nil) {
             guard bounds.width > 0, bounds.height > 0, cover == nil else { return }
             let container = UIView(frame: bounds)
             container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -811,25 +820,58 @@ struct CameraPreview: UIViewRepresentable {
                 container.addSubview(snap)
             }
             let effect = UIBlurEffect(style: .systemUltraThinMaterialDark)
-            let blur = UIVisualEffectView(effect: softly ? nil : effect)
+            let blur = UIVisualEffectView(effect: ratio == nil ? effect : nil)
             blur.frame = container.bounds
             blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             container.addSubview(blur)
             addSubview(container)
             cover = container
-            if softly { UIView.animate(withDuration: 0.15) { blur.effect = effect } }
+            guard let ratio else { return }
+            let zoom = min(max(ratio, 0.5), 2)
+            coverZoom = zoom
+            // Slow, and stopped part-way by `unfreeze`: the whole of it is a dark sheet.
+            let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { blur.effect = effect }
+            animator.pausesOnCompletion = true
+            animator.startAnimation()
+            blurring = animator
+            // Shrinking now would show its edges: going out, that waits for the new picture.
+            guard zoom > 1 else { return }
+            UIView.animate(withDuration: 0.35, delay: 0, options: .curveEaseIn) {
+                container.transform = CGAffineTransform(scaleX: 1 + (zoom - 1) * 0.7, y: 1 + (zoom - 1) * 0.7)
+            }
         }
 
         func unfreeze(animated: Bool) {
             guard let existing = cover else { return }
+            let zoom = coverZoom, animator = blurring
             cover = nil
+            coverZoom = nil
+            blurring = nil
+            animator?.pauseAnimation()
             guard animated else {
+                animator?.stopAnimation(true)
                 existing.removeFromSuperview()
                 return
             }
+            if let zoom, zoom < 1 {
+                // The wider picture starts where the old one was, and pulls back with it.
+                let back = CABasicAnimation(keyPath: "transform.scale")
+                back.fromValue = 1 / zoom
+                back.toValue = 1
+                back.duration = 0.35
+                back.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                previewLayer.add(back, forKey: "lens")
+            }
+            if let zoom {
+                UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+                    existing.transform = CGAffineTransform(scaleX: zoom, y: zoom)
+                }
+            }
+            // Gone before the zoom ends, or the old picture's edges show as it shrinks.
             UIView.animate(withDuration: 0.18, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
                 existing.alpha = 0
             } completion: { _ in
+                animator?.stopAnimation(true)
                 existing.removeFromSuperview()
             }
         }
