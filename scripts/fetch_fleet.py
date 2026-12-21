@@ -1501,14 +1501,17 @@ assert len(GENERATION) == sum(len(ns) for ns in SOLARIS_GENERATIONS.values()), "
 # (id, kind, number, from, to, name, Polish name, event, hues, words, lines)
 WRAPS = [
     # TW's Instagram reel of 2026-11-27 ("Już w przyszłym tygodniu", "01.12") shows #3227 with the
-    # wrap on its side. It gives no end date; Christmas wraps have always come off on 6 Jan (the
-    # user's call). Red measured on the reel; the lower band reads grey, its lettering is cut off.
-    ("tram-3227-xmas-2026", "TRAM", 3227, "2026-12-01", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
+    # wrap on its side. The city (warszawa19115.pl, "Festive public transport vehicles", 1 Dec 2026)
+    # runs the Christmas tram, bus and metro to the end of the year, and czynaczas.pl's special list
+    # ends both on 31 Dec. Past years' wraps stayed to 6 Jan: extend it if it's seen dressed later.
+    # Red measured on the reel; the lower band reads grey, its lettering is cut off.
+    ("tram-3227-xmas-2026", "TRAM", 3227, "2026-12-01", "2026-12-31", "CHRISTMAS 2026", "ŚWIĘTA 2026",
      "christmas", ["red"], [], []),
     # MZA's Instagram reel of 2026-11-30 shows #5913 at the depot, red below the windows with
     # white dots and a Christmas tree on the front, the yellow roof kept; out from 1 Dec (the user).
-    # Same 6 Jan end as #3227. "Autobus Św…" in script on the windows is cut off, so no words.
-    ("bus-5913-xmas-2026", "BUS", 5913, "2026-12-01", "2027-01-06", "CHRISTMAS 2026", "ŚWIĘTA 2026",
+    # Ends 31 Dec like #3227 (the same city page). "Autobus Św…" in script on the windows is cut
+    # off, so no words.
+    ("bus-5913-xmas-2026", "BUS", 5913, "2026-12-01", "2026-12-31", "CHRISTMAS 2026", "ŚWIĘTA 2026",
      "christmas", ["red"], [], []),
     # WTP's Instagram story of 2026-12-12 shows #3193's front in the green wrap, and KMKM's shows its
     # side that morning; out 12-27 Dec between pl. Narutowicza and Centrum (wtp.waw.pl, "Święta na
@@ -1988,25 +1991,29 @@ EXTRA_BUSES = [
 # R-1 Woronicza from 16 November for about 3-4 weeks, #960 mainly on 107, #956 mainly on 118 and
 # 171. #956 is the same Irizar MZA tried from R-2 Kleszczowa in autumn 2024 (line 178, among
 # others). Both seen live on 2026-11-16 (#960 on 107, #956 on 251, then 519; issue #120). #956 never
-# kept to ZTM's 118 and 171, so its row names no line: the app shows the one it's on now.
+# kept to ZTM's 118 and 171, so its row names no line. The user last saw both in the city's data in
+# early December; no source gives the day either trial ended, so their rows say only the month.
 TEST_BUSES = [
     ("Irizar", "ie tram 12", 959, "MZA", 'R-4 "Stalowa" (R-13)',
      "TRIAL ENDED 23 OCT 2026 · NO LONGER RUNNING", "TRIAL ENDED OCT 2026",
      "TESTY ZAKOŃCZONE 23 PAŹ 2026 · JUŻ NIE JEŹDZI",
      "TESTY ZAKOŃCZONE PAŹ 2026"),
     ("Solaris", "Urbino 10.5 electric", 960, "MZA", 'R-1 "Woronicza" (R-07)',
-     "MAINLY LINE 107 · 3–4 WEEKS FROM 16 NOV 2026", "ON TRIAL FROM NOV 2026",
-     "GŁÓWNIE LINIA 107 · 3–4 TYGODNIE OD 16 LIS 2026",
-     "NA TESTACH OD LIS 2026"),
+     "TRIAL ENDED DEC 2026 · NO LONGER RUNNING", "TRIAL ENDED DEC 2026",
+     "TESTY ZAKOŃCZONE GRU 2026 · JUŻ NIE JEŹDZI",
+     "TESTY ZAKOŃCZONE GRU 2026"),
     ("Irizar", "ie bus 12", 956, "MZA", 'R-1 "Woronicza" (R-07)',
-     "3–4 WEEKS FROM 16 NOV 2026", "ON TRIAL FROM NOV 2026",
-     "3–4 TYGODNIE OD 16 LIS 2026",
-     "NA TESTACH OD LIS 2026"),
+     "TRIAL ENDED DEC 2026 · NO LONGER RUNNING", "TRIAL ENDED DEC 2026",
+     "TESTY ZAKOŃCZONE GRU 2026 · JUŻ NIE JEŹDZI",
+     "TESTY ZAKOŃCZONE GRU 2026"),
 ]
 TRIALS = {(make, model): t for make, model, _, _, _, *t in TEST_BUSES}
-# Trials that are over, by (make, model): the day each ended. The row stays (see above), but the
-# app and the API say it's no longer running. Add the day here when MZA's trial ends.
-TRIAL_ENDED = {("Irizar", "ie tram 12"): "2026-10-23"}
+# Trials that are over, by (make, model): the day each ended, or just the month when no source
+# gives the day. The row stays (see above), but the app and the API say it's no longer running.
+# Add the day here when MZA's trial ends.
+TRIAL_ENDED = {("Irizar", "ie tram 12"): "2026-10-23",
+               ("Solaris", "Urbino 10.5 electric"): "2026-12",
+               ("Irizar", "ie bus 12"): "2026-12"}
 
 RETIRED = {
     ("BUS", "MAN", "A37", "Mobilis"): set(range(9501, 9562)),

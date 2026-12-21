@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-20), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-20), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-20 01:23 UTC",
+ "fetched": "2026-12-21 14:41 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -5621,10 +5621,11 @@
    ],
    "vintage": false,
    "onTest": true,
-   "runs": "3–4 WEEKS FROM 16 NOV 2026",
-   "trial": "ON TRIAL FROM NOV 2026",
-   "runsPl": "3–4 TYGODNIE OD 16 LIS 2026",
-   "trialPl": "NA TESTACH OD LIS 2026",
+   "runs": "TRIAL ENDED DEC 2026 · NO LONGER RUNNING",
+   "trial": "TRIAL ENDED DEC 2026",
+   "runsPl": "TESTY ZAKOŃCZONE GRU 2026 · JUŻ NIE JEŹDZI",
+   "trialPl": "TESTY ZAKOŃCZONE GRU 2026",
+   "trialEnded": "2026-12",
    "notes": {
     "956": {
      "pl": "Demonstrator polskiego dealera Irizara, który jeździ od miasta do miasta. Fabrycznie nowy, prosto z Hiszpanii, zaczął właśnie od Warszawy: jesienią 2024 testowało go MZA, między innymi na linii 178. Potem był w Kaliszu i Rzeszowie, a w 2026 w Wałbrzychu, Świdnicy, Jarosławiu, Dębicy i Wieliczce, zanim wrócił do Warszawy.",
@@ -6000,10 +6001,11 @@
    ],
    "vintage": false,
    "onTest": true,
-   "runs": "MAINLY LINE 107 · 3–4 WEEKS FROM 16 NOV 2026",
-   "trial": "ON TRIAL FROM NOV 2026",
-   "runsPl": "GŁÓWNIE LINIA 107 · 3–4 TYGODNIE OD 16 LIS 2026",
-   "trialPl": "NA TESTACH OD LIS 2026",
+   "runs": "TRIAL ENDED DEC 2026 · NO LONGER RUNNING",
+   "trial": "TRIAL ENDED DEC 2026",
+   "runsPl": "TESTY ZAKOŃCZONE GRU 2026 · JUŻ NIE JEŹDZI",
+   "trialPl": "TESTY ZAKOŃCZONE GRU 2026",
+   "trialEnded": "2026-12",
    "generations": {
     "4": [960]
    },
@@ -11340,7 +11342,7 @@
    "kind": "TRAM",
    "number": 3227,
    "from": "2026-12-01",
-   "to": "2027-01-06",
+   "to": "2026-12-31",
    "name": "CHRISTMAS 2026",
    "namePl": "ŚWIĘTA 2026",
    "event": "christmas",
@@ -11353,7 +11355,7 @@
    "kind": "BUS",
    "number": 5913,
    "from": "2026-12-01",
-   "to": "2027-01-06",
+   "to": "2026-12-31",
    "name": "CHRISTMAS 2026",
    "namePl": "ŚWIĘTA 2026",
    "event": "christmas",

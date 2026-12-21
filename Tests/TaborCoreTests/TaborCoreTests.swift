@@ -303,19 +303,20 @@ private func sampleModel() -> VehicleModel {
     #expect(Wanted.huntRank(.onTest) == Tier.legendary.rank)
 }
 
-@Test func runningTrialBusesSayWhereToFindThem() {
+@Test func endedTrialBusesSayTheyreGone() {
     // ZTM's two trial buses from 16 Nov 2026, both from R-1 Woronicza (issue #120).
     let solaris = catalog.match(number: 960, kind: .bus).suggested
     #expect(solaris?.name == "Solaris Urbino 10.5 electric" && solaris?.tier == .onTest)
-    #expect(solaris?.whereToFind?.contains("LINE 107") == true)
     #expect(solaris?.name(of: 960) == "Solaris Urbino 10.5 IV electric")
     let irizar = catalog.match(number: 956, kind: .bus).suggested
     #expect(irizar?.name == "Irizar ie bus 12" && irizar?.tier == .onTest)
     // Back for a second trial: the dealer's demonstrator MZA first tried in autumn 2024.
     #expect(irizar?.note(of: 956)?.en.contains("autumn 2024") == true)
-    // Still running, so no end date yet, and outside the fleet % like every test bus.
+    // Both trials ended in December 2026: still in the book, outside the fleet % like every test
+    // bus, but they say they're no longer running.
     for m in [solaris, irizar] {
-        #expect(m?.trialOver == false && m?.regular == false)
+        #expect(m?.trialOver == true && m?.regular == false)
+        #expect(m?.whereToFind?.contains("NO LONGER RUNNING") == true)
         #expect(m?.batches.first?.depotCode == "R-1")
     }
 }
