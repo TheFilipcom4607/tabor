@@ -33,5 +33,13 @@
 		<string>IBMPlexMono-SemiBold.ttf</string>
 		<string>IBMPlexMono-Bold.ttf</string>
 	</array>
+	<!-- One window only. Xcode's default allows several, and the Action button's camera intent
+	     then opened a second TABOR behind the first: it took the Lock Screen's shot and stopped
+	     the camera they share, leaving the one on screen black (2026-12-21). -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
 </dict>
 </plist>
