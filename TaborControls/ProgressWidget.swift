@@ -56,7 +56,8 @@ struct ProgressProvider: TimelineProvider {
         let today = cal.startOfDay(for: .now)
         let midnights = (1...2).compactMap { cal.date(byAdding: .day, value: $0, to: today) }
         let entries = [current(at: .now)] + midnights.map { current(at: $0) }
-        completion(Timeline(entries: entries, policy: .after(midnights.last!)))
+        let next = entries[0].snapshot == .empty ? Date.now.addingTimeInterval(900) : midnights.last!
+        completion(Timeline(entries: entries, policy: .after(next)))
     }
 
     private func current(at date: Date) -> ProgressEntry {

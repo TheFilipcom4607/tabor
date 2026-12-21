@@ -45,10 +45,12 @@ struct StatsProvider: AppIntentTimelineProvider {
         StatsEntry(date: .now, snapshot: WidgetSnapshot.load() ?? .placeholder, period: configuration.period)
     }
 
-    /// The app reloads it after every catch; a new month or year needs the app to recount.
+    /// A missed app reload mustn't leave this timeline stuck until the next catch.
     func timeline(for configuration: StatsWidgetIntent, in context: Context) async -> Timeline<StatsEntry> {
-        Timeline(entries: [StatsEntry(date: .now, snapshot: WidgetSnapshot.load() ?? .empty, period: configuration.period)],
-                 policy: .never)
+        let snapshot = WidgetSnapshot.load() ?? .empty
+        let entry = StatsEntry(date: .now, snapshot: snapshot, period: configuration.period)
+        let ready = snapshot.period(configuration.period.kind) != nil
+        return Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(ready ? 3 * 3600 : 900)))
     }
 }
 
@@ -90,7 +92,7 @@ struct MemoryProvider: TimelineProvider {
         let days = (1...7).compactMap { cal.date(byAdding: .day, value: $0, to: today) }
         let entries = [MemoryEntry(date: .now, memory: snapshot.memory(on: .now))]
             + days.map { MemoryEntry(date: $0, memory: snapshot.memory(on: $0)) }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        completion(Timeline(entries: entries, policy: snapshot.memories == nil ? .after(.now.addingTimeInterval(900)) : .atEnd))
     }
 }
 

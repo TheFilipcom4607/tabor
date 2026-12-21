@@ -37,7 +37,10 @@ enum WidgetBridge {
         let all = [key, String(day), catalog.fetched ?? "", version, Locale.app.identifier].joined(separator: "|")
         // The key lists every picked picture: kept as a digest (one that's the same next launch).
         let stamp = SHA256.hash(data: Data(all.utf8)).map { String(format: "%02x", $0) }.joined()
-        guard stamp != UserDefaults.standard.string(forKey: publishedKey), !Task.isCancelled else { return }
+        // The app's defaults can outlive a missing or unreadable App Group file.
+        if stamp == UserDefaults.standard.string(forKey: publishedKey),
+           await Task.detached(priority: .utility, operation: { WidgetSnapshot.load()?.periods != nil }).value { return }
+        guard !Task.isCancelled else { return }
         HangLog.mark("publish")
         // One pass over the book here; everything after it is off the main thread.
         let rows = sightings.map { Row(record: $0.record, photoFile: $0.photoFile, stickerFile: $0.stickerFile, cover: $0.cover) }
@@ -46,11 +49,12 @@ enum WidgetBridge {
             build(rows, last: last, imageURL: imageURL, catalog: catalog)
         }.value
         guard !Task.isCancelled else { return }
+        if let snapshot {
+            guard snapshot.save() else { return }
+            WidgetSnapshot.bookKinds.forEach { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
+        }
         imageSource = .some(source)
         UserDefaults.standard.set(stamp, forKey: publishedKey)
-        guard let snapshot else { return }
-        snapshot.save()
-        WidgetSnapshot.bookKinds.forEach { WidgetCenter.shared.reloadTimelines(ofKind: $0) }
     }
 
     /// The snapshot, with its pictures written; nil when it's the one already saved. Also

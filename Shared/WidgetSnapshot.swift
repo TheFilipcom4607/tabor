@@ -171,8 +171,8 @@ struct WidgetSnapshot: Codable, Equatable {
         return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
     }
 
-    func save() {
-        guard let url = Self.fileURL, let data = try? JSONEncoder().encode(self) else { return }
-        try? data.write(to: url, options: .atomic)
+    func save() -> Bool {
+        guard let url = Self.fileURL, let data = try? JSONEncoder().encode(self) else { return false }
+        return (try? data.write(to: url, options: .atomic)) != nil
     }
 }

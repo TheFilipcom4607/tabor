@@ -15,7 +15,9 @@ struct SnapshotProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        completion(Timeline(entries: [SnapshotEntry(date: .now, snapshot: WidgetSnapshot.load() ?? .empty)], policy: .never))
+        let snapshot = WidgetSnapshot.load()
+        let entry = SnapshotEntry(date: .now, snapshot: snapshot ?? .empty)
+        completion(Timeline(entries: [entry], policy: .after(entry.date.addingTimeInterval(snapshot == nil ? 900 : 3 * 3600))))
     }
 }
 
@@ -76,6 +78,6 @@ struct ShuffleProvider: TimelineProvider {
         let hour = Calendar.current.dateInterval(of: .hour, for: .now)?.start ?? .now
         let dates = [Date.now] + (1...24).map { hour.addingTimeInterval(Double($0) * 3600) }
         let entries = dates.map { ShuffleEntry(date: $0, snapshot: snapshot, card: snapshot.shuffleCard(at: $0)) }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        completion(Timeline(entries: entries, policy: snapshot.pile == nil ? .after(.now.addingTimeInterval(900)) : .atEnd))
     }
 }

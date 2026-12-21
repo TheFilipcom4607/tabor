@@ -429,6 +429,8 @@ private struct BookChores: View, Equatable {
     @Environment(\.modelContext) private var context
     @Environment(Router.self) private var router
 
+    @State private var widgetRefresh = 0
+
     private struct VehicleKey: Hashable {
         let modelId: String
         let number: Int
@@ -476,7 +478,13 @@ private struct BookChores: View, Equatable {
                 await WeatherService.backfill(sightings, context: context)
             }
             // Refresh the Home / Lock Screen widgets whenever what they show could have changed.
-            .task(id: keys.widgetKey) {
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                widgetRefresh += 1
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                widgetRefresh += 1
+            }
+            .task(id: "\(widgetRefresh)|\(keys.widgetKey)") {
                 guard await settled() else { return }
                 await WidgetBridge.publish(sightings, key: keys.widgetKey)
                 // A tracked vehicle just went into the book: its Live Activity says so and ends.
