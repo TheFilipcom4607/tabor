@@ -339,7 +339,8 @@ final class CameraModel: NSObject, @unchecked Sendable {
             record("interruption ended")
             sessionQueue.async {
                 guard self.wantsRunning else { return }
-                let status = self.session.isRunning ? .running : self.startSession()
+                // iOS may have resumed the main lens itself. startSession still adds the others.
+                let status = self.startSession()
                 Task { @MainActor in self.status = status }
             }
         }
