@@ -58,7 +58,7 @@ struct WhatsNewSheet: View {
                     .foregroundStyle(Palette.bg)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(minHeight: 52)
                     .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(StickerPressStyle())

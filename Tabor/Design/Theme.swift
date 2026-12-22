@@ -13,15 +13,20 @@ enum Palette {
     static let mapBg = Color(hex: 0x101317)
 
     static let ink = Color(hex: 0xF7F5F0)
-    static let sub = Color(hex: 0x8A8F98)
-    static let dim = Color(hex: 0x71767E)
-    static let faint = Color(hex: 0x585D65)
-    static let ghost = Color(hex: 0x3E444B)
+    static let sub = Color(hex: 0x8A8F98, highContrast: 0xB6BBC3)
+    static let dim = Color(hex: 0x71767E, highContrast: 0xACB1B9)
+    /// Text on `dim`.
+    static let onDim = Color(hex: 0xF7F5F0, highContrast: 0x0B0C0E)
+    static let faint = Color(hex: 0x585D65, highContrast: 0x9DA3AB)
+    static let ghost = Color(hex: 0x3E444B, highContrast: 0x8C929B)
     static let routeInk = Color(hex: 0xC9CDD3)
 
     static let yellow = Color(hex: 0xFFCE00)
     static let yellowHover = Color(hex: 0xFFD933)
-    static let red = Color(hex: 0xE4002B)
+    static let red = Color(hex: 0xE4002B, highContrast: 0xFF6B7F)
+    /// Text on `red`.
+    static let onRedWhite = Color(hex: 0xFFFFFF, highContrast: 0x0B0C0E)
+    static let onRed = Color(hex: 0xF7F5F0, highContrast: 0x0B0C0E)
     static let green = Color(hex: 0x23E5A0)
     static let greenInk = Color(hex: 0xB9F5DE)
     /// The HUNT tab: a radar sweep.
@@ -38,11 +43,11 @@ enum Palette {
     static let photoWell = Color(hex: 0xE8E4DA)
     static let stickerInk = Color(hex: 0x0B0C0E)
     static let stickerSub = Color(hex: 0x6B7075)
-    static let stickerCount = Color(hex: 0x9A9384)
+    static let stickerCount = Color(hex: 0x9A9384, highContrast: 0x57523F)
     static let goldInk = Color(hex: 0x8A6A00)
     static let goldWash = Color(hex: 0xFFE896)
 
-    static let hairline = Color.white.opacity(0.07)
+    static let hairline = Color(UIColor { UIColor(white: 1, alpha: $0.accessibilityContrast == .high ? 0.4 : 0.07) })
 }
 
 extension Locale {
@@ -88,9 +93,30 @@ extension Color {
                   blue: Double(hex & 0xFF) / 255,
                   opacity: opacity)
     }
+
+    /// With the phone's Increase Contrast on, the other colour: one that reads at 4.5 : 1 or
+    /// better on the app's darkest and lightest cards.
+    init(hex: UInt32, highContrast: UInt32) {
+        let normal = UIColor(Color(hex: hex)), high = UIColor(Color(hex: highContrast))
+        self.init(UIColor { $0.accessibilityContrast == .high ? high : normal })
+    }
 }
 
 extension Tier {
+    /// Its shape, beside or instead of its name wherever the colour alone would tell tiers apart.
+    /// Each has its own outline, so they differ small and in grey too.
+    var symbol: String {
+        switch self {
+        case .legendary: "crown.fill"
+        case .gold: "medal.fill"
+        case .rare: "diamond.fill"
+        case .common: "circle.fill"
+        case .vintage: "building.columns.fill"
+        case .onTest: "flask.fill"
+        case .works: "wrench.fill"
+        }
+    }
+
     var color: Color {
         switch self {
         case .legendary: Palette.red
@@ -121,7 +147,7 @@ extension Tier {
     var mapColor: Color { self == .common ? Palette.routeInk : color }
 
     /// Text on a `mapColor` fill: dark everywhere except on LEGENDARY's red.
-    var onMapColor: Color { self == .legendary ? Palette.ink : Palette.bg }
+    var onMapColor: Color { self == .legendary ? Palette.onRed : Palette.bg }
 }
 
 // MARK: - Type

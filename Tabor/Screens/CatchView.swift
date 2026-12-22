@@ -407,10 +407,12 @@ struct CatchView: View, Equatable {
         .fullScreenCover(item: $router.cards, onDismiss: revealClosed) { c in
             BurstRevealView(cards: c, reread: { old, cropped in await reread(old, cropped: cropped) })
                 .windowControlsClearance()
+                .calmMotion()
         }
         .fullScreenCover(item: $router.draft, onDismiss: revealClosed) { d in
             RevealView(draft: d, reread: { old, cropped in await reread(old, cropped: cropped) })
                 .windowControlsClearance()
+                .calmMotion()
         }
     }
 

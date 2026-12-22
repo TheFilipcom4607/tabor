@@ -4,6 +4,7 @@ import SwiftUI
 /// which counts (a wanted list), and specs that narrow it down (length, drive, floor). Changes
 /// apply as you tap, so the map behind the half-height sheet follows.
 struct HuntFilterSheet: View {
+    @Environment(\.dynamicTypeSize) private var type
     @Binding var targets: HuntTargets
     /// Every uncaught vehicle running right now, anywhere (in the ALL view, caught ones too).
     let running: [WantedPin]
@@ -49,7 +50,8 @@ struct HuntFilterSheet: View {
                         trailingNote((withCaught ? String(localized: "OUT NOW") : String(localized: "UNCAUGHT, OUT NOW")).sentenceCased)
                     }
                     .padding(.bottom, 8)
-                    HStack(spacing: 7) {
+                    let kinds = type.isHuge ? AnyLayout(FlowRow(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
+                    kinds {
                         ForEach(VehicleKind.allCases, id: \.self) { k in
                             kindChip(k, count: byKind[k]?.count ?? 0, on: picked.kind == k)
                         }
@@ -72,7 +74,7 @@ struct HuntFilterSheet: View {
                         .padding(.bottom, 8)
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(TaborFont.system(13, 600))
                             .foregroundStyle(Palette.faint)
                         TextField("", text: $search, prompt: Text("Search models").foregroundStyle(Palette.faint))
                             .font(TaborFont.grotesk(15))
@@ -84,7 +86,7 @@ struct HuntFilterSheet: View {
                                 search = ""
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.system(size: 15))
+                                    .font(TaborFont.system(15, 400))
                                     .foregroundStyle(Palette.faint)
                                     .hitArea(top: 8, bottom: 8, sides: 8)
                             }
@@ -166,7 +168,7 @@ struct HuntFilterSheet: View {
                         naming = picked
                     } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: "plus").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "plus").font(TaborFont.system(11, 700))
                             Text(String(localized: "SAVE THIS FILTER").sentenceCased)
                                 .font(TaborFont.grotesk(13, 600))
                                 .lineLimit(1)
@@ -193,7 +195,7 @@ struct HuntFilterSheet: View {
             withAnimation(.snappy) { targets = on ? HuntTargets() : s.targets }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "bookmark.fill").font(.system(size: 9.5, weight: .bold))
+                Image(systemName: "bookmark.fill").font(TaborFont.system(9.5, 700))
                 // FlowRow sizes chips to fit their text, so a long name is capped here, short of
                 // a 390 pt phone's row.
                 Text(s.name)
@@ -227,7 +229,7 @@ struct HuntFilterSheet: View {
         Text(text)
             .font(TaborFont.grotesk(12))
             .foregroundStyle(Palette.faint)
-            .lineLimit(1)
+            .lines(big: 3)
             .minimumScaleFactor(0.8)
     }
 
@@ -348,7 +350,7 @@ struct HuntFilterSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: k == .bus ? "bus.fill" : "tram.fill")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(TaborFont.system(11, 700))
                 Text((k == .bus ? String(localized: "BUSES") : String(localized: "TRAMS")).sentenceCased)
                     .font(TaborFont.grotesk(13, 600))
                     .lineLimit(1)
@@ -372,6 +374,8 @@ struct HuntFilterSheet: View {
             withAnimation(.snappy) { targets.tiers.formSymmetricDifference([t]) }
         } label: {
             HStack(spacing: 6) {
+                TierSymbol(tier: t, size: 10, color: on ? t.onMapColor : t.mapColor)
+                    .accessibilityHidden(true)
                 Text(t.name.sentenceCased)
                     .font(TaborFont.grotesk(13, 600))
                     .foregroundStyle(on ? t.onMapColor : t.mapColor)
@@ -396,14 +400,17 @@ struct HuntFilterSheet: View {
             withAnimation(.snappy) { targets.models.formSymmetricDifference([m.id]) }
         } label: {
             HStack(spacing: 10) {
-                KindTag(kind: m.kind)
+                if !type.isHuge { KindTag(kind: m.kind) }
                 VStack(alignment: .leading, spacing: 3) {
+                    if type.isHuge { KindTag(kind: m.kind).padding(.bottom, 3) }
                     Text(m.name)
                         .font(TaborFont.grotesk(15, 600))
-                        .lineLimit(1)
+                        .lines(big: 2)
+                        .multilineTextAlignment(.leading)
                         .minimumScaleFactor(0.85)
-                    HStack(spacing: 7) {
-                        Mono(m.tier.name, size: 9.5, weight: 700, spacing: 0.1, color: m.tier.mapColor)
+                    let facts = type.isHuge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3)) : AnyLayout(HStackLayout(spacing: 7))
+                    facts {
+                        TierName(tier: m.tier, size: 9.5, spacing: 0.1, color: m.tier.mapColor)
                             .fixedSize()
                         Mono(Self.outText(out.count, nearest: nearest), size: 9.5,
                              color: out.isEmpty ? Palette.faint : Palette.sub)
@@ -413,7 +420,7 @@ struct HuntFilterSheet: View {
                 }
                 Spacer(minLength: 6)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20))
+                    .font(TaborFont.system(20, 400))
                     .foregroundStyle(on ? Palette.radar : Palette.ghost)
                     .contentTransition(.symbolEffect(.replace))
             }

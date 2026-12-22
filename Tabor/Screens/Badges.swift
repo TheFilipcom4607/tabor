@@ -121,13 +121,13 @@ struct Medallion: View {
 struct MedalSheen: UIViewRepresentable {
     var inWave = false
     @Environment(\.tabActive) private var tabActive
-    @Environment(\.lowPower) private var lowPower
+    @Environment(\.stillDecorations) private var still
 
     func makeUIView(context: Context) -> SheenView { SheenView(inWave: inWave) }
 
     func updateUIView(_ view: SheenView, context: Context) {
         // Not behind another tab: ME stays alive there, and the medals went on shining.
-        view.shining = tabActive && !lowPower
+        view.shining = tabActive && !still
     }
 }
 
@@ -241,6 +241,7 @@ struct BadgeShelf: View {
     let badges: [Achievement]
     @State private var showAll = false
     @State private var selected: Achievement?
+    @Environment(\.dynamicTypeSize) private var type
     private static let collapsed = 9
 
     var body: some View {
@@ -261,7 +262,7 @@ struct BadgeShelf: View {
                 Mono("\(earned)/\(badges.count)", size: 13, weight: 600, spacing: 0, color: earned > 0 ? Palette.yellow : Palette.faint)
             }
             ProgressBar(fraction: Double(earned) / Double(max(badges.count, 1)), height: 4)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: type.isHuge ? 2 : 3), spacing: 16) {
                 ForEach(shown) { badge in
                     Button {
                         if badge.earned { Haptics.shared.medalTick() } else { Haptics.shared.locked() }
@@ -284,6 +285,7 @@ struct BadgeShelf: View {
                             .font(.caption.weight(.bold))
                     }
                     .font(.subheadline.weight(.medium))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(Palette.yellow)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .background(Palette.card, in: Capsule())
@@ -299,6 +301,7 @@ struct BadgeShelf: View {
 
 private struct BadgeCell: View {
     let badge: Achievement
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let revealed = !badge.secret || badge.earned
@@ -308,8 +311,9 @@ private struct BadgeCell: View {
             Text(revealed ? badge.title : String(localized: "Secret", comment: "A secret badge's name until earned"))
                 .font(TaborFont.grotesk(12, 600))
                 .foregroundStyle(badge.earned ? Palette.ink : Palette.sub)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .lineLimit(type.isBig ? 2 : 1)
+                .multilineTextAlignment(type.isBig ? .center : .leading)
+                .minimumScaleFactor(type.isBig ? 0.8 : 0.65)
             if !badge.maxed {
                 Mono(caption, size: 10, weight: 600, spacing: 0.04, color: badge.earned ? badge.medal.ink : Palette.sub)
                     .lineLimit(1)
@@ -342,6 +346,7 @@ private struct MedalPressStyle: ButtonStyle {
 // MARK: - Detail sheet
 
 struct BadgeDetailSheet: View {
+    @Environment(\.dynamicTypeSize) private var type
     let badge: Achievement
     @Query(sort: \Sighting.date, order: .reverse) private var sightings: [Sighting]
     @Environment(Router.self) private var router
@@ -350,6 +355,7 @@ struct BadgeDetailSheet: View {
     @State private var dragStart: Double?
     @State private var lastFace = 0
     @State private var burst = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasSpun = false
     @State private var share: BadgeShare?
 
@@ -403,7 +409,7 @@ struct BadgeDetailSheet: View {
             // Earned medals arrive with a flourish: one full turn.
             guard badge.earned else { return }
             try? await Task.sleep(for: .milliseconds(250))
-            withAnimation(.spring(response: 0.9, dampingFraction: 0.75)) { angle = 360 }
+            if !reduceMotion { withAnimation(.spring(response: 0.9, dampingFraction: 0.75)) { angle = 360 } }
             Haptics.shared.badgeUnlocked(medal: badge.medal, secret: false)
         }
     }
@@ -418,6 +424,8 @@ struct BadgeDetailSheet: View {
             }
             .frame(height: 210)
             .padding(.top, 4)
+            // Room for the big hint, off the medal.
+            .padding(.bottom, type.isBig ? 34 : 0)
             .contentShape(Rectangle())
             .gesture(spinGesture)
             .overlay(alignment: .bottom) {
@@ -425,6 +433,8 @@ struct BadgeDetailSheet: View {
                     Text(String(localized: "DRAG TO SPIN").sentenceCased)
                         .font(TaborFont.grotesk(11.5, 500))
                         .foregroundStyle(Palette.sub)
+                        .lineLimit(1)
+                        .fixedSize()
                         .opacity(hasSpun ? 0 : 1)
                         .animation(.easeOut(duration: 0.25), value: hasSpun)
                         .allowsHitTesting(false)
@@ -476,7 +486,7 @@ struct BadgeDetailSheet: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if i < badge.level {
-                                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(medal.ink)
+                                Image(systemName: "checkmark").font(TaborFont.system(12, 700)).foregroundStyle(medal.ink)
                             }
                         }
                     }
@@ -533,7 +543,7 @@ struct BadgeDetailSheet: View {
             Mono(label.uppercased(), size: 10.5, weight: 600, spacing: 0.08, color: opens ? Palette.ink : Palette.sub)
             if opens {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(TaborFont.system(8, 700))
                     .foregroundStyle(Palette.faint)
             }
         }
@@ -573,13 +583,15 @@ struct BadgeDetailSheet: View {
 
     private func proofRow(_ p: Achievement.Proof, model: VehicleModel) -> some View {
         HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(model.tier.color)
-                .frame(width: 4, height: 28)
+            TierMark(tier: model.tier, size: 12, color: model.tier.bar) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(model.tier.color)
+                    .frame(width: 4, height: 28)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.name)
                     .font(TaborFont.grotesk(14, 600))
-                    .lineLimit(1)
+                    .lines(big: 2)
                 Mono("#\(FleetNumber.label(p.number)) · \(model.kind.name)", size: 10, color: Palette.sub)
             }
             Spacer(minLength: 8)
@@ -589,7 +601,7 @@ struct BadgeDetailSheet: View {
                     .fixedSize()
             }
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
+                .font(TaborFont.system(11, 600))
                 .foregroundStyle(Palette.faint)
         }
         .padding(.vertical, 11)
@@ -723,6 +735,7 @@ struct BadgeToast: View {
     let onDismiss: () -> Void
     @State private var flipped = false
     @State private var drag: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let b = unlock.badge
@@ -739,15 +752,15 @@ struct BadgeToast: View {
                 Text(b.title)
                     .font(TaborFont.grotesk(17, 700))
                     .foregroundStyle(Palette.ink)
-                    .lineLimit(1)
+                    .lines(big: 2)
                 Text(unlock.others > 0 ? String(localized: "and \(unlock.others) more. See them all on your shelf.") : b.reached)
                     .font(TaborFont.grotesk(12.5))
                     .foregroundStyle(Palette.sub)
-                    .lineLimit(2)
+                    .lines(2, big: 4)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .bold))
+                .font(TaborFont.system(12, 700))
                 .foregroundStyle(Palette.faint)
                 .padding(.trailing, 4)
         }
@@ -764,7 +777,7 @@ struct BadgeToast: View {
             })
         .onTapGesture(perform: onTap)
         .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.55).delay(0.1)) { flipped = true }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.55).delay(0.1)) { flipped = true }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

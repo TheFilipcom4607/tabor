@@ -23,6 +23,7 @@ struct TipCard: View {
     var glass = false
     var open: () -> Void
     var dismiss: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let ink: Color = glass ? .white : Palette.ink
@@ -39,7 +40,7 @@ struct TipCard: View {
                         Text(title)
                             .font(TaborFont.grotesk(13.5, 600))
                             .foregroundStyle(ink)
-                            .lineLimit(1)
+                            .lineLimit(type.isHuge ? 3 : type.isBig ? 2 : 1)
                             .minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 0)

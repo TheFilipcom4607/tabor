@@ -194,13 +194,13 @@ struct StatsSheet: View {
                             ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
                                       preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
                                 HStack(spacing: 8) {
-                                    Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .bold))
+                                    Image(systemName: "square.and.arrow.up").font(TaborFont.system(14, 700))
                                     Text(Self.shareLabel(period))
                                         .font(TaborFont.grotesk(16, 700))
                                 }
                                 .foregroundStyle(Palette.bg)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 54)
+                                .frame(minHeight: 54)
                                 .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             }
                             .buttonStyle(StickerPressStyle())
@@ -276,7 +276,7 @@ struct StatsSheet: View {
                 let model = catalog.model(id: m.modelId)
                 return TopList.Row(name: model?.name ?? m.modelId, count: m.catches,
                                    sub: model.map { String(localized: "\(m.owned) OF \($0.progressFleet)") } ?? "",
-                                   color: model.map { $0.tier.bar } ?? Palette.sub,
+                                   color: model.map { $0.tier.bar } ?? Palette.sub, tier: model?.tier,
                                    open: { onOpen(.model(m.modelId)) })
             }
         case .places:
@@ -288,7 +288,7 @@ struct StatsSheet: View {
                 let model = catalog.model(id: v.modelId)
                 return TopList.Row(name: "#\(FleetNumber.label(v.number)) \(model?.name ?? "")", count: v.times,
                                    sub: v.times == 1 ? String(localized: "SEEN ONCE") : String(localized: "SEEN \(v.times)×"),
-                                   color: model.map { $0.tier.bar } ?? Palette.sub,
+                                   color: model.map { $0.tier.bar } ?? Palette.sub, tier: model?.tier,
                                    open: { onOpen(.vehicle(modelId: v.modelId, number: v.number)) })
             }
         }
@@ -367,7 +367,7 @@ private struct SlidingPillBar<Option: Hashable>: View {
                         }
                     } label: {
                         Text(title(option))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(TaborFont.system(13, 600))
                             .foregroundStyle(on ? Palette.bg : Palette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -413,9 +413,14 @@ struct TierNumber: View {
     var size: CGFloat = 11
 
     var body: some View {
-        Text(FleetNumber.label(number))
-            .font(TaborFont.mono(size, 700))
-            .foregroundStyle(tier == .legendary ? Palette.ink : Palette.bg)
+        let ink = tier.onMapColor
+        HStack(spacing: size * 0.3) {
+            // COMMON goes without: most tags are, and a tag with no symbol says it too.
+            if tier != .common { TierSymbol(tier: tier, size: size * 0.75, color: ink) }
+            Text(FleetNumber.label(number))
+                .font(TaborFont.mono(size, 700))
+                .foregroundStyle(ink)
+        }
             .padding(.horizontal, size * 0.5)
             .padding(.vertical, size * 0.1)
             .background(tier == .common ? Palette.paper : tier.color, in: RoundedRectangle(cornerRadius: 4))
@@ -436,6 +441,7 @@ func fleetShareText(_ v: Double, signed: Bool = false) -> String {
 // MARK: - Hero
 
 private struct HeroCard: View {
+    @Environment(\.dynamicTypeSize) private var type
     let stats: PeriodStats
     let isAll: Bool
 
@@ -473,7 +479,7 @@ private struct HeroCard: View {
     /// Forms caught in an event wrap: rare enough to say on their own, in foil.
     private func wrapsLine(_ n: Int) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: "sparkles").font(.system(size: 12, weight: .bold))
+            Image(systemName: "sparkles").font(TaborFont.system(12, 700))
             Mono(n == 1 ? String(localized: "1 VEHICLE IN AN EVENT WRAP") : String(localized: "\(n) VEHICLES IN EVENT WRAPS"),
                  size: 10.5, weight: 700, spacing: 0.1, color: Palette.foilDeep)
             Spacer(minLength: 0)
@@ -494,7 +500,7 @@ private struct HeroCard: View {
             (s.depots.formatted(), String(localized: "DEPOTS")),
             ((s.records.bestStreak?.days ?? 0).formatted(), String(localized: "BEST STREAK")),
         ]
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: 3), spacing: 1) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1), count: type.isHuge ? 2 : 3), spacing: 1) {
             ForEach(items.indices, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(items[i].0)
@@ -502,7 +508,7 @@ private struct HeroCard: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .contentTransition(.numericText())
-                    Mono(items[i].1, size: 9, spacing: 0.1, color: Palette.sub)
+                    Mono(items[i].1, size: 9, spacing: type.isHuge ? 0 : 0.1, color: Palette.sub)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
@@ -549,6 +555,7 @@ private struct HeroCard: View {
 // MARK: - Calendar
 
 private struct CalendarCard: View {
+    @Environment(\.dynamicTypeSize) private var type
     let perDay: [Date: Int]
     let month: Date
     let range: ClosedRange<Date>
@@ -586,12 +593,14 @@ private struct CalendarCard: View {
                         cell(d, count: perDay[d] ?? 0, best: best, cal: cal)
                     }
                 }
-                HStack {
+                let foot = type.isBig ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout())
+                foot {
                     Mono(monthDays == 1 ? String(localized: "\(monthTotal) CATCHES · 1 DAY") : String(localized: "\(monthTotal) CATCHES · \(monthDays) DAYS"),
                          size: 10, color: Palette.sub)
-                    Spacer()
+                    if !type.isBig { Spacer() }
                     legend
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -604,7 +613,7 @@ private struct CalendarCard: View {
             withAnimation(.snappy) { onMonth(target) }
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .bold))
+                .font(TaborFont.system(13, 700))
                 .foregroundStyle(ok ? Palette.sub : Palette.ghost)
                 .frame(width: 36, height: 30)
                 .hitArea(top: 7, bottom: 7, sides: 4)
@@ -657,6 +666,7 @@ private struct CalendarCard: View {
 private struct WhenCard: View {
     let hours: [Int]
     let weekdays: [Int]
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         var cal = Calendar.current
@@ -704,19 +714,20 @@ private struct WhenCard: View {
                             .frame(maxWidth: .infinity)
                         }
                     }
-                    .frame(height: 70, alignment: .bottom)
+                    .frame(height: type.isHuge ? 82 : 70, alignment: .bottom)
                 }
             }
         }
     }
 
     private func header(_ title: String, _ trailing: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        let row = type.isBig ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        return row {
             Text(title)
                 .font(TaborFont.grotesk(18, 650))
-                .lineLimit(1)
+                .lineLimit(type.isBig ? 2 : 1)
                 .minimumScaleFactor(0.7)
-            Spacer()
+            if !type.isBig { Spacer() }
             Mono(trailing, size: 10, color: Palette.sub)
         }
     }
@@ -731,11 +742,14 @@ private struct WhenCard: View {
 // MARK: - Top lists
 
 private struct TopList: View {
+    @Environment(\.dynamicTypeSize) private var type
     struct Row {
         let name: String
         let count: Int
         let sub: String
         let color: Color
+        /// Its symbol stands in for the coloured dot, with Differentiate Without Color.
+        var tier: Tier? = nil
         var open: (() -> Void)? = nil
     }
 
@@ -765,10 +779,16 @@ private struct TopList: View {
             VStack(spacing: 7) {
                 HStack(spacing: 10) {
                     Mono("\(rank)", size: 11, color: Palette.dim).frame(width: 14, alignment: .leading)
-                    Circle().fill(r.color).frame(width: 8, height: 8)
+                    if let tier = r.tier {
+                        TierMark(tier: tier, size: 10, color: r.color) {
+                            Circle().fill(r.color).frame(width: 8, height: 8)
+                        }
+                    } else {
+                        Circle().fill(r.color).frame(width: 8, height: 8)
+                    }
                     Text(r.name)
                         .font(TaborFont.grotesk(15, 500))
-                        .lineLimit(1)
+                        .lineLimit(type.isBig ? 2 : 1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(r.count.formatted()).font(TaborFont.mono(13, 700))
                 }
@@ -783,7 +803,7 @@ private struct TopList: View {
             }
             if r.open != nil {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(TaborFont.system(11, 600))
                     .foregroundStyle(Palette.faint)
             }
         }
@@ -794,10 +814,11 @@ private struct TopList: View {
 }
 
 private struct LinesGrid: View {
+    @Environment(\.dynamicTypeSize) private var type
     let lines: [RankedItem]
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: type.isHuge ? 2 : 3), spacing: 8) {
             ForEach(lines.prefix(6), id: \.name) { l in
                 // Warsaw's tram lines are 1–79; everything else is a bus.
                 let tram = Int(l.name).map { $0 < 100 } ?? false
@@ -827,6 +848,7 @@ private struct LinesGrid: View {
 }
 
 private struct OperatorsCard: View {
+    @Environment(\.dynamicTypeSize) private var type
     let operators: [RankedItem]
     let depots: Int
     let catalog: FleetCatalog
@@ -849,7 +871,7 @@ private struct OperatorsCard: View {
                     .clipShape(Capsule())
                 }
                 .frame(height: 10)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 8) {
+                LazyVGrid(columns: type.isHuge ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 8) {
                     ForEach(operators.indices, id: \.self) { i in
                         HStack(spacing: 6) {
                             RoundedRectangle(cornerRadius: 2).fill(color(i)).frame(width: 8, height: 8)
@@ -866,6 +888,7 @@ private struct OperatorsCard: View {
                 Rectangle().fill(Palette.hairline).frame(height: 1)
                 Mono("\(operators.count) OF \(allOperators) OPERATORS · \(depots) OF \(catalog.depots.count) DEPOTS",
                      size: 10, color: Palette.sub)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -876,6 +899,7 @@ private struct OperatorsCard: View {
 // MARK: - Records
 
 private struct RecordsView: View {
+    @Environment(\.dynamicTypeSize) private var type
     let records: StatsRecords
     let pictures: VehicleSightings
     let rarestOwned: Int
@@ -902,7 +926,7 @@ private struct RecordsView: View {
                 wide(String(localized: "MOST SEEN"), number: m.number, model: model,
                      detail: String(localized: "SEEN \(m.times)×"), detailColor: Palette.sub)
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(columns: type.isHuge ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                 ForEach(items) { item in
                     // A plain view when there's nothing to open: a disabled button would grey it out.
                     if let route = item.open {
@@ -995,7 +1019,7 @@ private struct RecordsView: View {
                 Spacer(minLength: 0)
                 if item.open != nil {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(TaborFont.system(10, 600))
                         .foregroundStyle(Palette.faint)
                 }
             }
@@ -1008,22 +1032,26 @@ private struct RecordsView: View {
 
     private func wide(_ label: String, number: Int, model: VehicleModel, detail: String, detailColor: Color) -> some View {
         Button { onOpen(.vehicle(modelId: model.id, number: number)) } label: {
-            HStack(spacing: 14) {
+            let row = type.isHuge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 14))
+            row {
                 StickerArt(number: number, modelId: model.id, pictures: pictures)
                     .frame(width: 112, height: 80)
                 VStack(alignment: .leading, spacing: 4) {
                     Mono(label, size: 10.5, weight: 500, spacing: 0.12, color: Palette.sub)
-                    Text(model.name).font(TaborFont.grotesk(17, 600)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(model.name).font(TaborFont.grotesk(17, 600)).lineLimit(type.isBig ? 2 : 1).minimumScaleFactor(0.8)
                     HStack(spacing: 6) {
                         TierNumber(number: number, tier: model.tier)
-                        Mono(detail, size: 10, weight: 600, color: detailColor).lineLimit(1)
+                        Mono(detail, size: 10, weight: 600, color: detailColor).lineLimit(type.isBig ? 2 : 1)
                     }
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Palette.faint)
+                if !type.isHuge {
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(TaborFont.system(11, 600))
+                        .foregroundStyle(Palette.faint)
+                }
             }
+            .frame(maxWidth: type.isHuge ? .infinity : nil, alignment: .leading)
             .padding(.vertical, 14)
             .padding(.horizontal, 16)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -1169,6 +1197,7 @@ private struct StatsShareCard: View {
         .padding(.top, 24)
         .padding(.bottom, 20)
         .frame(width: 360, height: 640, alignment: .topLeading)
+        .dynamicTypeSize(.large)
         .background {
             ZStack {
                 Palette.bg

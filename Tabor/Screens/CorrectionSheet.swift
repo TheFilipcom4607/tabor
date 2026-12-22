@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Fix the number, pick the model (database matches first) and note the line.
 struct CorrectionSheet: View {
+    @Environment(\.dynamicTypeSize) private var type
     @Binding var draft: CatchDraft
     var title = String(localized: "Fix the catch")
     @Query private var manual: [ManualAssignment]
@@ -120,7 +121,7 @@ struct CorrectionSheet: View {
                             lineField
                         }
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 7) { kindChips }
+                            if type.isBig { FlowRow(spacing: 7) { kindChips } } else { HStack(spacing: 7) { kindChips } }
                             lineField
                         }
                     }
@@ -191,7 +192,7 @@ struct CorrectionSheet: View {
                         .padding(.bottom, 8)
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(TaborFont.system(13, 600))
                             .foregroundStyle(Palette.faint)
                         TextField("", text: $search, prompt: Text("Search models").foregroundStyle(Palette.faint))
                             .font(TaborFont.grotesk(15))
@@ -203,7 +204,7 @@ struct CorrectionSheet: View {
                                 search = ""
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.system(size: 15))
+                                    .font(TaborFont.system(15, 400))
                                     .foregroundStyle(Palette.faint)
                                     .hitArea(top: 8, bottom: 8, sides: 8)
                             }
@@ -341,7 +342,7 @@ struct CorrectionSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: v.kind == .bus ? "bus.fill" : "tram.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(TaborFont.system(11, 600))
                 Text(String(v.number))
                     .font(TaborFont.mono(14, 700))
                 if !detail.isEmpty {
@@ -415,20 +416,23 @@ struct CorrectionSheet: View {
             pickedByHand = !inDatabase
         } label: {
             HStack(spacing: 10) {
-                KindTag(kind: m.kind)
+                if !type.isHuge { KindTag(kind: m.kind) }
                 VStack(alignment: .leading, spacing: 2) {
+                    if type.isHuge { KindTag(kind: m.kind).padding(.bottom, 4) }
                     Text(m.name)
                         .font(TaborFont.grotesk(15, 600))
-                        .lineLimit(1)
+                        .lines(big: 2)
+                        .multilineTextAlignment(.leading)
                         .minimumScaleFactor(0.85)
                     Mono([m.operators.first?.uppercased(), m.yearsDisplay, String(localized: "\(m.progressFleet) EXIST")]
                         .compactMap { $0 }.joined(separator: " · "), size: 9.5)
-                        .lineLimit(1)
+                        .lines(big: 3)
+                        .multilineTextAlignment(.leading)
                         .minimumScaleFactor(0.85)
                 }
                 Spacer()
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20))
+                    .font(TaborFont.system(20, 400))
                     .foregroundStyle(on ? Palette.yellow : Palette.ghost)
                     .contentTransition(.symbolEffect(.replace))
             }

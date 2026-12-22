@@ -44,12 +44,12 @@ struct Foil: View {
 /// the still one: `ImageRenderer` can't draw a UIView.
 private struct TurningFoil: UIViewRepresentable {
     @Environment(\.tabActive) private var tabActive
-    @Environment(\.lowPower) private var lowPower
+    @Environment(\.stillDecorations) private var still
 
     func makeUIView(context: Context) -> FoilView { FoilView() }
 
     func updateUIView(_ view: FoilView, context: Context) {
-        view.turning = tabActive && !lowPower
+        view.turning = tabActive && !still
     }
 
     final class FoilView: UIView {

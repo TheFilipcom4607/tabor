@@ -20,6 +20,7 @@ struct BookIndexView: View {
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
     @Environment(\.tabActive) private var onScreen
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(Router.self) private var router
     @Environment(\.modelContext) private var context
     @Namespace private var filterPill
@@ -70,7 +71,21 @@ struct BookIndexView: View {
 
     private static let tallColumn: CGFloat = 560
 
+    /// Cut-off names are no filter: in big text they keep their width and the row scrolls.
+    @ViewBuilder
     private var filters: some View {
+        if type.isBig {
+            ScrollView(.horizontal) { filterPills }
+                .scrollIndicators(.hidden)
+                .clipShape(Capsule())
+                .controlGlass(Capsule())
+        } else {
+            filterPills
+                .controlGlass(Capsule())
+        }
+    }
+
+    private var filterPills: some View {
         HStack(spacing: 0) {
             ForEach(DexFilter.allCases, id: \.self) { f in
                 let on = f == filter
@@ -82,11 +97,11 @@ struct BookIndexView: View {
                     }
                 } label: {
                     Text(f.name.sentenceCased)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(TaborFont.system(13, 600))
                         .foregroundStyle(on ? Palette.bg : Palette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, type.isBig ? 12 : 4)
                         .frame(maxWidth: .infinity)
                         .frame(height: 30)
                         .background {
@@ -104,7 +119,6 @@ struct BookIndexView: View {
             }
         }
         .padding(3)
-        .controlGlass(Capsule())
     }
 
     private var orderMenu: some View {
@@ -115,7 +129,7 @@ struct BookIndexView: View {
         } label: {
             // Lit up while it isn't the usual order, so a reordered book doesn't look broken.
             Image(systemName: "arrow.up.arrow.down")
-                .font(.system(size: 15, weight: .semibold))
+                .font(TaborFont.system(15, 600))
                 .foregroundStyle(order == .progress ? Palette.ink : Palette.yellow)
                 .frame(width: 36, height: 36)
                 .controlGlass(Circle(), interactive: true)
@@ -210,7 +224,7 @@ private struct BookIndexList: View, Equatable {
     private var emptyState: some View {
         VStack(spacing: 10) {
             Image(systemName: filter == .missing ? "checkmark.seal.fill" : "magnifyingglass")
-                .font(.system(size: 28, weight: .semibold))
+                .font(TaborFont.system(28, 600))
                 .foregroundStyle(filter == .missing ? Palette.green : Palette.dim)
             Text(filter == .missing ? String(localized: "All caught up") : String(localized: "No models match this filter"))
                 .font(TaborFont.grotesk(18, 650))
@@ -398,6 +412,7 @@ struct DexRow: View {
     /// The page open beside the index, on a wide screen: edged in its tier's colour.
     var selected = false
     @Environment(\.wide) private var wide
+    @Environment(\.dynamicTypeSize) private var type
     /// Inside the edge where the picked row is lit up.
     private var inset: Bool { wide }
 
@@ -409,15 +424,19 @@ struct DexRow: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 4) {
-                Image(systemName: model.kind == .bus ? "bus.fill" : "tram.fill")
-                    .font(.system(size: 11))
-                    .accessibilityLabel(model.kind.name)
-                Mono(detail, size: 10.5, spacing: 0, color: Palette.sub)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-                Spacer(minLength: 0)
-                Mono(model.tier.name, size: 10, weight: 700, spacing: 0.04, color: model.tier.bar)
+            // Side by side, or in big text the rarity on a line of its own.
+            let row = type.isBig ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+            row {
+                HStack(spacing: 4) {
+                    Image(systemName: model.kind == .bus ? "bus.fill" : "tram.fill")
+                        .font(TaborFont.system(11, 400))
+                        .accessibilityLabel(model.kind.name)
+                    Mono(detail, size: 10.5, spacing: 0, color: Palette.sub)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                    Spacer(minLength: 0)
+                }
+                TierName(tier: model.tier)
                     .fixedSize()
             }
             .foregroundStyle(Palette.sub)

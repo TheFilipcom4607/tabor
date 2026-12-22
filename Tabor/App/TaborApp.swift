@@ -19,6 +19,7 @@ struct TaborApp: App {
         WindowGroup {
             LaunchGate()
                 .preferredColorScheme(.dark)
+                .calmMotion()
                 .windowControlsClearance()
         }
         .modelContainer(TaborStore.container)
@@ -252,7 +253,10 @@ struct RootView: View {
             if keeps(.book) { BookTab(tabBarHeight: tabBarHeight).equatable().tabLayer(on: router.tab == .book) }
             if keeps(.me) { MeView().equatable().tabLayer(on: router.tab == .me) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Never bigger than the room there is, even with a keyboard up, where CATCH doesn't fit.
+        // Growing past it moved the whole view, that changed the measured keyboard inset, which
+        // moved it again, and the app hung on typing in a sheet.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
         // Folding or unfolding the phone flips it, and every screen lays itself out again.
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             wide = WideLayout.isWide(size)

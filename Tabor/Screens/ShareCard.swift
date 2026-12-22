@@ -111,7 +111,7 @@ struct ShareCard: View {
                         .minimumScaleFactor(0.85)
                     Spacer(minLength: 0)
                     if let model {
-                        Mono(model.tier.name, size: 11, weight: 700, spacing: 0.06, color: tier.bar)
+                        TierName(tier: model.tier, size: 11, spacing: 0.06)
                             .fixedSize()
                     }
                 }
@@ -139,6 +139,7 @@ struct ShareCard: View {
         }
         .padding(24)
         .frame(width: 360, height: 450)
+        .dynamicTypeSize(.large)
         .background {
             let glow = wrap != nil ? (color: Palette.foilInk, peak: 0.32) : Self.glow(tier)
             ZStack {
@@ -350,6 +351,7 @@ struct BadgeShareCard: View {
         }
         .padding(24)
         .frame(width: 360, height: 450)
+        .dynamicTypeSize(.large)
         .background {
             ZStack {
                 Palette.bg

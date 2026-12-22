@@ -15,7 +15,11 @@ struct RevealView: View {
     @AppStorage("saveToGallery") private var saveToGallery = true
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.lowPower) private var lowPower
+    @Environment(\.stillDecorations) private var still
+    /// Reduce Motion: the sticker fades in where it lies and out into the book, instead of
+    /// slamming down, wobbling and flying off.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(Router.self) private var router
     /// Measured here: a full-screen cover is laid out on its own.
     @State private var wide = false
@@ -136,11 +140,12 @@ struct RevealView: View {
             if let model, let number {
                 let batch = model.batch(containing: number)
                 let place = [batch?.placeDisplay.nonEmpty, batch?.year.map(String.init)].compactMap { $0 }
-                HStack(spacing: 8) {
+                let facts = type.isHuge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+                facts {
                     if let line = draft.line?.nonEmpty {
                         HStack(spacing: 4) {
                             Image(systemName: model.kind == .bus ? "bus.fill" : "tram.fill")
-                                .font(.system(size: 11))
+                                .font(TaborFont.system(11, 400))
                             Text(line.uppercased())
                         }
                         .foregroundStyle(Palette.ink)
@@ -152,8 +157,8 @@ struct RevealView: View {
                         .foregroundStyle(Palette.routeInk)
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
-                    Spacer(minLength: 0)
-                    Mono(model.tier.name, size: 11, weight: 700, spacing: 0.06, color: model.tier.bar)
+                    if !type.isHuge { Spacer(minLength: 0) }
+                    TierName(tier: model.tier, size: 11, spacing: 0.06)
                         .fixedSize()
                 }
                 .font(TaborFont.mono(12, 500))
@@ -164,14 +169,15 @@ struct RevealView: View {
             if let wrap, landed, draft.wrapFinding?.verdict != .unsure {
                 WrapTag(wrap: wrap, size: 11, animated: true)
                     .padding(.top, 3)
-                    .transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
             }
         }
         .padding(.top, 20)
         .padding(.horizontal, 26)
         let details = Group {
             if ready, let model, let number {
-                HStack(spacing: 12) {
+                let progress = type.isHuge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+                progress {
                     let total = countsHere ? model.progressFleet : model.retired.count
                     let have = modelOwned + added
                     ProgressBar(fraction: Double(have) / Double(max(total, 1)), color: tier.bar, height: 5)
@@ -208,7 +214,7 @@ struct RevealView: View {
                 .padding(.top, 14)
                 .padding(.horizontal, 26)
                 .opacity(landed ? 1 : 0)
-                .offset(y: landed ? 0 : 14)
+                .offset(y: landed || reduceMotion ? 0 : 14)
                 .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.1), value: landed)
 
                 let also = draft.alsoInShot.filter { !misreads.contains($0.number) }
@@ -233,7 +239,7 @@ struct RevealView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
                     .opacity(landed ? 1 : 0)
-                    .offset(y: landed ? 0 : 16)
+                    .offset(y: landed || reduceMotion ? 0 : 16)
                     .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.14), value: landed)
                 }
 
@@ -242,7 +248,7 @@ struct RevealView: View {
                         .padding(.top, 12)
                         .padding(.horizontal, 26)
                         .opacity(landed ? 1 : 0)
-                        .offset(y: landed ? 0 : 16)
+                        .offset(y: landed || reduceMotion ? 0 : 16)
                         .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.16), value: landed)
                         .transition(.opacity)
                 }
@@ -261,7 +267,7 @@ struct RevealView: View {
                     .padding(.top, 14)
                     .padding(.horizontal, 26)
                     .opacity(landed ? 1 : 0)
-                    .offset(y: landed ? 0 : 18)
+                    .offset(y: landed || reduceMotion ? 0 : 18)
                     .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.18), value: landed)
             }
         }
@@ -383,6 +389,25 @@ struct RevealView: View {
                         }
                         .frame(width: 440)
                     }
+                } else if type.isBig {
+                    // Big text needs more than a screen: it scrolls, over the button that stays put.
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            stage(number: number, tier: tier, isNew: isNewVehicle && ready, foil: wrap != nil)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: tall ? 340 : 230)
+                                .padding(.top, 12)
+                            shotStrip
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 8)
+                            header
+                            details
+                        }
+                        .padding(.bottom, 16)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    actions
+                        .padding(.top, 10)
                 } else {
                     // Upright or half folded there's height to spare: a bigger sticker.
                     stage(number: number, tier: tier, isNew: isNewVehicle && ready, foil: wrap != nil)
@@ -569,7 +594,7 @@ struct RevealView: View {
                 pickingPartner = true
             } label: {
                 HStack(spacing: 7) {
-                    Image(systemName: "tram.fill").font(.system(size: 11, weight: .bold))
+                    Image(systemName: "tram.fill").font(TaborFont.system(11, 700))
                     if let partner {
                         let tag = isNew ? String(localized: "NEW", comment: "Reveal tile: a model new to you") : String(localized: "SEEN AGAIN")
                         Mono("+ \(String(partner)) · \(tag)" as String, size: 12, weight: 700, spacing: 0.1,
@@ -593,7 +618,7 @@ struct RevealView: View {
                     draft.partner = nil
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(TaborFont.system(11, 700))
                         .foregroundStyle(Palette.sub)
                         .padding(.horizontal, 12)
                         .frame(maxHeight: .infinity)
@@ -629,10 +654,10 @@ struct RevealView: View {
             }
         } label: {
             HStack(spacing: 7) {
-                Image(systemName: offered.symbol).font(.system(size: 11, weight: .bold))
+                Image(systemName: offered.symbol).font(TaborFont.system(11, 700))
                 if on {
                     Mono(offered.nameDisplay, size: 12, weight: 700, spacing: 0.1, color: Palette.foilDeep)
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).opacity(0.6)
+                    Image(systemName: "xmark").font(TaborFont.system(10, 700)).opacity(0.6)
                 } else {
                     Mono("+ \(offered.nameDisplay)?" as String, size: 12, weight: 700, spacing: 0.1, color: Palette.foilInk)
                 }
@@ -717,7 +742,7 @@ struct RevealView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "text.book.closed.fill")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(TaborFont.system(13, 700))
                     .foregroundStyle(Palette.bg)
                     .frame(width: 30, height: 30)
                     .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -726,11 +751,12 @@ struct RevealView: View {
                     Text(teaser)
                         .font(TaborFont.grotesk(13))
                         .foregroundStyle(Palette.routeInk)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(type.isBig ? 3 : 1)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(TaborFont.system(12, 700))
                     .foregroundStyle(Palette.sub)
             }
             .padding(.vertical, 10)
@@ -760,12 +786,12 @@ struct RevealView: View {
                 if let thumb = alsoStickers[v.number]?.thumb {
                     Image(uiImage: thumb).resizable().scaledToFit().frame(width: 30, height: 20)
                 } else {
-                    Image(systemName: v.model.kind == .tram ? "tram.fill" : "bus.fill").font(.system(size: 11, weight: .bold))
+                    Image(systemName: v.model.kind == .tram ? "tram.fill" : "bus.fill").font(TaborFont.system(11, 700))
                 }
                 if added {
                     let tag = isNew ? String(localized: "NEW", comment: "Reveal tile: a model new to you") : String(localized: "SEEN AGAIN")
                     Mono("+ \(String(v.number)) · \(tag)" as String, size: 12, weight: 700, spacing: 0.1, color: tint)
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.sub)
+                    Image(systemName: "xmark").font(TaborFont.system(10, 700)).foregroundStyle(Palette.sub)
                 } else {
                     Mono("+ \(String(v.number)) · \(String(localized: "ALSO IN SHOT"))" as String, size: 12, weight: 700,
                          spacing: 0.1, color: tint)
@@ -861,7 +887,7 @@ struct RevealView: View {
                     // Years first: on a narrow phone it's "TRAMWAJE WARSZAWSKIE" that should get cut.
                     HStack(spacing: 4) {
                         Image(systemName: m.kind == .bus ? "bus.fill" : "tram.fill")
-                            .font(.system(size: 10.5))
+                            .font(TaborFont.system(10.5, 400))
                             .accessibilityLabel(m.kind.name)
                         Mono([m.yearsDisplay, m.operators.first?.uppercased()].compactMap { $0 }.joined(separator: " · "),
                              size: 10, color: Palette.sub)
@@ -871,7 +897,7 @@ struct RevealView: View {
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(TaborFont.system(13, 600))
                     .foregroundStyle(Palette.faint)
             }
             .foregroundStyle(Palette.ink)
@@ -935,7 +961,7 @@ struct RevealView: View {
                     .overlay(alignment: .topTrailing) {
                         if landed && isNew { newBadge }
                     }
-                    .transition(.scale(scale: 0.92).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
             }
 
             // 2. The sticker.
@@ -955,7 +981,7 @@ struct RevealView: View {
                     }
                     // A re-cut or another shot slaps down like the first one did.
                     .id("\(shown)/\(cut?.index ?? 0)")
-                    .transition(.asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
+                    .transition(reduceMotion ? .opacity : .asymmetric(insertion: .scale(scale: 1.35).combined(with: .opacity), removal: .opacity))
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -972,10 +998,10 @@ struct RevealView: View {
         .overlay { if foilBurst > 0 { SparkleBurst(color: Palette.foilInk, colors: Palette.foil, reach: 1.15).id(foilBurst) } }
         .rotation3DEffect(.degrees(Double(tilt.width) / 8), axis: (x: 0, y: 1, z: 0))
         .rotation3DEffect(.degrees(Double(-tilt.height) / 8), axis: (x: 1, y: 0, z: 0))
-        .rotationEffect(.degrees(sticking ? 0 : -2.2 + (nudge ? 3 : 0)))
-        .scaleEffect(sticking ? 0.18 : (holding ? 0.94 : 1))
+        .rotationEffect(.degrees(sticking && !reduceMotion ? 0 : -2.2 + (nudge && !reduceMotion ? 3 : 0)))
+        .scaleEffect(reduceMotion ? 1 : sticking ? 0.18 : (holding ? 0.94 : 1))
         .animation(holding ? .linear(duration: holdDuration) : .spring(response: 0.35), value: holding)
-        .offset(y: sticking ? 520 : 0)
+        .offset(y: sticking && !reduceMotion ? 520 : 0)
         .opacity(sticking ? 0 : 1)
         .gesture(
             DragGesture()
@@ -1130,8 +1156,8 @@ struct RevealView: View {
         .shadow(color: .black.opacity(0.5), radius: 16, y: 14)
         .blur(radius: developing ? 3 * (1 - charge) : 0)
         .scaleEffect(pulse ? 0.97 : 1)
-        .task(id: developing && !lowPower) {
-            if developing && !lowPower {
+        .task(id: developing && !still) {
+            if developing && !still {
                 withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
                     pulse = true
                 }
@@ -1144,7 +1170,7 @@ struct RevealView: View {
     }
 
     private var newBadge: some View {
-        Mono("NEW", size: 11, weight: 700, spacing: 0.14, color: .white)
+        Mono("NEW", size: 11, weight: 700, spacing: 0.14, color: Palette.onRedWhite)
             .padding(.vertical, 5)
             .padding(.horizontal, 9)
             .background(Palette.red, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -1152,7 +1178,7 @@ struct RevealView: View {
             .rotationEffect(.degrees(8))
             .shadow(color: .black.opacity(0.4), radius: 4, y: 3)
             .offset(x: 4, y: -6)
-            .transition(.scale(scale: 0.2).combined(with: .opacity))
+            .transition(reduceMotion ? .opacity : .scale(scale: 0.2).combined(with: .opacity))
     }
 
     // MARK: - Hold to stick
@@ -1561,6 +1587,7 @@ private struct HoldToStickButton: View {
     let onStick: () -> Void
 
     @State private var holdProgress = 0.0
+    @Environment(\.dynamicTypeSize) private var type
     @State private var completed = false
     @State private var holdTask: Task<Void, Never>?
 
@@ -1575,11 +1602,15 @@ private struct HoldToStickButton: View {
             Text(holding ? "Keep holding…" : title)
                 .font(TaborFont.grotesk(16, 700))
                 .em(-0.01, size: 16)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(Palette.bg)
+                .padding(.horizontal, type.isBig ? 12 : 0)
                 .frame(maxWidth: .infinity)
                 .contentTransition(.opacity)
         }
-        .frame(height: 56)
+        .frame(height: type.isHuge ? 96 : type.isBig ? 68 : 56)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .scaleEffect(holding ? 0.97 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.6), value: holding)
@@ -1644,13 +1675,15 @@ struct SparkleBurst: View {
     /// 1 for the reveal sticker; smaller for badge medals.
     var reach: CGFloat = 1
     @State private var go = false
+    /// Sparks fly across half the screen: none with Reduce Motion.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let sparks: [(angle: Double, dist: CGFloat, size: CGFloat, delay: Double)] = (0..<22).map { i in
         (Double(i) / 22 * 360 + .random(in: -8...8), .random(in: 150...240), .random(in: 3...8), .random(in: 0...0.08))
     }
 
     var body: some View {
         ZStack {
-            ForEach(Array(sparks.enumerated()), id: \.offset) { i, s in
+            ForEach(Array((reduceMotion ? [] : sparks).enumerated()), id: \.offset) { i, s in
                 Circle()
                     .fill(colors.map { $0[i % $0.count] } ?? (s.size > 5 ? color : .white))
                     .frame(width: s.size, height: s.size)

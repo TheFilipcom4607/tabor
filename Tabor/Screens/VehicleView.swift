@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct VehicleView: View {
+    @Environment(\.dynamicTypeSize) private var type
     let modelId: String
     let number: Int
     @Query private var sightings: [Sighting]
@@ -91,7 +92,7 @@ struct VehicleView: View {
                             ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
                                       preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
                                 Image(systemName: "square.and.arrow.up")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(TaborFont.system(15, 600))
                                     .foregroundStyle(Palette.ink)
                                     .frame(width: 36, height: 36)
                                     .controlGlass(Circle(), interactive: true)
@@ -107,7 +108,8 @@ struct VehicleView: View {
                     }
                 }
 
-                HStack(alignment: .center, spacing: 12) {
+                let title = type.isHuge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+                title {
                     Text(FleetNumber.label(number))
                         .font(TaborFont.mono(58, 700))
                         .em(0.01, size: 58)
@@ -119,7 +121,7 @@ struct VehicleView: View {
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         Mono(place(model, batch), size: 11, color: Palette.sub)
-                            .lineLimit(1)
+                            .lines(big: 3)
                             .minimumScaleFactor(0.8)
                         VehicleTags(model: model, number: number)
                         // The wraps you caught it in, newest first.
@@ -136,7 +138,7 @@ struct VehicleView: View {
                             } label: {
                                 HStack(spacing: 5) {
                                     Image(systemName: "link")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .font(TaborFont.system(9, 700))
                                     Mono("COUPLED WITH #\(String(coupled.number))", size: 10, weight: 700, spacing: 0.1, color: Palette.ink)
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.8)
@@ -233,7 +235,7 @@ struct VehicleView: View {
                                 .font(TaborFont.mono(12, 600))
                                 .padding(.vertical, 6)
                                 .padding(.horizontal, 10)
-                                .foregroundStyle(i == 0 ? Color.white : Palette.routeInk)
+                                .foregroundStyle(i == 0 ? Palette.onRedWhite : Palette.routeInk)
                                 .background(i == 0 ? Palette.red : Palette.track, in: RoundedRectangle(cornerRadius: 6))
                         }
                     }
@@ -403,7 +405,7 @@ struct VehicleView: View {
                     }
                 } label: {
                     Image(systemName: style == .sticker ? "scissors" : "photo")
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(TaborFont.system(12.5, 600))
                         .foregroundStyle(on ? Palette.bg : Palette.ink)
                         .frame(width: 32, height: 30)
                         .background {
@@ -565,7 +567,7 @@ private struct WantedSlot: View {
                 Spacer(minLength: 0)
                 if let live {
                     HStack(spacing: 6) {
-                        Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 11, weight: .bold))
+                        Image(systemName: "dot.radiowaves.left.and.right").font(TaborFont.system(11, 700))
                         Text("On line \(live.line) now")
                             .font(TaborFont.grotesk(13.5, 650))
                     }
@@ -573,7 +575,7 @@ private struct WantedSlot: View {
                     HStack(spacing: 5) {
                         Text("Find it in HUNT")
                             .font(TaborFont.grotesk(13.5, 650))
-                        Image(systemName: "arrow.right").font(.system(size: 10.5, weight: .bold))
+                        Image(systemName: "arrow.right").font(TaborFont.system(10.5, 700))
                     }
                     .foregroundStyle(Palette.yellow)
                     .padding(.top, 6)
@@ -660,10 +662,10 @@ struct NotesCard: View {
                 withAnimation(.easeOut(duration: 0.2)) { inPolish.toggle() }
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "translate").font(.system(size: label ? 11.5 : 13, weight: .semibold))
+                    Image(systemName: "translate").font(TaborFont.system(label ? 11.5 : 13, 600))
                     if label {
                         Text(text)
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(TaborFont.system(11.5, 600))
                     }
                 }
                 .foregroundStyle(inPolish && !label ? Palette.ink : Palette.sub)
@@ -687,7 +689,7 @@ private struct SourceChip: View {
         Link(destination: url) {
             HStack(spacing: 5) {
                 Mono(name.uppercased(), size: 10, weight: 700, spacing: 0.1, color: Palette.routeInk)
-                Image(systemName: "arrow.up.right").font(.system(size: 8.5, weight: .bold))
+                Image(systemName: "arrow.up.right").font(TaborFont.system(8.5, 700))
             }
             .foregroundStyle(Palette.routeInk)
             .padding(.vertical, 5)
@@ -864,7 +866,7 @@ private struct WrapForms: View {
                             .strokeBorder(wrap == nil ? Color.white.opacity(0.14) : Palette.foilInk.opacity(0.45),
                                           style: StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
                             .background(Palette.slot.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(Image(systemName: symbol).font(.system(size: 17, weight: .bold))
+                            .overlay(Image(systemName: symbol).font(TaborFont.system(17, 700))
                                 .foregroundStyle(wrap == nil ? Palette.dim : Palette.foilInk.opacity(0.75)))
                     }
                 }
@@ -948,7 +950,7 @@ private struct VehicleTags: View {
         if let livery = model?.livery(of: number) {
             HStack(alignment: .top, spacing: 5) {
                 Image(systemName: "paintbrush.fill")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(TaborFont.system(9, 700))
                     .padding(.top, 2)
                 Mono(livery.name, size: 10, weight: 700, spacing: 0.1, color: Palette.yellow)
                     .lineLimit(2)
@@ -962,7 +964,7 @@ private struct VehicleTags: View {
         if let guest = model?.guest(of: number) {
             HStack(spacing: 5) {
                 Image(systemName: "suitcase.fill")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(TaborFont.system(9, 700))
                 Mono(guest.tag, size: 10, weight: 700, spacing: 0.1, color: guest.gone == nil ? Palette.yellow : Palette.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -997,12 +999,12 @@ private struct DepartureTag: View {
             DepartureInfoButton(info: info) {
                 HStack(spacing: 5) {
                     Image(systemName: gone ? "archivebox.fill" : "hourglass")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(TaborFont.system(9, 700))
                     Mono(text, size: 10, weight: 700, spacing: 0.1, color: ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Image(systemName: "info.circle")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(TaborFont.system(9, 600))
                 }
                 .foregroundStyle(ink)
                 .padding(.vertical, 3)

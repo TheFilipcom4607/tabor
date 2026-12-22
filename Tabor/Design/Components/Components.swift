@@ -48,14 +48,14 @@ struct EmptySlot: View {
 
 /// Diagonal white sheen: CSS `gloss 4.2s` — translateX(-120% → 320%) over the first 55%.
 /// A layer the system moves, like the foil: as a `TimelineView` it redrew the reveal 30 times
-/// a second. Holds off in Low Power Mode.
+/// a second. Holds off in Low Power Mode and with Reduce Motion.
 struct GlossSweep: UIViewRepresentable {
-    @Environment(\.lowPower) private var lowPower
+    @Environment(\.stillDecorations) private var still
 
     func makeUIView(context: Context) -> SweepView { SweepView() }
 
     func updateUIView(_ view: SweepView, context: Context) {
-        view.sweeping = !lowPower
+        view.sweeping = !still
     }
 
     final class SweepView: UIView {
@@ -142,9 +142,13 @@ struct TierPill: View {
 
     var body: some View {
         let fill: Color = solid ? tier.color : (tier == .gold ? Palette.goldWash : tier.color.opacity(0.18))
-        let ink: Color = solid ? (tier == .common ? Palette.ink : Palette.bg) : (tier == .gold ? Palette.goldInk : tier.color)
-        Mono("\(tier.name) · \(fleet)", size: 10.5, weight: 700, spacing: 0.1, color: ink)
-            .lineLimit(1)
+        let ink: Color = solid ? (tier == .common ? Palette.onDim : Palette.bg) : (tier == .gold ? Palette.goldInk : tier.color)
+        HStack(spacing: 4.5) {
+            TierSymbol(tier: tier, size: 9, color: ink)
+                .accessibilityHidden(true)
+            Mono("\(tier.name) · \(fleet)", size: 10.5, weight: 700, spacing: 0.1, color: ink)
+                .lineLimit(1)
+        }
             .fixedSize()
             .padding(.vertical, 4)
             .padding(.horizontal, 9)
@@ -243,7 +247,14 @@ private struct ControlGlass<S: Shape>: ViewModifier {
     private let cameraRim = LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0.1)],
                                            startPoint: .top, endPoint: .bottom)
 
+    /// Buttons and chips have a set height, so what's on them stops growing sooner than the text
+    /// they're there for.
     func body(content: Content) -> some View {
+        glazed(content.dynamicTypeSize(...DynamicTypeSize.accessibility1))
+    }
+
+    @ViewBuilder
+    private func glazed(_ content: some View) -> some View {
         if overCamera {
             content
                 .background(tint ?? cameraFill, in: shape)
@@ -282,6 +293,8 @@ struct BookBackButton: View {
                 Text(title).lineLimit(1)
             }
             .font(.body)
+            // As far as the rest of the page grows, or it pushes out the buttons beside it.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(Palette.ink)
             .hitArea(top: 11, bottom: 11, sides: 8)
         }
@@ -368,23 +381,45 @@ struct SectionHeading<Trailing: View>: View {
         self.trailing = trailing
     }
 
+    @Environment(\.dynamicTypeSize) private var type
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                title
-                    .font(TaborFont.grotesk(18, 650))
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(TaborFont.grotesk(12.5))
-                        .foregroundStyle(Palette.sub)
-                        .fixedSize(horizontal: false, vertical: true)
+        // In big text a title and its link don't always fit side by side: then one above the other.
+        if type.isBig {
+            ViewThatFits(in: .horizontal) {
+                beside
+                VStack(alignment: .leading, spacing: 6) {
+                    heading(lines: 2)
+                    trailing()
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+        } else {
+            beside
+        }
+    }
+
+    private var beside: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            heading(lines: 1)
             Spacer(minLength: 8)
             trailing()
+        }
+    }
+
+    private func heading(lines: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            title
+                .font(TaborFont.grotesk(18, 650))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(lines)
+                .minimumScaleFactor(0.85)
+            if let subtitle {
+                Text(subtitle)
+                    .font(TaborFont.grotesk(12.5))
+                    .foregroundStyle(Palette.sub)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
@@ -426,6 +461,7 @@ struct SectionChevronLink: View {
                 Image(systemName: "chevron.forward").font(.caption.bold())
             }
             .font(.subheadline)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize()

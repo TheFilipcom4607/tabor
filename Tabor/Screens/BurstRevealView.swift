@@ -110,6 +110,7 @@ private struct BurstSummary: View {
     /// Each catch's sticker, or its photo where none was cut.
     @State private var cards: [(image: UIImage, sticker: Bool, wrapped: Bool)] = []
     @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var wide = false
     @State private var tall = false
     @State private var safeTop: CGFloat = 44
@@ -191,7 +192,7 @@ private struct BurstSummary: View {
                         .em(-0.01, size: 16)
                         .foregroundStyle(Palette.bg)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 56)
+                        .frame(minHeight: 56)
                         .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(StickerPressStyle())
@@ -304,8 +305,8 @@ private struct BurstSummary: View {
                     }
                 }
                 .shadow(color: .black.opacity(0.5), radius: 10, y: 10)
-                .rotationEffect(.degrees(shown ? spread * stepAngle : 0), anchor: .bottom)
-                .offset(x: shown ? CGFloat(spread) * stepX : 0, y: shown ? abs(CGFloat(spread)) * 8 : 40)
+                .rotationEffect(.degrees(shown || reduceMotion ? spread * stepAngle : 0), anchor: .bottom)
+                .offset(x: shown || reduceMotion ? CGFloat(spread) * stepX : 0, y: shown || reduceMotion ? abs(CGFloat(spread)) * 8 : 40)
                 .opacity(shown ? 1 : 0)
                 .animation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.06 * Double(i)), value: shown)
             }

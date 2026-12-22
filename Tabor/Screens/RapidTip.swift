@@ -19,6 +19,7 @@ struct RapidArt: View {
     @State private var dealt = false
     @State private var flipped = 0
     @State private var flash = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The round is over: the cards fade where they lie rather than fly back into the phone.
     @State private var cleared = false
 
@@ -54,6 +55,11 @@ struct RapidArt: View {
         .task(id: active) {
             guard active else {
                 shots = 0; dealt = false; flipped = 0; flash = false; cleared = false
+                return
+            }
+            // The end of the story, still: three shots, three cards.
+            if reduceMotion {
+                (shots, flipped, dealt) = (3, 3, true)
                 return
             }
             while !Task.isCancelled {
@@ -234,7 +240,7 @@ struct RapidTipSheet: View {
                         .foregroundStyle(rapid ? Palette.green : Palette.bg)
                         .padding(.horizontal, 16)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 56)
+                        .frame(minHeight: 56)
                         .background(
                             rapid ? Palette.green.opacity(0.14) : Palette.yellow,
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous)

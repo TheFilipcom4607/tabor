@@ -84,7 +84,7 @@ struct TipRows: View {
             let loading = retrying || !jar.loadFailed
             HStack(spacing: 12) {
                 Text(loading ? "Loading…" : "Tips aren't available right now.")
-                    .font(cards ? TaborFont.grotesk(14) : .body)
+                    .font(cards ? TaborFont.grotesk(14) : TaborFont.system(17))
                     .foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -127,7 +127,7 @@ struct TipRows: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(product.displayName)
-                        .font(cards ? TaborFont.grotesk(15, 650) : .body)
+                        .font(cards ? TaborFont.grotesk(15, 650) : TaborFont.system(17))
                         .foregroundStyle(Palette.ink)
                     Text(product.description)
                         .font(.footnote)

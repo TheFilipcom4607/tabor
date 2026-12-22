@@ -66,11 +66,11 @@ struct OnboardingView: View {
                         .font(TaborFont.grotesk(16, 700))
                         .em(-0.01, size: 16)
                         .foregroundStyle(Palette.bg)
-                        .lineLimit(1)
+                        .lines(big: 2)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, 16)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 56)
+                        .frame(minHeight: 56)
                         .background(Palette.yellow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(StickerPressStyle())
@@ -176,21 +176,20 @@ private struct PageLayout<Art: View>: View {
     /// False holds the kicker and text back, so a page can reveal its art first.
     var wordsShown = true
     @ViewBuilder var art: () -> Art
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         GeometryReader { geo in
             let compact = geo.size.height < 520
             let titleSize: CGFloat = compact ? 26 : 30
             let bodySize: CGFloat = compact ? 14.5 : 16
-            VStack(alignment: .leading, spacing: 0) {
-                art()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            let words = VStack(alignment: .leading, spacing: 0) {
                 Mono(kicker, size: 11, weight: 600, spacing: 0.16, color: Palette.yellow)
                     .opacity(wordsShown ? 1 : 0)
                 Text(title)
                     .font(TaborFont.grotesk(titleSize, 700))
                     .em(-0.03, size: titleSize)
-                    .lineLimit(3)
+                    .lines(3, big: 6)
                     .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, compact ? 8 : 10)
@@ -204,8 +203,28 @@ private struct PageLayout<Art: View>: View {
                     .opacity(wordsShown ? 1 : 0)
                     .offset(y: wordsShown ? 0 : 8)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, compact ? 16 : 26)
+            if type.isBig {
+                // Big words take more than the page: they scroll, with the art kept a picture.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        art()
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: geo.size.height * 0.5)
+                        words
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 26)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    art()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    words
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, compact ? 16 : 26)
+            }
         }
     }
 }
@@ -306,7 +325,7 @@ private struct BookPage: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                     Spacer(minLength: 0)
-                    Mono(model.tier.name, size: 9.5, weight: 700, spacing: 0.04, color: model.tier.bar)
+                    TierName(tier: model.tier, size: 9.5)
                         .fixedSize()
                 }
                 .foregroundStyle(Palette.sub)
@@ -350,7 +369,7 @@ private struct RarityPage: View {
                 ForEach(Array(Self.ladder.enumerated()), id: \.offset) { i, tier in
                     VStack(alignment: .leading, spacing: 7) {
                         HStack {
-                            Mono(tier.name, size: 11, weight: 700, spacing: 0.12, color: tier.color)
+                            TierName(tier: tier, size: 11, spacing: 0.12, color: tier.color)
                             Spacer()
                             Mono(range(i), size: 11, weight: 600, spacing: 0.08, color: Palette.sub)
                         }
@@ -459,7 +478,7 @@ private struct SpecialsPage: View {
             .frame(width: width)
             .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
             .overlay(alignment: .bottomLeading) {
-                Mono(tier.name, size: 10, weight: 700, spacing: 0.12, color: tier.color)
+                TierName(tier: tier, size: 10, spacing: 0.12, color: tier.color)
                     .padding(.vertical, 5)
                     .padding(.horizontal, 9)
                     .background(Palette.chip, in: Capsule())

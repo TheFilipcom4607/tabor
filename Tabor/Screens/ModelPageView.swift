@@ -25,6 +25,8 @@ struct ModelPageView: View {
     @State private var deleting: Int?
     /// The sticker just stuck in, bouncing once it's scrolled into view.
     @State private var landed: Int?
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var context
     @Environment(Router.self) private var router
     /// Beside the index on a wide screen, where there's nothing to go back to.
@@ -87,9 +89,9 @@ struct ModelPageView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "arrow.up.arrow.down")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(TaborFont.system(13, 600))
                             Text(sort.name.sentenceCased)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(TaborFont.system(13, 600))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
                         }
@@ -109,7 +111,7 @@ struct ModelPageView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 7) {
                     Image(systemName: model.kind == .bus ? "bus.fill" : "tram.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(TaborFont.system(13, 600))
                         .foregroundStyle(Palette.sub)
                         .accessibilityLabel(model.kind.name)
                     TierPill(tier: model.tier, fleet: model.fleet)
@@ -242,7 +244,7 @@ struct ModelPageView: View {
                     defer { router.landing = nil }
                     // The reveal has gone by now (`Router.revealGone`); a beat for the page to settle.
                     try? await Task.sleep(for: .milliseconds(150))
-                    withAnimation(.easeInOut(duration: 0.45)) { reader.scrollTo(row, anchor: .center) }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { reader.scrollTo(row, anchor: .center) }
                     try? await Task.sleep(for: .milliseconds(450))
                     withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { landed = n }
                     try? await Task.sleep(for: .milliseconds(250))
@@ -320,7 +322,7 @@ struct ModelPageView: View {
                 // Caught in an event wrap: a form of its own, marked on the tag.
                 if pictures.inWrap(number: n, modelId: model.id) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(TaborFont.system(9, 700))
                         .foregroundStyle(Palette.foilInk)
                 }
                 if timesSeen > 1 {
@@ -361,7 +363,9 @@ struct ModelPageView: View {
         case nil: nil
         }
         let metres = FloatingPointFormatStyle<Double>(locale: .app).precision(.fractionLength(0...1))
-        return HStack(alignment: .top, spacing: 12) {
+        // A third of the screen is too narrow for big text: one under the other then.
+        let row = type.isHuge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return row {
             if let m = s.metres {
                 StatTile(label: String(localized: "LENGTH"), value: "\(span(m) { $0.formatted(metres) }) m",
                          valueSize: 17, caption: s.floor?.name, stretch: true).content
@@ -418,12 +422,12 @@ struct ModelPageView: View {
         return HStack(spacing: 8) {
             Mono([year, drive?.name ?? "", b.placeDisplay, NumberSpan.display(numbers)].filter { !$0.isEmpty }.joined(separator: " · "),
                  size: 10.5, spacing: 0.06, color: Palette.sub)
-                .lineLimit(1)
+                .lineLimit(type.isHuge ? 3 : type.isBig ? 2 : 1)
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
             if done {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .heavy))
+                    .font(TaborFont.system(9, 800))
                     .foregroundStyle(Palette.green)
             }
             Mono("\(have)/\(numbers.count)", size: 10.5, weight: done ? 700 : 500, spacing: 0.04,
@@ -439,7 +443,7 @@ struct ModelPageView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             Image(systemName: "info.circle")
-                .font(.system(size: 10, weight: .semibold))
+                .font(TaborFont.system(10, 600))
                 .foregroundStyle(Palette.sub)
             Spacer(minLength: 0)
             Mono("\(have)/\(count)", size: 10.5, weight: have > 0 ? 500 : 400, spacing: 0.04,
@@ -473,11 +477,14 @@ struct ModelPageView: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "dot.radiowaves.left.and.right")
-                    .font(.system(size: 11, weight: .semibold))
-                Text("Show on map")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .font(TaborFont.system(11, 600))
+                // In big text there's room for the icon only.
+                if !type.isBig {
+                    Text("Show on map")
+                        .font(TaborFont.system(12.5, 600))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
             .foregroundStyle(Palette.radar)
             .padding(.horizontal, 10)
@@ -506,6 +513,7 @@ private struct TrialWhere: View {
     let model: VehicleModel
     let place: String
     @Environment(\.tabActive) private var tabActive
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         // Off CATCH and HUNT the feed stops after a minute: an older snapshot says nothing about now.
@@ -514,7 +522,7 @@ private struct TrialWhere: View {
         if lines.isEmpty {
             Mono(place, size: 10.5, spacing: 0.1, color: model.tier.color)
         } else {
-            let now = Text("ON LINE \(lines.joined(separator: ", ")) NOW").font(TaborFont.mono(10.5, 700)).foregroundStyle(Palette.radar)
+            let now = Text("ON LINE \(lines.joined(separator: ", ")) NOW").font(TaborFont.mono(10.5 * TaborFont.scale(type, for: 10.5), 700).fixed).foregroundStyle(Palette.radar)
             let rest = model.whereToFindBesidesLines.map { Text(verbatim: " · \($0)") } ?? Text(verbatim: "")
             Mono(text: now + rest, size: 10.5, weight: 400, spacing: 0.1, color: model.tier.color)
         }

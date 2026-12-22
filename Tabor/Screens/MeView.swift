@@ -111,7 +111,7 @@ struct MeView: View, Equatable {
                     showMap = false
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(TaborFont.system(14, 700))
                         .foregroundStyle(Palette.ink)
                         .frame(width: 36, height: 36)
                         .controlGlass(Circle(), interactive: true)
@@ -172,7 +172,7 @@ private struct MeScrollContent: View, Equatable {
                         Mono("ME", size: 12, spacing: 0.16)
                         if isSupporter {
                             HStack(spacing: 4) {
-                                Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
+                                Image(systemName: "heart.fill").font(TaborFont.system(8, 700))
                                 Mono("SUPPORTER", size: 9.5, weight: 700, spacing: 0.12, color: Palette.yellow)
                             }
                             .foregroundStyle(Palette.yellow)
@@ -185,7 +185,7 @@ private struct MeScrollContent: View, Equatable {
                 } trailing: {
                     Button(action: onOpenSettings) {
                         Image(systemName: "gearshape")
-                            .font(.system(size: 18, weight: .medium))
+                            .font(TaborFont.system(18, 500))
                             .foregroundStyle(Palette.ink)
                             .frame(width: 40, height: 40)
                             .controlGlass(interactive: true)
@@ -514,6 +514,7 @@ private struct TrophyShelf: View {
     let pictures: VehicleSightings
     let wrapped: [String: (sticker: String?, photo: String?)]
     @Environment(Router.self) private var router
+    @Environment(\.colorSchemeContrast) private var contrast
     private let catalog = Fleet.catalog
 
     var body: some View {
@@ -555,7 +556,9 @@ private struct TrophyShelf: View {
     private func trophy(_ v: OwnedVehicle, big: Bool, tilt: Double) -> some View {
         let model = catalog.model(id: v.modelId)
         let tier = model?.tier ?? .common
-        let ink = tier == .gold ? Palette.goldInk : (tier == .common ? Palette.stickerSub : tier.color)
+        // On the sticker's white paper: with Increase Contrast the tier's colour is too pale there.
+        let ink = contrast == .increased ? Palette.stickerInk
+            : tier == .gold ? Palette.goldInk : (tier == .common ? Palette.stickerSub : tier.color)
         // A vehicle caught in a wrap shows off that catch.
         let dressed = v.wraps.isEmpty ? nil : wrapped["\(v.modelId)#\(v.number)"]
         return VStack(spacing: big ? 8 : 6) {
@@ -566,7 +569,10 @@ private struct TrophyShelf: View {
                        sticker: dressed != nil ? dressed?.sticker : pictures.sticker(number: v.number, modelId: v.modelId),
                        photo: dressed != nil ? dressed?.photo : pictures.photo(number: v.number, modelId: v.modelId),
                        height: big ? 150 : 70, tagSize: big ? 15 : 11, maxPixel: big ? 900 : 420, foil: dressed != nil) {
-                    Mono("/\(model?.fleet ?? 0)", size: big ? 10 : 8.5, weight: 700, spacing: 0, color: ink)
+                    HStack(spacing: 2.5) {
+                        TierSymbol(tier: tier, size: big ? 9 : 7, color: ink)
+                        Mono("/\(model?.fleet ?? 0)", size: big ? 10 : 8.5, weight: 700, spacing: 0, color: ink)
+                    }
                 }
             }
             .buttonStyle(StickerPressStyle(tilt: tilt))
@@ -599,32 +605,48 @@ struct StickerPressStyle: ButtonStyle {
 
 private struct StatsStrip: View {
     let items: [(String, String, Color)]
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { i, item in
-                VStack(spacing: 3) {
-                    Text(item.0)
-                        .font(TaborFont.grotesk(22, 700))
-                        .monospacedDigit()
-                        .foregroundStyle(item.2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    Mono(item.1, size: 10, spacing: 0.03, color: Palette.sub)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+        Group {
+            if type.isHuge {
+                // Two by two: four abreast would cut their names off.
+                VStack(spacing: 0) {
+                    ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { row in
+                        HStack(spacing: 0) {
+                            ForEach(row..<min(row + 2, items.count), id: \.self) { i in tile(items[i], divided: i > row) }
+                        }
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
-                .padding(.horizontal, 3)
-                .overlay(alignment: .leading) {
-                    if i > 0 { Rectangle().fill(Palette.hairline).frame(width: 1) }
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { i, item in tile(item, divided: i > 0) }
                 }
             }
         }
         .padding(.vertical, 6)
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.hairline))
+    }
+
+    private func tile(_ item: (String, String, Color), divided: Bool) -> some View {
+        VStack(spacing: 3) {
+            Text(item.0)
+                .font(TaborFont.grotesk(22, 700))
+                .monospacedDigit()
+                .foregroundStyle(item.2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Mono(item.1, size: 10, spacing: 0.03, color: Palette.sub)
+                .lineLimit(1)
+                .minimumScaleFactor(type.isHuge ? 0.6 : 0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 7)
+        .padding(.horizontal, 3)
+        .overlay(alignment: .leading) {
+            if divided { Rectangle().fill(Palette.hairline).frame(width: 1) }
+        }
     }
 }
 
@@ -734,7 +756,8 @@ private struct CatchMap: UIViewRepresentable {
         private func image(_ pin: Pin, picked: Bool) -> UIImage? {
             let s = pin.sighting
             let dot = Dot(tier: Fleet.catalog.model(id: s.modelId)?.tier ?? .common,
-                          wrapped: s.wrap != nil, picked: picked)
+                          wrapped: s.wrap != nil, picked: picked,
+                          marked: UIAccessibility.shouldDifferentiateWithoutColor)
             if let cached = images[dot] { return cached }
             let renderer = ImageRenderer(content: dot)
             renderer.scale = mapScale
@@ -747,6 +770,8 @@ private struct CatchMap: UIViewRepresentable {
         let tier: Tier
         let wrapped: Bool
         let picked: Bool
+        /// Differentiate Without Color: the tier's symbol instead of a dot.
+        let marked: Bool
 
         var body: some View {
             let color = wrapped ? Palette.foilInk : tier.mapColor
@@ -755,9 +780,18 @@ private struct CatchMap: UIViewRepresentable {
                     .fill(RadialGradient(colors: [color.opacity(picked ? 0.5 : 0.35), color.opacity(0)],
                                          center: .center, startRadius: 0, endRadius: picked ? 20 : 13))
                     .frame(width: picked ? 40 : 26, height: picked ? 40 : 26)
+                if marked, !wrapped, tier != .common {
+                    Image(systemName: tier.symbol)
+                        .font(.system(size: picked ? 13 : 9, weight: .heavy))
+                        .foregroundStyle(tier.onMapColor)
+                        .frame(width: picked ? 24 : 17, height: picked ? 24 : 17)
+                        .background(color, in: Circle())
+                        .overlay(Circle().stroke(picked ? Palette.ink : Palette.bg.opacity(0.8), lineWidth: 2))
+                } else {
                 Circle().fill(wrapped ? AnyShapeStyle(AngularGradient(colors: Palette.foil, center: .center)) : AnyShapeStyle(color))
                     .frame(width: picked ? 13 : wrapped ? 10 : 7, height: picked ? 13 : wrapped ? 10 : 7)
                     .overlay(Circle().stroke(picked ? Palette.ink : Palette.bg.opacity(0.8), lineWidth: 2))
+                }
             }
         }
     }
@@ -946,7 +980,7 @@ private struct SpotCard: View {
             .overlay(alignment: .topTrailing) {
                 Button(action: onClose) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(TaborFont.system(11, 700))
                         .foregroundStyle(Palette.sub)
                         .frame(width: 30, height: 30)
                         .background(Palette.chip, in: Circle())
@@ -958,7 +992,7 @@ private struct SpotCard: View {
             Button(action: onOpen) {
                 HStack(spacing: 7) {
                     Image(systemName: AppTab.book.symbol)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(TaborFont.system(14, 600))
                     Text(String(localized: "OPEN").sentenceCased)
                         .font(TaborFont.grotesk(15, 700))
                 }

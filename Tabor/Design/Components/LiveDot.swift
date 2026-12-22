@@ -11,12 +11,12 @@ struct LiveDot: UIViewRepresentable {
     /// Blinks once each time this changes. HUNT's dot breathed too, and every frame of it
     /// redrew the glass around it: three quarters of HUNT's drawing with the map left alone.
     var beat: Date? = nil
-    @Environment(\.lowPower) private var lowPower
+    @Environment(\.stillDecorations) private var still
 
     func makeUIView(context: Context) -> DotView { DotView() }
 
     func updateUIView(_ view: DotView, context: Context) {
-        view.set(color: color, glows: glows, breathing: breathing && !lowPower)
+        view.set(color: color, glows: glows, breathing: breathing && !still)
         view.beat(beat)
     }
 

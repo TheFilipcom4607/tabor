@@ -184,7 +184,7 @@ struct CatchLogSheet: View {
                         withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { filter = f }
                     } label: {
                         Text(f.label)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(TaborFont.system(13, 600))
                             .foregroundStyle(on ? Palette.bg : Palette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -272,12 +272,16 @@ struct CatchLogSheet: View {
 private struct CatchMarkPill: View {
     let text: String
     let color: Color
+    var tier: Tier? = nil
 
     var body: some View {
-        Text(text)
-            .font(TaborFont.grotesk(10, 700))
-            .foregroundStyle(color)
-            .lineLimit(1)
+        HStack(spacing: 4) {
+            if let tier { TierSymbol(tier: tier, size: 8, color: color) }
+            Text(text)
+                .font(TaborFont.grotesk(10, 700))
+                .foregroundStyle(color)
+                .lineLimit(1)
+        }
             .fixedSize()
             .padding(.vertical, 2.5)
             .padding(.horizontal, 7)
@@ -293,6 +297,7 @@ private struct CatchLogRow: View {
     /// On ME the rows aren't under a day's heading, so they say the day too.
     let showsDay: Bool
     let onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let s = sighting
@@ -300,15 +305,19 @@ private struct CatchLogRow: View {
         Button(action: onOpen) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    let title = type.isHuge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                    title {
                         Mono(time(s.date), size: 11, weight: 600, color: Palette.sub)
                         Text(model?.name(of: s.number) ?? s.modelId)
                             .font(TaborFont.grotesk(14.5, 600))
-                            .lineLimit(1)
+                            .lineLimit(type.isHuge ? 2 : 1)
                     }
-                    HStack(spacing: 6) {
+                    // In big text the tag goes under the place instead of cutting it off.
+                    let row = type.isBig ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 6))
+                    row {
                         Mono(details(s), size: 10.5, spacing: 0.05, color: Palette.dim)
-                            .lineLimit(1)
+                            .lineLimit(type.isBig ? 2 : 1)
                         // The tag stays whole; the place before it gives way.
                         if let wrap = s.wrap.flatMap(Fleet.catalog.wrap(id:)) {
                             WrapTag(wrap: wrap, size: 9)
@@ -316,7 +325,7 @@ private struct CatchLogRow: View {
                         switch mark {
                         case .newModel:
                             CatchMarkPill(text: String(localized: "NEW MODEL").sentenceCased,
-                                          color: model?.tier.bar ?? Palette.yellow)
+                                          color: model?.tier.bar ?? Palette.yellow, tier: model?.tier)
                         case .newVehicle:
                             CatchMarkPill(text: String(localized: "NEW VEHICLE").sentenceCased,
                                           color: Palette.sub)
