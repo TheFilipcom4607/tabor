@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-20), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-20), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-22 21:35 UTC",
+ "fetched": "2026-12-22 21:37 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -7119,6 +7119,18 @@
      "en": "The first 105Na set through the NG III overhaul, finished in July 2011, which sent the cars out in the new yellow, black and red colours.",
      "source": "tramwar.pl",
      "url": "https://www.tramwar.pl/tw105na.html"
+    },
+    "1320": {
+     "pl": "Jeździ pod drugim cudzym numerem. W 1990 przyjechał z fabryki jako #1018: w papierach stary wagon po przebudowie, a naprawdę zupełnie nowy, bo tamten trafił do Wrocławia. W 2007 podczas naprawy przejął numer #1320 po tramwaju, który miał wypadek.",
+     "en": "It's on its second borrowed number. In 1990 it came from the factory as #1018: on paper an old tram rebuilt, really a brand new one, because the old one had gone to Wrocław. In 2007, during repairs, it took the number #1320 from a tram that had been in an accident.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/twpodm.html"
+    },
+    "1374": {
+     "pl": "To dawny tramwaj z Gorzowa Wielkopolskiego, gdzie miał numer 136. W 2009 podczas remontu przejął numer #1374 po warszawskim wagonie, który miał wypadek.",
+     "en": "It used to be a tram in Gorzów Wielkopolski, where its number was 136. In 2009, during an overhaul, it took the number #1374 from a Warsaw tram that had been in an accident.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/twpodm.html"
     },
     "1381": {
      "pl": "Urodził się jako 105Nb. Gdy wiosną 2004 przebudowano go na 105Na, dostał nowy pulpit, aparaturę i napędy drzwi (pasażerowie przestali sami otwierać drzwi), ale siedzenia zostawiono mu wtedy stare, z 105Nb (dziś już ich nie ma).",

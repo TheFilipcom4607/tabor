@@ -1197,6 +1197,20 @@ NOTES |= {
         "105Na body with the wrecked car's equipment inside, so it ran as a 105Nb/e in a 105Na shell, and with "
         "sliding windows the others didn't have.",
         _TRAMWAR, _TW + "tw105nbe.html"),
+    ("TRAM", 1320): _note(
+        "Jeździ pod drugim cudzym numerem. W 1990 przyjechał z fabryki jako #1018: w papierach stary wagon po "
+        "przebudowie, a naprawdę zupełnie nowy, bo tamten trafił do Wrocławia. W 2007 podczas naprawy przejął "
+        "numer #1320 po tramwaju, który miał wypadek.",
+        "It's on its second borrowed number. In 1990 it came from the factory as #1018: on paper an old tram "
+        "rebuilt, really a brand new one, because the old one had gone to Wrocław. In 2007, during repairs, it "
+        "took the number #1320 from a tram that had been in an accident.",
+        _TRAMWAR, _TW + "twpodm.html"),
+    ("TRAM", 1374): _note(
+        "To dawny tramwaj z Gorzowa Wielkopolskiego, gdzie miał numer 136. W 2009 podczas remontu przejął numer "
+        "#1374 po warszawskim wagonie, który miał wypadek.",
+        "It used to be a tram in Gorzów Wielkopolski, where its number was 136. In 2009, during an overhaul, it "
+        "took the number #1374 from a Warsaw tram that had been in an accident.",
+        _TRAMWAR, _TW + "twpodm.html"),
     ("TRAM", 1386): _FOUR_DOOR_N2K,
     ("TRAM", 1390): _FOUR_DOOR_N2K,
     ("TRAM", 1300): _FIRST_NG3,

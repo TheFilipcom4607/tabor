@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-130 notes on 825 vehicles.
+132 notes on 827 vehicles.
 
 ## Trams
 
@@ -125,6 +125,22 @@ Pierwszy skład 105Na po remoncie NG III (skończonym w lipcu 2011), z którego 
 *The first 105Na set through the NG III overhaul, finished in July 2011, which sent the cars out in the new yellow, black and red colours.*
 
 Source: [tramwar.pl](https://www.tramwar.pl/tw105na.html)
+
+### #1320 Konstal 105Na
+
+Jeździ pod drugim cudzym numerem. W 1990 przyjechał z fabryki jako #1018: w papierach stary wagon po przebudowie, a naprawdę zupełnie nowy, bo tamten trafił do Wrocławia. W 2007 podczas naprawy przejął numer #1320 po tramwaju, który miał wypadek.
+
+*It's on its second borrowed number. In 1990 it came from the factory as #1018: on paper an old tram rebuilt, really a brand new one, because the old one had gone to Wrocław. In 2007, during repairs, it took the number #1320 from a tram that had been in an accident.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/twpodm.html)
+
+### #1374 Konstal 105Na
+
+To dawny tramwaj z Gorzowa Wielkopolskiego, gdzie miał numer 136. W 2009 podczas remontu przejął numer #1374 po warszawskim wagonie, który miał wypadek.
+
+*It used to be a tram in Gorzów Wielkopolski, where its number was 136. In 2009, during an overhaul, it took the number #1374 from a Warsaw tram that had been in an accident.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/twpodm.html)
 
 ### #1381 Konstal 105Na
 
