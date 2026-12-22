@@ -252,7 +252,9 @@ struct RootView: View {
             if keeps(.book) { BookTab(tabBarHeight: tabBarHeight).equatable().tabLayer(on: router.tab == .book) }
             if keeps(.me) { MeView().equatable().tabLayer(on: router.tab == .me) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Never taller than the room there is: with the keyboard up in a sheet, CATCH with its tip
+        // showing doesn't fit, and growing past it had the layout chase a rounding error for ever.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
         // Folding or unfolding the phone flips it, and every screen lays itself out again.
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             wide = WideLayout.isWide(size)
