@@ -24,6 +24,9 @@ struct BookIndexView: View {
     @Environment(\.modelContext) private var context
     @Namespace private var filterPill
     @State private var cache = BookIndexCache()
+    @State private var searching = false
+    @State private var query = ""
+    @FocusState private var typing: Bool
     private let catalog = Fleet.catalog
 
     var body: some View {
@@ -40,12 +43,21 @@ struct BookIndexView: View {
                     // Same count as the widget: the total leaves vintage, test and works stock out, so the count must too.
                     Mono("\(snapshot.fleetCaught.grouped) / \(catalog.totalFleet.grouped)", size: 12)
                 }
-                ScreenTitle(text: String(localized: "Warsaw rolling stock"))
-                    .padding(.top, 14)
-                    .padding(.horizontal, 22)
                 HStack(spacing: 10) {
-                    filters
-                    orderMenu
+                    ScreenTitle(text: String(localized: "Warsaw rolling stock"))
+                    Spacer(minLength: 0)
+                    if !searching { searchButton }
+                }
+                .padding(.top, 14)
+                .padding(.horizontal, 22)
+                HStack(spacing: 10) {
+                    if searching {
+                        SearchField(query: $query, prompt: "Number, model, street, date…", focused: $typing)
+                        cancelButton
+                    } else {
+                        filters
+                        orderMenu
+                    }
                 }
                 .padding(.horizontal, 22)
                 .padding(.top, 14)
@@ -53,19 +65,26 @@ struct BookIndexView: View {
             }
             .wideColumn(tall, width: Self.tallColumn)
 
-            BookIndexList(
-                version: sections.version,
-                filter: filter,
-                wide: wide,
-                tall: tall,
-                selectedModelId: selectedModelId,
-                snapshot: snapshot,
-                sections: sections,
-                catalog: catalog
-            )
-            .equatable()
+            if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                BookSearchResults(query: query)
+            } else {
+                BookIndexList(
+                    version: sections.version,
+                    filter: filter,
+                    wide: wide,
+                    tall: tall,
+                    selectedModelId: selectedModelId,
+                    snapshot: snapshot,
+                    sections: sections,
+                    catalog: catalog
+                )
+                .equatable()
+            }
         }
         .taborScreen()
+        // Tabs and the index stay alive behind what's opened: the keyboard would stay up too.
+        .onChange(of: onScreen) { _, on in if !on { typing = false } }
+        .onChange(of: router.bookPath) { _, path in if !path.isEmpty { typing = false } }
     }
 
     private static let tallColumn: CGFloat = 560
@@ -123,6 +142,39 @@ struct BookIndexView: View {
         }
         .accessibilityLabel(String(localized: "Order"))
         .onChange(of: order) { Haptics.shared.tick() }
+    }
+
+    private var searchButton: some View {
+        Button {
+            Haptics.shared.tick()
+            searching = true
+            typing = true
+        } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Palette.ink)
+                .frame(width: 36, height: 36)
+                .controlGlass(Circle(), interactive: true)
+                .hitArea(top: 4, bottom: 4, sides: 4)
+        }
+        .buttonStyle(.plain)
+        // A touch taller than the title: the row keeps the title's height.
+        .padding(.vertical, -4)
+        .accessibilityLabel("Search")
+    }
+
+    private var cancelButton: some View {
+        Button {
+            typing = false
+            searching = false
+            query = ""
+        } label: {
+            Text("Cancel")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Palette.ink)
+                .hitArea(top: 10, bottom: 10, sides: 4)
+        }
+        .buttonStyle(.plain)
     }
 }
 

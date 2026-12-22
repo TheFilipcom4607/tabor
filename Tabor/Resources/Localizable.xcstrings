@@ -6304,6 +6304,66 @@
         }
       }
     },
+    "Nothing fits “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic nie pasuje do „%@”"
+          }
+        }
+      }
+    },
+    "Try a number, model, street, district, line, date or livery. More words narrow it down.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj numeru, modelu, ulicy, dzielnicy, linii, daty albo malowania. Więcej słów zawęża wyniki."
+          }
+        }
+      }
+    },
+    "Number, model, street, date…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numer, model, ulica, data…"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szukaj"
+          }
+        }
+      }
+    },
+    "Caught": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Złapane"
+          }
+        }
+      }
+    },
+    "Not caught yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze niezłapane"
+          }
+        }
+      }
+    },
     "Share as ZIP": {
       "localizations": {
         "pl": {
