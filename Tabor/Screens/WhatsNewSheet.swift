@@ -4,7 +4,7 @@ import SwiftUI
 /// gets the intro instead, which marks this seen (`OnboardingView.finish`).
 enum WhatsNew {
     /// Bump with a release worth a popup, and change the sheet's list to match.
-    static let version = "1.9"
+    static let version = "1.10"
     private static let key = "whatsNewSeen"
 
     static var due: Bool { UserDefaults.standard.string(forKey: key) != version }
@@ -19,31 +19,28 @@ struct WhatsNewSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("What's new in 1.9")
+                Text("What's new in 1.10")
                     .font(TaborFont.grotesk(24, 700))
                     .em(-0.02, size: 24)
                     .foregroundStyle(Palette.ink)
 
                 VStack(alignment: .leading, spacing: 16) {
-                    item("sparkles", "Liquid Glass", "The whole app has a new look.")
-                    item("bolt.fill", "Faster and cooler",
-                         "I rewrote a big part of the app. It's faster, your phone stays cooler and the battery lasts longer.")
-                    item("crop", "Crop", "Shot didn't come out? Tap Crop and move the frame.")
-                    item("plus.magnifyingglass", "Zoom", "Slide along the zoom buttons, like in the Camera app.")
-                    item("square.stack.3d.down.right.fill", "Rapid fire", "Hold the button to stick each card in.")
+                    item("bolt.fill", "Fast as heck boiiiii", "Take a photo and the sticker's there.")
+                    item("book.fill", "Straight into the book", "Stick it in and the book opens right away.")
+                    item("map.fill", "Fresher map", "Vehicles in HUNT are closer to where they really are.")
+                    item("camera.fill", "Lighter camera", "It uses less battery, and zooming is smoother.")
                 }
                 .padding(.top, 20)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("A lot of this was made by [Szpieg0](https://github.com/Szpieg0). Thanks!")
-                    Text("Want to add something to TABOR too? It's on [GitHub](https://github.com/TheFilipcom4607/tabor).")
-                }
-                .font(TaborFont.grotesk(13.5))
-                .foregroundStyle(Palette.sub)
-                .tint(Palette.yellow)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 22)
+                Text("Want to add something to TABOR too? It's on [GitHub](https://github.com/TheFilipcom4607/tabor).")
+                    .font(TaborFont.grotesk(13.5))
+                    .foregroundStyle(Palette.sub)
+                    .tint(Palette.yellow)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 22)
             }
+            // Short lines alone would leave the list centred, out of line with the button.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 22)
             .padding(.top, 26)
             .padding(.bottom, 10)

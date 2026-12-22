@@ -12198,72 +12198,92 @@
         }
       }
     },
-    "What's new in 1.9": {
+    "What's new in 1.10": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Co nowego w 1.9"
+            "value": "Co nowego w 1.10"
           }
         }
       }
     },
-    "The whole app has a new look.": {
+    "Fast as heck boiiiii": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cała apka ma nowy wygląd."
+            "value": "Zasuwa aż miło"
           }
         }
       }
     },
-    "I rewrote a big part of the app. It's faster, your phone stays cooler and the battery lasts longer.": {
+    "Take a photo and the sticker's there.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sporą część apki napisałem od nowa. Działa szybciej, używa mniej baterii, a telefon mniej się grzeje."
+            "value": "Robisz zdjęcie i zaraz masz naklejkę."
           }
         }
       }
     },
-    "Shot didn't come out? Tap Crop and move the frame.": {
+    "Straight into the book": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zdjęcie nie wyszło? Kliknij Przytnij i przesuń kadr."
+            "value": "Prosto do albumu"
           }
         }
       }
     },
-    "Slide along the zoom buttons, like in the Camera app.": {
+    "Stick it in and the book opens right away.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przesuń palcem po przyciskach zoomu, jak w Aparacie."
+            "value": "Wklejasz i album otwiera się od razu."
           }
         }
       }
     },
-    "Hold the button to stick each card in.": {
+    "Fresher map": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kartę wklejasz, przytrzymując przycisk."
+            "value": "Mapa na bieżąco"
           }
         }
       }
     },
-    "A lot of this was made by [Szpieg0](https://github.com/Szpieg0). Thanks!": {
+    "Vehicles in HUNT are closer to where they really are.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sporo z tego zrobił [Szpieg0](https://github.com/Szpieg0). Dzięki!"
+            "value": "Nowe pozycje pojazdów widać w HUNT prawie od razu."
+          }
+        }
+      }
+    },
+    "Lighter camera": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparat zużywa mniej baterii"
+          }
+        }
+      }
+    },
+    "It uses less battery, and zooming is smoother.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No i zoom działa płynniej."
           }
         }
       }
@@ -12314,36 +12334,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dzięki [Szpieg0](https://github.com/Szpieg0) za PR!"
-          }
-        }
-      }
-    },
-    "Liquid Glass": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liquid Glass"
-          }
-        }
-      }
-    },
-    "Faster and cooler": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Szybciej i chłodniej"
-          }
-        }
-      }
-    },
-    "Crop": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przytnij"
           }
         }
       }
