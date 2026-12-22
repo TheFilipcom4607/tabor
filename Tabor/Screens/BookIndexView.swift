@@ -15,19 +15,19 @@ enum DexFilter: String, CaseIterable {
 }
 
 struct BookIndexView: View {
-    @Query private var queried: [Sighting]
     @State private var filter: DexFilter = .all
     @AppStorage("bookOrder") private var order: BookOrder = .progress
     @Environment(\.wide) private var wide
     @Environment(\.tall) private var tall
     @Environment(\.tabActive) private var onScreen
     @Environment(Router.self) private var router
+    @Environment(\.modelContext) private var context
     @Namespace private var filterPill
     @State private var cache = BookIndexCache()
     private let catalog = Fleet.catalog
 
     var body: some View {
-        let snapshot = cache.resolve(queried: queried, onScreen: onScreen, catalog: catalog)
+        let snapshot = cache.resolve(onScreen: onScreen, catalog: catalog, context: context)
         let sections = cache.sections(for: snapshot, filter: filter, order: order, catalog: catalog)
         let selectedModelId: String? = if wide, case .model(let id) = router.bookPath.first { id } else { nil }
 
@@ -261,7 +261,7 @@ private struct BookIndexList: View, Equatable {
 }
 
 /// Book index figures cached across filter/order toggles and off-screen saves so background
-/// catch saves do zero `CollectionStats` / `VehicleSightings` work until BOOK is shown again.
+/// catch saves do no work here until BOOK is shown again.
 private final class BookIndexCache {
     typealias LatestPicture = (number: Int, sticker: String?, photo: String?)
 
@@ -291,21 +291,14 @@ private final class BookIndexCache {
         var hasVisibleModels = false
     }
 
-    private struct Fingerprint: Equatable {
-        let count: Int
-        let digest: Int
-    }
-
     private struct SectionsKey: Equatable {
         let snapshotVersion: Int
         let filter: DexFilter
         let order: BookOrder
     }
 
-    private var book: [Sighting] = []
-    private var hasBook = false
-    private var fingerprint: Fingerprint?
-    private var sharedBookKey: Int?
+    /// The book `last` was worked out from (`BookState.bookKey`), 0 for one read here.
+    private var builtFrom: Int?
     private var snapshotVersion = 0
     private var last = Snapshot()
     private var sectionsKey: SectionsKey?
@@ -313,32 +306,18 @@ private final class BookIndexCache {
     private var lastSections = Sections()
 
     @MainActor
-    func resolve(queried: [Sighting], onScreen: Bool, catalog: FleetCatalog) -> Snapshot {
-        // Fast O(1) path before scanning every SwiftData object for `isDeleted`: when `BookChores`
-        // reports the exact same `bookKey` and count, nothing was added, edited or deleted.
-        let bookState = BookState.shared
-        if hasBook, fingerprint != nil, bookState.ready, sharedBookKey == bookState.bookKey, book.count == queried.count {
-            return last
-        }
-        let hasDeleted = book.contains(where: { $0.isDeleted || $0.modelContext == nil })
-        if onScreen || !hasBook || hasDeleted {
-            book = queried
-            hasBook = true
-        }
-        guard onScreen || hasDeleted || fingerprint == nil else {
-            return last
-        }
-        let next = Self.fingerprint(for: book)
-        if next == fingerprint, !hasDeleted {
-            if bookState.ready { sharedBookKey = bookState.bookKey }
-            return last
-        }
+    func resolve(onScreen: Bool, catalog: FleetCatalog, context: ModelContext) -> Snapshot {
+        let state = BookState.shared
+        let key = state.ready ? state.bookKey : 0
+        guard builtFrom != key, onScreen || builtFrom == nil else { return last }
         let t = CACurrentMediaTime()
-        let stats = book.stats
-        let pictures = VehicleSightings(book)
+        // Opened by a link before the book has been read: better to wait than to show it empty.
+        let book = state.ready ? state.rows : ((try? context.fetch(FetchDescriptor<Sighting>())) ?? []).map(BookRow.init)
+        let stats = CollectionStats(sightings: book.map(\.record))
+        let pictures = PicturesByVehicle(book)
         var latestByWrap: [String: WrapPicture] = [:]
         for s in book {
-            guard let wrap = s.wrap else { continue }
+            guard let wrap = s.record.wrap else { continue }
             if let existing = latestByWrap[wrap] {
                 if s.date > existing.date {
                     latestByWrap[wrap] = WrapPicture(modelId: s.modelId, sticker: s.stickerFile, photo: s.photoFile, date: s.date)
@@ -364,8 +343,7 @@ private final class BookIndexCache {
             latestByModel: latestByModel,
             fleetCaught: stats.fleetCaught(catalog: catalog)
         )
-        fingerprint = next
-        if bookState.ready { sharedBookKey = bookState.bookKey }
+        builtFrom = key
         TabTiming.step("bookCache", since: t)
         return last
     }
@@ -410,21 +388,6 @@ private final class BookIndexCache {
         )
         sectionsKey = key
         return lastSections
-    }
-
-    private static func fingerprint(for sightings: [Sighting]) -> Fingerprint {
-        var hasher = Hasher()
-        for s in sightings {
-            hasher.combine(s.id)
-            hasher.combine(s.number)
-            hasher.combine(s.modelId)
-            hasher.combine(s.date)
-            hasher.combine(s.photoFile)
-            hasher.combine(s.stickerFile)
-            hasher.combine(s.cover)
-            hasher.combine(s.wrap)
-        }
-        return Fingerprint(count: sightings.count, digest: hasher.finalize())
     }
 }
 
