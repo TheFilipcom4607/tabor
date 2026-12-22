@@ -144,9 +144,8 @@ enum TaborStore {
         defaults.set(Array(seen).sorted(), forKey: splitsSeenKey)
     }
 
-    /// Stickers are saved as cut (PNG), then swapped for a HEIC copy off the main thread, the
-    /// way photos are compacted: after each catch, and at launch for older catches and restored
-    /// backups. Each sighting gets its own copy, so deleting one leaves the others whole; a PNG
+    /// Stickers still kept as cut (PNG), from older catches and restored backups, swapped for a
+    /// HEIC copy off the main thread at launch (a new catch is saved as HEIC from the start). Each sighting gets its own copy, so deleting one leaves the others whole; a PNG
     /// goes once nothing points at it. The files are all written first and the book saved once:
     /// every save redraws whatever shows the book, and a first launch converting a few hundred
     /// stickers 25 at a time made ME lag for a minute.
@@ -197,7 +196,7 @@ enum TaborStore {
 }
 
 /// Rapid fire's cards come one after another, and whatever a catch still has to add to the
-/// book after it's stuck in (smaller pictures, a late sticker, the place) redraws every screen
+/// book after it's stuck in (a late sticker, the place) redraws every screen
 /// that shows the book, right as the next card flies in. While a burst is being dealt those
 /// additions wait here, and land together when it reaches its summary.
 @MainActor enum BookQuiet {

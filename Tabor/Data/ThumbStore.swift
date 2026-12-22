@@ -93,21 +93,35 @@ enum ThumbStore {
         writing.async { write(image, of: file, maxPixel: maxPixel) }
     }
 
-    /// Downsamples `data` for each requested pixel size synchronously off the main thread,
-    /// writes any `ThumbStore` copies on disk, and returns display-ready images to seed `PhotoStore`.
-    static func make(from data: Data, of file: String, sizes: [Int]) -> [Int: UIImage] {
-        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return [:] }
-        var made: [Int: UIImage] = [:]
-        for size in sizes where made[size] == nil {
+    /// A picture's small copies by size, made before it has a file: ready to draw (to seed
+    /// `PhotoStore`) and as they'll be on disk.
+    struct Small: Sendable {
+        fileprivate(set) var images: [Int: UIImage] = [:]
+        fileprivate var packed: [Int: Data] = [:]
+    }
+
+    /// Slow: off the main thread.
+    static func small(from data: Data, sizes: [Int]) -> Small {
+        var made = Small()
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return made }
+        for size in sizes where made.images[size] == nil {
             guard let cg = PhotoStore.thumbnail(from: src, maxPixel: size) else { continue }
-            if size <= limit { write(cg, of: file, maxPixel: size) }
-            made[size] = UIImage(cgImage: cg).preparingForDisplay() ?? UIImage(cgImage: cg)
+            if size <= limit { made.packed[size] = pack(cg) }
+            made.images[size] = UIImage(cgImage: cg).preparingForDisplay() ?? UIImage(cgImage: cg)
         }
         return made
     }
 
+    static func write(_ small: Small, of file: String) {
+        for (size, data) in small.packed { write(data, of: file, maxPixel: size) }
+    }
+
     private static func write(_ image: CGImage, of file: String, maxPixel: Int) {
         guard let data = pack(image) else { return }
+        write(data, of: file, maxPixel: maxPixel)
+    }
+
+    private static func write(_ data: Data, of file: String, maxPixel: Int) {
         try? FileManager.default.createDirectory(at: folder(file), withIntermediateDirectories: true)
         try? data.write(to: url(file, maxPixel), options: .atomic)
     }

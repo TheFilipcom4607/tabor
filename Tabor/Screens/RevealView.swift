@@ -30,6 +30,8 @@ struct RevealView: View {
     @State private var sparkle = false
     @State private var stickerImage: UIImage?
     @State private var stickerPNG: Data?
+    /// What goes into the book, made while you look at the catch.
+    @State private var copies = CopyMaker()
     /// The sticker's cut, kept so WRONG CUTOUT? can try the next object in the photo.
     @State private var cut: StickerCut?
     @State private var recutting = false
@@ -910,6 +912,7 @@ struct RevealView: View {
                 stickerPNG = next.png
                 stickerImage = image
             }
+            prepareCopies()
         }
     }
 
@@ -1096,6 +1099,7 @@ struct RevealView: View {
                 stickerPNG = made?.png
                 stickerImage = image
             }
+            prepareCopies()
             switchingShot = false
             await checkWrap(sticker: made?.png)
             await loadReads()
@@ -1248,6 +1252,7 @@ struct RevealView: View {
         }
         sparkle = !wrapped && (isNewModel || model.tier != .common)
         if wrapped { foilBurst += 1 }
+        prepareCopies()
         try? await Task.sleep(for: .seconds(0.9))
         withAnimation(.easeOut(duration: 0.8)) { charge = 0.35 }
     }
@@ -1281,6 +1286,13 @@ struct RevealView: View {
         Task { await playReveal(run: run) }
     }
 
+    /// Gets the book's copies going, so they're there at the stick. Only a head start: `save`
+    /// asks for the ones it needs, and any that weren't made here are made then.
+    private func prepareCopies() {
+        copies.photo(draft.photo, listed: stickerPNG == nil || draft.alsoAdded.contains { alsoStickers[$0] == nil })
+        if let stickerPNG { copies.sticker(stickerPNG) }
+    }
+
     private func stick() async {
         guard let model, let number = draft.number, !sticking, !stuck, !rereading else { return }
         stuck = true
@@ -1291,25 +1303,9 @@ struct RevealView: View {
         let ownedBefore = Set(draft.book.stats.owned(modelId: model.id).map(\.number))
         let partner = secondCar(model: model, number: number)
         let cars = [number] + (partner.flatMap { $0.model.id == model.id ? [$0.number] : nil } ?? [])
-        // Pre-decode thumbnails off-main during the 620 ms peel+slap flight so opening the book
-        // never decodes full-res stickers or photos on the main thread.
-        let photoData = draft.photo
-        let cutPNG = stickerPNG
-        let extraPNGs: [Int: Data] = Dictionary(uniqueKeysWithValues: draft.alsoAdded.compactMap { n in
-            alsoStickers[n].map { (n, $0.png) }
-        })
-        // Lists only show the photo for vehicles without a cut-out.
-        let needsPhoto = cutPNG == nil || extraPNGs.count < draft.alsoAdded.count
-        let prewarmTask = Task.detached(priority: .userInitiated) {
-            let sizes = PrewarmedThumbs.sizes
-            let sticker = Self.decodeThumbs(from: cutPNG, sizes: sizes)
-            let photo = needsPhoto ? Self.decodeThumbs(from: photoData, sizes: sizes) : [:]
-            var also: [Int: [Int: UIImage]] = [:]
-            for (n, png) in extraPNGs {
-                also[n] = Self.decodeThumbs(from: png, sizes: sizes)
-            }
-            return PrewarmedThumbs(sticker: sticker, photo: photo, also: also)
-        }
+        // Whatever isn't made yet gets the 620 ms of the peel and the flight.
+        prepareCopies()
+        for n in draft.alsoAdded { if let png = alsoStickers[n]?.png { copies.sticker(png) } }
         // Peel: lift and straighten.
         withAnimation(.easeOut(duration: 0.2)) { tilt = .zero }
         try? await Task.sleep(for: .milliseconds(240))
@@ -1319,8 +1315,7 @@ struct RevealView: View {
         withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { sticking = true }
         // By 380 ms the sticker is out of sight, though the spring runs on a little.
         try? await Task.sleep(for: .milliseconds(380))
-        let prewarmed = await prewarmTask.value
-        await save(model: model, number: number, prewarmed: prewarmed)
+        await save(model: model, number: number)
 
         let owned = ownedBefore.union(cars)
         // As the badges count: what's in service, plus the retired ones you have.
@@ -1341,20 +1336,9 @@ struct RevealView: View {
         }
     }
 
-    nonisolated private static func decodeThumbs(from data: Data?, sizes: [Int]) -> [Int: UIImage] {
-        guard let data, let src = CGImageSourceCreateWithData(data as CFData, nil) else { return [:] }
-        var out: [Int: UIImage] = [:]
-        for size in sizes where out[size] == nil {
-            guard let cg = PhotoStore.thumbnail(from: src, maxPixel: size) else { continue }
-            out[size] = UIImage(cgImage: cg).preparingForDisplay() ?? UIImage(cgImage: cg)
-        }
-        return out
-    }
-
-    private func save(model: VehicleModel, number: Int, prewarmed: PrewarmedThumbs) async {
+    private func save(model: VehicleModel, number: Int) async {
         HangLog.mark("save")
-        // Snapshot the finished cuts after the flight. Each sighting owns its files,
-        // but writing full-size photos mustn't block the transition to the book.
+        // Snapshot the finished cuts after the flight. Each sighting owns its files.
         let partner = secondCar(model: model, number: number)
         let extras = draft.alsoAdded.compactMap { n -> AlsoInShot.Vehicle? in
             guard !misreads.contains(n) else { return nil }
@@ -1363,26 +1347,31 @@ struct RevealView: View {
         let photo = draft.photo
         let cut = stickerPNG
         let cuts = [cut] + (partner == nil ? [] : [cut]) + extras.map { alsoStickers[$0.number]?.png }
-        let files = await Task.detached(priority: .userInitiated) {
-            let ext = PhotoStore.fileExtension(of: photo)
-            return cuts.map { png in
-                (photo: PhotoStore.save(photo, ext: ext), sticker: png.flatMap { PhotoStore.save($0, ext: "png") })
-            }
+        // The small copies the book keeps, never the full-size shot: written once, under the
+        // names they stay under, so the book is saved once.
+        let photoCopy = await copies.photo(photo, listed: cuts.contains { $0 == nil }).value
+        var stickerCopies: [BookCopy?] = []
+        for png in cuts {
+            if let png { stickerCopies.append(await copies.sticker(png).value) } else { stickerCopies.append(nil) }
+        }
+        let files = await Task.detached(priority: .userInitiated) { [stickerCopies] in
+            // Lists only show the photo of a vehicle without a cut-out.
+            stickerCopies.map { sticker in (photo: photoCopy.save(small: sticker == nil), sticker: sticker?.save()) }
         }.value
         HangLog.mark("save records")
-        func seed(_ images: [Int: UIImage], for file: String?) {
-            guard let file, !images.isEmpty else { return }
-            let snap = PhotoStore.snapshot(for: file)
-            for (size, img) in images {
-                PhotoStore.seedCache(img, for: file, maxPixel: size, snapshot: snap)
+        // Straight into the cache, so the book never opens them on the main thread.
+        func seed(_ i: Int) {
+            for (copy, file) in [(stickerCopies[i], files[i].sticker), (stickerCopies[i] == nil ? photoCopy : nil, files[i].photo)] {
+                guard let copy, let file else { continue }
+                let snap = PhotoStore.snapshot(for: file)
+                for (size, img) in copy.small.images { PhotoStore.seedCache(img, for: file, maxPixel: size, snapshot: snap) }
             }
         }
         let line = draft.line?.trimmingCharacters(in: .whitespaces).nonEmpty
         let s = Sighting(number: number, modelId: model.id, date: draft.date, line: line,
                          photoFile: files[0].photo, stickerFile: files[0].sticker)
         s.wrap = draft.wrap?.id
-        seed(prewarmed.sticker, for: s.stickerFile)
-        seed(prewarmed.photo, for: s.photoFile)
+        seed(0)
         context.insert(s)
         draft.debug?.log("stuck", number: number, modelId: model.id, line: s.line, note: s.wrap)
         // A coupled tram's other car: a catch of its own, with its own copies of the files so
@@ -1390,16 +1379,13 @@ struct RevealView: View {
         // its motor car the tram model that pairs (never `catalog.match`: its number may be a
         // bus's too), and a millisecond earlier so lists keep the shot car on top.
         var cars = [s]
-        var carStickers: [(group: Int, png: Data?)] = [(-1, cut)]
         if let (p, pModel) = partner {
             let second = Sighting(number: p, modelId: pModel.id, date: draft.date.addingTimeInterval(-0.001), line: line,
                                   photoFile: files[1].photo, stickerFile: files[1].sticker)
             second.pairedWith = number
-            seed(prewarmed.sticker, for: second.stickerFile)
-            seed(prewarmed.photo, for: second.photoFile)
+            seed(1)
             context.insert(second)
             cars.append(second)
-            carStickers.append((-1, cut))
             let source = draft.partnerSuggestions.first { $0.number == p }?.source.rawValue ?? "typed"
             draft.debug?.log("partner", number: p, modelId: pModel.id, line: line, note: source)
         }
@@ -1414,15 +1400,12 @@ struct RevealView: View {
                 ? LiveHints.line(for: n, kind: v.model.kind, snapshot: LiveFleetService.shared.snapshot,
                                  at: draft.date, model: v.model, nearby: draft.nearby, catalog: catalog)
                 : nil
-            let extraPNG = cuts[cars.count]
             let other = Sighting(number: n, modelId: v.model.id, date: draft.date.addingTimeInterval(-0.002 - 0.001 * Double(i)),
                                  line: vLine, photoFile: files[cars.count].photo,
                                  stickerFile: files[cars.count].sticker)
-            seed(prewarmed.also[n] ?? [:], for: other.stickerFile)
-            seed(prewarmed.photo, for: other.photoFile)
+            seed(cars.count)
             context.insert(other)
             cars.append(other)
-            carStickers.append((n, extraPNG))
             draft.debug?.log("also-added", number: n, modelId: v.model.id, line: vLine)
         }
         if draft.modelPickedByHand {
@@ -1439,50 +1422,6 @@ struct RevealView: View {
         if let reason = SupportAsk.reason(catchesBefore: catches - added, catchesAfter: catches, firstLegendary: firstLegendary) {
             router.askForSupport(reason)
         }
-        // Shrinking a full-size shot and stickers off the main thread, then pre-warming
-        // ThumbStore and PhotoStore.cache before mutating sightings so the book redraws at 0 ms.
-        let jobs = cars.enumerated().map { idx, car in
-            CompactionInput(index: idx, photoFile: car.photoFile, stickerFile: car.stickerFile,
-                            stickerGroup: carStickers[idx].group, stickerPNG: carStickers[idx].png)
-        }
-        let original = draft.photo
-        Task { @MainActor in
-            let results = await Task.detached(priority: .utility) {
-                Self.compactAndPrewarm(jobs: jobs, originalPhoto: original)
-            }.value
-            await BookQuiet.pass()
-            var replaced: [String] = []
-            for r in results {
-                let car = cars[r.index]
-                let alive = !car.isDeleted && car.modelContext != nil
-                if let newPhoto = r.newPhoto {
-                    if alive && car.photoFile == r.oldPhoto {
-                        if let snap = r.photoSnap {
-                            for (size, img) in r.photoThumbs { PhotoStore.seedCache(img, for: newPhoto, maxPixel: size, snapshot: snap) }
-                        }
-                        car.photoFile = newPhoto
-                        if let oldPhoto = r.oldPhoto { replaced.append(oldPhoto) }
-                    } else {
-                        PhotoStore.delete(newPhoto)
-                    }
-                }
-                if let newSticker = r.newSticker {
-                    if alive && car.stickerFile == r.oldSticker {
-                        if let snap = r.stickerSnap {
-                            for (size, img) in r.stickerThumbs { PhotoStore.seedCache(img, for: newSticker, maxPixel: size, snapshot: snap) }
-                        }
-                        car.stickerFile = newSticker
-                        if let oldSticker = r.oldSticker { replaced.append(oldSticker) }
-                    } else {
-                        PhotoStore.delete(newSticker)
-                    }
-                }
-            }
-            guard !replaced.isEmpty else { return }
-            // The book still names the old files until this save goes through: keep them if it doesn't.
-            guard (try? context.save()) != nil else { return }
-            replaced.forEach(PhotoStore.delete)
-        }
         // After the reveal, never during it: the Photos permission prompt may appear here.
         if draft.fromCamera, saveToGallery {
             let data = draft.photo
@@ -1494,27 +1433,18 @@ struct RevealView: View {
             let shotCount = shot.count
             Task { @MainActor in
                 guard let png = await stickerTask.value?.png else { return }
-                let prepared = await Task.detached(priority: .utility) { () -> [(file: String, thumbs: [Int: UIImage], snap: PhotoStore.CacheSnapshot)] in
-                    let small = PhotoStore.compactSticker(png)
-                    let data = small ?? png
-                    let ext = small != nil ? "heic" : "png"
-                    return (0..<shotCount).compactMap { _ in
-                        guard let file = PhotoStore.save(data, ext: ext) else { return nil }
-                        let thumbs = ThumbStore.make(from: data, of: file, sizes: PrewarmedThumbs.sizes)
-                        return (file, thumbs, PhotoStore.snapshot(for: file))
-                    }
-                }.value
+                let copy = await copies.sticker(png).value
+                let files = await Task.detached(priority: .utility) { (0..<shotCount).compactMap { _ in copy.save() } }.value
                 await BookQuiet.pass()
                 var placed = false
-                for (car, item) in zip(shot, prepared) {
+                for (car, file) in zip(shot, files) {
                     if car.stickerFile == nil && !car.isDeleted && car.modelContext != nil {
-                        for (size, img) in item.thumbs {
-                            PhotoStore.seedCache(img, for: item.file, maxPixel: size, snapshot: item.snap)
-                        }
-                        car.stickerFile = item.file
+                        let snap = PhotoStore.snapshot(for: file)
+                        for (size, img) in copy.small.images { PhotoStore.seedCache(img, for: file, maxPixel: size, snapshot: snap) }
+                        car.stickerFile = file
                         placed = true
                     } else {
-                        PhotoStore.delete(item.file)
+                        PhotoStore.delete(file)
                     }
                 }
                 if placed { try? context.save() }
@@ -1545,83 +1475,6 @@ struct RevealView: View {
         return true
     }
 
-    private struct CompactionInput: Sendable {
-        let index: Int
-        let photoFile: String?
-        let stickerFile: String?
-        let stickerGroup: Int
-        let stickerPNG: Data?
-    }
-
-    private struct CompactionResult: Sendable {
-        let index: Int
-        let oldPhoto: String?
-        let newPhoto: String?
-        let photoThumbs: [Int: UIImage]
-        let photoSnap: PhotoStore.CacheSnapshot?
-        let oldSticker: String?
-        let newSticker: String?
-        let stickerThumbs: [Int: UIImage]
-        let stickerSnap: PhotoStore.CacheSnapshot?
-    }
-
-    nonisolated private static func compactAndPrewarm(jobs: [CompactionInput], originalPhoto: Data) -> [CompactionResult] {
-        let sizes = PrewarmedThumbs.sizes
-        let hasPhoto = jobs.contains { $0.photoFile != nil }
-        let smallPhoto = hasPhoto ? PhotoStore.compact(originalPhoto) : nil
-        var compactedStickers: [Int: Data] = [:]
-        return jobs.map { job in
-            var newPhoto: String?
-            var photoThumbs: [Int: UIImage] = [:]
-            var photoSnap: PhotoStore.CacheSnapshot?
-            if let oldPhoto = job.photoFile {
-                if let smallPhoto, let saved = PhotoStore.save(smallPhoto, ext: "heic") {
-                    newPhoto = saved
-                    if job.stickerFile == nil {
-                        photoThumbs = ThumbStore.make(from: smallPhoto, of: saved, sizes: sizes)
-                        photoSnap = PhotoStore.snapshot(for: saved)
-                    }
-                } else if job.stickerFile == nil {
-                    _ = ThumbStore.make(from: originalPhoto, of: oldPhoto, sizes: sizes)
-                }
-            }
-
-            var newSticker: String?
-            var stickerThumbs: [Int: UIImage] = [:]
-            var stickerSnap: PhotoStore.CacheSnapshot?
-            if let oldSticker = job.stickerFile, let rawPNG = job.stickerPNG {
-                let smallSticker: Data?
-                if let cached = compactedStickers[job.stickerGroup] {
-                    smallSticker = cached
-                } else if let made = PhotoStore.compactSticker(rawPNG) {
-                    compactedStickers[job.stickerGroup] = made
-                    smallSticker = made
-                } else {
-                    smallSticker = nil
-                }
-                if let smallSticker, let saved = PhotoStore.save(smallSticker, ext: "heic") {
-                    newSticker = saved
-                    stickerThumbs = ThumbStore.make(from: smallSticker, of: saved, sizes: sizes)
-                    stickerSnap = PhotoStore.snapshot(for: saved)
-                } else {
-                    _ = ThumbStore.make(from: rawPNG, of: oldSticker, sizes: sizes)
-                }
-            }
-
-            return CompactionResult(
-                index: job.index,
-                oldPhoto: job.photoFile,
-                newPhoto: newPhoto,
-                photoThumbs: photoThumbs,
-                photoSnap: photoSnap,
-                oldSticker: job.stickerFile,
-                newSticker: newSticker,
-                stickerThumbs: stickerThumbs,
-                stickerSnap: stickerSnap
-            )
-        }
-    }
-
     private func kicker(isNewVehicle: Bool, isNewModel: Bool, modelOwned: Int, added: Int, existing: OwnedVehicle?) -> String {
         guard let model, draft.number != nil else {
             let choices = choices
@@ -1643,13 +1496,56 @@ struct RevealView: View {
     }
 }
 
-/// Pre-decoded thumbnails prepared during `stick()`'s flight.
-private struct PrewarmedThumbs: Sendable {
-    let sticker: [Int: UIImage]
-    let photo: [Int: UIImage]
-    let also: [Int: [Int: UIImage]]
+/// A picture as the book keeps it: the small HEIC (or the original, when that's no bigger),
+/// and its copies for the lists.
+private struct BookCopy: Sendable {
+    let data: Data
+    let ext: String
+    let small: ThumbStore.Small
 
     static let sizes = [ThumbStore.logRow, ThumbStore.indexRow, ThumbStore.page]
+
+    /// `listed`: the lists will show it, so it needs the small copies too.
+    static func photo(_ original: Data, listed: Bool) -> BookCopy {
+        let kept = PhotoStore.compact(original)
+        return BookCopy(data: kept ?? original, ext: kept == nil ? PhotoStore.fileExtension(of: original) : "heic",
+                        small: listed ? ThumbStore.small(from: kept ?? original, sizes: sizes) : .init())
+    }
+
+    static func sticker(_ png: Data) -> BookCopy {
+        let kept = PhotoStore.compactSticker(png)
+        return BookCopy(data: kept ?? png, ext: kept == nil ? "png" : "heic", small: ThumbStore.small(from: kept ?? png, sizes: sizes))
+    }
+
+    /// Writes a file of its own for one sighting, and hands back its name.
+    func save(small wanted: Bool = true) -> String? {
+        guard let file = PhotoStore.save(data, ext: ext) else { return nil }
+        if wanted { ThumbStore.write(small, of: file) }
+        return file
+    }
+}
+
+/// Makes a catch's `BookCopy`s off the main thread, each once, while the reveal is up.
+@MainActor private final class CopyMaker {
+    private var photo: (original: Data, listed: Bool, copy: Task<BookCopy, Never>)?
+    private var stickers: [Data: Task<BookCopy, Never>] = [:]
+
+    @discardableResult
+    func photo(_ original: Data, listed: Bool) -> Task<BookCopy, Never> {
+        // One with small copies does where none are needed, not the other way round.
+        if let photo, photo.listed || !listed, photo.original == original { return photo.copy }
+        let copy = Task.detached(priority: .utility) { BookCopy.photo(original, listed: listed) }
+        photo = (original, listed, copy)
+        return copy
+    }
+
+    @discardableResult
+    func sticker(_ png: Data) -> Task<BookCopy, Never> {
+        if let copy = stickers[png] { return copy }
+        let copy = Task.detached(priority: .utility) { BookCopy.sticker(png) }
+        stickers[png] = copy
+        return copy
+    }
 }
 
 /// Isolated from `RevealView.body` so 60 Hz hold progress updates don't re-run the whole reveal.
