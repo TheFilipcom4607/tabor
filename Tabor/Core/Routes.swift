@@ -103,6 +103,18 @@ public struct RouteBook: Sendable {
         return RouteMatch(shape: pick.shape, along: pick.along, speed: pick.speed, end: end)
     }
 
+    /// The ways its line runs past here, before its trail says which one it's on: the usual one,
+    /// then the usual one the other way. Empty when it's off its route.
+    public func ways(line: String, kind: VehicleKind, position: LiveTrails.Point) -> [RouteShape] {
+        let here = (position.latitude, position.longitude)
+        let passing = shapes(line: line, kind: kind).compactMap { shape in
+            shape.fits(here, within: Self.offRoute).first.map { (shape: shape, bearing: shape.bearing(at: $0)) }
+        }
+        guard let usual = passing.max(by: { $0.shape.trips < $1.shape.trips }) else { return [] }
+        let back = passing.filter { Self.angle($0.bearing, usual.bearing) > 120 }.max { $0.shape.trips < $1.shape.trips }
+        return [usual.shape] + (back.map { [$0.shape] } ?? [])
+    }
+
     /// Its line has shapes, and none comes anywhere near it, so the card shouldn't guess
     /// which way it's coming from a straight line (#98).
     public func isOffRoute(line: String, kind: VehicleKind, position: LiveTrails.Point) -> Bool {

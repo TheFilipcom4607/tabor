@@ -1471,6 +1471,19 @@ private func drive(from lon0: Double, step: Double, fixes: Int, lat: Double = ro
     #expect(zip(back, street).allSatisfy { abs($0.latitude - $1.latitude) < 1e-5 && abs($0.longitude - $1.longitude) < 1e-5 })
 }
 
+@Test func wholeRouteBeforeTheDirection() {
+    let short = shape("short", trips: 5, street(lat: routeLat, from: 21.0, to: 21.01))
+    let book = RouteBook(shapes: [RouteBook.key(.bus, "175"): [short, eastbound, westbound]])
+    func ways(_ lat: Double) -> [String] {
+        book.ways(line: "175", kind: .bus, position: LiveTrails.Point(latitude: lat, longitude: 21.005, time: Date())).map(\.id)
+    }
+    // The usual way and the usual way back, not the short working on the same street.
+    #expect(Set(ways(routeLat)) == [eastbound.id, westbound.id])
+    // Off its route: no telling what it's doing.
+    #expect(ways(routeLat + 0.05).isEmpty)
+    #expect(book.ways(line: "999", kind: .bus, position: LiveTrails.Point(latitude: routeLat, longitude: 21.005, time: Date())).isEmpty)
+}
+
 @Test func routeMatchPicksTheWayTheTrailRuns() {
     let book = RouteBook(shapes: [RouteBook.key(.bus, "175"): [eastbound, westbound]])
     // Driving west (about 70 m every 10 s): the westbound shape, though fewer trips run it.

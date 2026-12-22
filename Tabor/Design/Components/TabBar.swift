@@ -25,7 +25,8 @@ enum AppTab: String, CaseIterable {
     }
 }
 
-/// Bottom bar: floating Liquid Glass capsule with a sliding selection pill on iOS 26+, or a
+/// Bottom bar: floating Liquid Glass capsule on iOS 26+, its selection pill lifting into a
+/// glass lens under a sliding finger as in the system tab bar, or a
 /// frosted bar on older systems, with per-tab accents and a bounce on switch.
 struct TabBar: View {
     @Binding var selection: AppTab
@@ -34,7 +35,6 @@ struct TabBar: View {
     var keyboardOpen = false
     /// Tapping the tab you're already on (e.g. BOOK pops back to the index).
     var onReselect: (AppTab) -> Void = { _ in }
-    @Namespace private var pill
     /// Bumped when a tab becomes active, so only that icon bounces (not the one left behind).
     @State private var bounces: [AppTab: Int] = [:]
     /// The tab just tapped, lit before the app has switched to it. A tab opened for the first
@@ -43,9 +43,15 @@ struct TabBar: View {
     @State private var tapped: AppTab?
     /// Where the finger is along the floating bar while it slides across it, like the system
     /// tab bar: the pill follows it freely and the tab under it lights up; letting go opens it.
-    /// A cancelled slide skips onEnded. Reset then too, or every later tap is ignored.
-    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.35, dampingFraction: 0.8)))
-    private var dragX: CGFloat?
+    /// Not a `@GestureState`: that resets before `onEnded` has lit the new tab, so for a moment
+    /// the old one was lit again and the new one's icon bounced twice.
+    @State private var dragX: CGFloat?
+    /// Only to notice a cancelled slide, which skips `onEnded`: left set, `dragX` would swallow
+    /// every later tap.
+    @GestureState private var sliding = false
+    /// The glass lens is up: from the start of a slide until it has settled on a tab. Not kept
+    /// around at rest, where it would only cost the GPU.
+    @State private var lens = false
     @State private var rowSize: CGSize = .zero
     /// A slide just ended: the button under the finger mustn't also take it as a tap.
     @State private var justDragged = false
@@ -59,7 +65,8 @@ struct TabBar: View {
             if #available(iOS 26, *) {
                 tabRow(floating: true)
                     .padding(4)
-                    .glassEffect(.regular.tint(Palette.bg.opacity(0.32)).interactive(), in: Capsule())
+                    // Barely tinted: enough to read the labels over HUNT's pins.
+                    .glassEffect(.regular.tint(Palette.bg.opacity(0.14)).interactive(), in: Capsule())
                     .padding(.horizontal, 20)
                     .wideColumn(wide || tall)
                     .padding(.top, 2)
@@ -67,9 +74,9 @@ struct TabBar: View {
                     .background {
                         LinearGradient(stops: [
                             .init(color: Palette.bg.opacity(0), location: 0),
-                            .init(color: Palette.bg.opacity(0.50), location: 0.38),
-                            .init(color: Palette.bg.opacity(0.85), location: 0.68),
-                            .init(color: Palette.bg.opacity(0.95), location: 1),
+                            .init(color: Palette.bg.opacity(0.18), location: 0.38),
+                            .init(color: Palette.bg.opacity(0.45), location: 0.68),
+                            .init(color: Palette.bg.opacity(0.75), location: 1),
                         ], startPoint: .top, endPoint: .bottom)
                         .padding(.top, -12)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
@@ -103,7 +110,9 @@ struct TabBar: View {
     }
 
     private func tabRow(floating: Bool) -> some View {
-        HStack(spacing: 0) {
+        // Clearer glass needs lighter labels.
+        let idle = floating ? Palette.ink.opacity(0.78) : Palette.sub
+        return HStack(spacing: 0) {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 let on = tab == lit
                 let moat = floating ? EdgeInsets(
@@ -120,24 +129,18 @@ struct TabBar: View {
                     VStack(spacing: floating ? 3 : 5) {
                         Image(systemName: tab.symbol)
                             .font(.system(size: floating ? 18.5 : 19, weight: .semibold))
-                            .foregroundStyle(on ? tab.accent : Palette.sub)
+                            .foregroundStyle(on ? tab.accent : idle)
                             .symbolEffect(.bounce.down, value: bounces[tab, default: 0])
                             .frame(height: floating ? 22 : 24)
                         Text(tab.rawValue.capitalized)
                             .font(.system(size: floating ? 10.5 : 11, weight: on ? .semibold : .medium))
-                            .foregroundStyle(on ? tab.accent : Palette.sub)
+                            .foregroundStyle(on ? tab.accent : idle)
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, floating ? 7 : 6)
                     .background {
-                        if floating {
-                            if on, dragX == nil {
-                                Capsule()
-                                    .fill(Color.white.opacity(0.11))
-                                    .matchedGeometryEffect(id: "tabPill", in: pill)
-                            }
-                        } else {
+                        if !floating {
                             Capsule()
                                 .fill(on ? tab.accent.opacity(0.14) : .clear)
                                 .padding(.horizontal, 2)
@@ -154,23 +157,63 @@ struct TabBar: View {
             }
         }
         .background(alignment: .leading) {
-            if floating, let x = dragX, rowSize.width > 0 {
-                // The pill, loose under the finger; the same matched pill as a tab's, so it
-                // springs from the tab and back onto the one let go on.
-                let w = rowSize.width / CGFloat(AppTab.allCases.count) - 4
+            if floating, rowSize.width > 0 {
                 Capsule()
-                    .fill(Color.white.opacity(0.16))
-                    .frame(width: w, height: max(rowSize.height - 8, 0))
-                    .matchedGeometryEffect(id: "tabPill", in: pill)
-                    .padding(.leading, min(max(x - w / 2, 4), rowSize.width - w - 4))
+                    .fill(Color.white.opacity(lens ? 0 : 0.13))
+                    .frame(width: pillSize.width, height: pillSize.height)
+                    .offset(x: pillX)
                     .allowsHitTesting(false)
+                // Behind the icons: over them it bent the name you're picking out of shape.
+                if #available(iOS 26, *), lens { lensPill }
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { rowSize = $0 }
         // High priority: a slide past a few points takes the touch from the buttons; a tap
         // never gets that far, fails it, and goes to the button as before.
         .highPriorityGesture(floating ? slide : nil)
+        .onChange(of: sliding) { _, on in
+            guard !on else { return }
+            // After onEnded, which has already put it down unless the slide was cancelled.
+            Task { @MainActor in
+                if !sliding, dragX != nil { putDown() }
+            }
+        }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: lit)
+    }
+
+    private var pillSize: CGSize {
+        CGSize(width: max(rowSize.width / CGFloat(AppTab.allCases.count) - 4, 0), height: max(rowSize.height - 8, 0))
+    }
+
+    /// The pill's left edge in the row: under the finger, or centred on the lit tab.
+    private var pillX: CGFloat {
+        let cell = rowSize.width / CGFloat(AppTab.allCases.count)
+        let middle = dragX ?? cell * (CGFloat(AppTab.allCases.firstIndex(of: lit) ?? 0) + 0.5)
+        return min(max(middle - pillSize.width / 2, 4), rowSize.width - pillSize.width - 4)
+    }
+
+    /// Lifted off the bar while the finger is down, a little bigger than the pill at rest.
+    @available(iOS 26, *)
+    private var lensPill: some View {
+        let up = dragX != nil
+        return Color.clear
+            .frame(width: pillSize.width + (up ? 14 : 0), height: pillSize.height + (up ? 16 : 0))
+            .glassEffect(.clear, in: Capsule())
+            .offset(x: pillX - (up ? 7 : 0))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .transition(.opacity)
+    }
+
+    /// Lets the pill go: it springs onto the lit tab and the lens melts back into the bar.
+    private func putDown(on tab: AppTab? = nil) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+            tapped = tab
+            dragX = nil
+        } completion: {
+            guard dragX == nil else { return }
+            withAnimation(.easeOut(duration: 0.15)) { lens = false }
+        }
     }
 
     private func tab(at x: CGFloat) -> AppTab {
@@ -182,17 +225,18 @@ struct TabBar: View {
     /// Sliding a finger along the bar: starts past a few points, so a tap stays a tap.
     private var slide: some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .local)
-            .updating($dragX) { g, x, transaction in
-                transaction.animation = .interactiveSpring(response: 0.22, dampingFraction: 0.86)
-                if x.map(tab(at:)) != tab(at: g.location.x) { Haptics.shared.tick() }
-                x = g.location.x
+            .updating($sliding) { _, on, _ in on = true }
+            .onChanged { g in
+                if dragTab != tab(at: g.location.x) { Haptics.shared.tick() }
+                withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.86)) {
+                    lens = true
+                    dragX = g.location.x
+                }
             }
             .onEnded { g in
                 let tab = tab(at: g.location.x)
                 justDragged = true
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    tapped = tab
-                }
+                putDown(on: tab)
                 if tab != selection { open(tab) } else { tapped = nil }
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(150))

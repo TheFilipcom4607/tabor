@@ -41,12 +41,42 @@
         }
       }
     },
+    "Show the whole route right away": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Od razu pokazuj całą trasę"
+          }
+        }
+      }
+    },
+    "Shows the whole route on the map": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuje całą trasę na mapie"
+          }
+        }
+      }
+    },
     "Stop tracking it": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Przestań go obserwować"
+          }
+        }
+      }
+    },
+    "Tap a vehicle and its line's whole route is drawn at once. When it's clear which way it's going, the map shows where it's been and its next stops instead.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po dotknięciu pojazdu od razu widać całą trasę jego linii. Gdy wiadomo już, w którą stronę jedzie, mapa pokazuje zamiast niej, gdzie był i jakie ma następne przystanki."
           }
         }
       }

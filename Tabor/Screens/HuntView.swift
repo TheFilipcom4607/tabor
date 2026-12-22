@@ -222,6 +222,9 @@ struct HuntView: View, Equatable {
 
     /// The nearby list folded down to its title, for the whole map. Stays how you left it.
     @AppStorage("huntListFolded") private var listFolded = false
+    /// Settings: a tapped vehicle's whole line until it's clear which way it's going.
+    @AppStorage(Self.wholeRouteKey) private var showsWholeRoute = true
+    static let wholeRouteKey = "huntWholeRoute"
     /// The wrap banner's vehicles, listed under it when there's more than one.
     @State private var wrapsListed = false
     /// The wrap banner closed with its ✕, until the app starts again.
@@ -277,6 +280,11 @@ struct HuntView: View, Equatable {
     @State private var openGroup: [String]?
     /// The selected vehicle's whole run, stop by stop, on the card and the map.
     @State private var routeOpen = false
+    /// The selected vehicle's line, both ways, while its trail is too short to say which.
+    @State private var wholeRoute: WholeRoute?
+    /// The map has had a moment to draw itself. Pins wait for it on the first open, or they
+    /// land on an empty grid before there are any streets under them.
+    @State private var mapReady = false
     /// Where the card starts and the map ends, in points from the top: what's left of the map
     /// between the header and the card is where things are shown.
     @State private var cardTop: CGFloat?
@@ -336,6 +344,9 @@ struct HuntView: View, Equatable {
             .animation(.snappy, value: following)
             .animation(.snappy, value: picked)
             .animation(.snappy, value: wrapsOut.first?.id)
+            // Here rather than `withAnimation` at the tap, which a stored setting only half
+            // follows: the card shut at once and its title slid down the map after it.
+            .animation(.snappy(duration: 0.28), value: listFolded)
         }
         .background(Palette.bg.ignoresSafeArea())
         .background {
@@ -419,6 +430,10 @@ struct HuntView: View, Equatable {
         .task(id: onScreen ? selectedId : nil) {
             if onScreen { await creep() }
         }
+        .task(id: onScreen) {
+            if onScreen { await waitForMap() }
+        }
+        .onChange(of: showsWholeRoute) { updateWholeRoute() }
         .onChange(of: picked) {
             selectedId = nil
             openGroup = nil
@@ -428,6 +443,7 @@ struct HuntView: View, Equatable {
         .onChange(of: selectedId) {
             if selectedId != focusId, pendingFocus == nil { focusId = nil }
             routeOpen = false
+            updateWholeRoute()
         }
         // Caught vehicles are only fetched for the ALL and ★ views.
         .onChange(of: filter) { filterChanged() }
@@ -637,7 +653,7 @@ struct HuntView: View, Equatable {
         })
         let selectedPin = shown.first { $0.id == selectedId }
         let now = selectedPin.flatMap(creeping)
-        let pinGroups = turn.same(groups(shown))
+        let pinGroups = turn.same(mapReady ? groups(shown) : [])
         return HuntMapView(
             position: $position,
             selection: selection,
@@ -651,6 +667,7 @@ struct HuntView: View, Equatable {
             nowCoordinates: nowCoordinates,
             starred: starred,
             routeOpen: routeOpen,
+            wholeRoute: now == nil ? wholeRoute : nil,
             namedStops: (mapRegion?.span.longitudeDelta ?? 1) < Self.stopNameSpan,
             yourStop: now.flatMap(yourStop),
             satellite: satellite,
@@ -780,6 +797,14 @@ struct HuntView: View, Equatable {
                                       minSpan: Self.stopSpan) else { return }
             withAnimation(.easeInOut(duration: 0.7)) { position = .region(region) }
         }
+    }
+
+    /// Pulls back to show the whole line, while that's what's drawn.
+    private func show(_ route: WholeRoute) {
+        Haptics.shared.tick()
+        following = false
+        guard let region = region(fitting: route.paths.joined().map { ($0.latitude, $0.longitude) }, minSpan: Self.stopSpan) else { return }
+        withAnimation(.easeInOut(duration: 0.7)) { position = .region(region) }
     }
 
     /// A stop picked on the card: close enough on the map to read its name.
@@ -1385,7 +1410,8 @@ struct HuntView: View, Equatable {
                         ending: creeping(selected)?.ending(within: 3),
                         route: creeping(selected).map { PinCard.Route(match: $0, yours: yourStop($0)) },
                         routeOpen: routeOpen,
-                        onRoute: { toggleRoute(selected) },
+                        wholeRoute: wholeRoute?.title,
+                        onRoute: { if let wholeRoute { show(wholeRoute) } else { toggleRoute(selected) } },
                         onStop: show(stop:),
                         onScrolling: stopsScrolling,
                         track: trackButton(selected),
@@ -1722,7 +1748,7 @@ struct HuntView: View, Equatable {
         return VStack(alignment: .leading, spacing: 0) {
             Button {
                 Haptics.shared.tick()
-                withAnimation(.snappy) { listFolded.toggle() }
+                listFolded.toggle()
             } label: {
                 HStack(spacing: 8) {
                     // One line even with the count beside it on a 390 pt phone ("BRAKUJĄCE MODELE TRAMWAJÓW").
@@ -1761,11 +1787,16 @@ struct HuntView: View, Equatable {
                     Spacer().frame(height: 6)
                     pinList(near, visibleRows: rows(3.5)) { select($0) }
                 }
-                .transition(.opacity)
+                // Gone before the card has closed over them.
+                .transition(.asymmetric(insertion: .opacity,
+                                        removal: .opacity.animation(.easeOut(duration: 0.1))))
             }
         }
         .padding(16)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .huntCard()
+        // The title rides on the card's edge instead of making its own way down.
+        .geometryGroup()
     }
 
     /// Why there's nothing to hunt, when there isn't.
@@ -2106,6 +2137,7 @@ struct HuntView: View, Equatable {
                 }
             }
             if let selectedId, !result.next.contains(where: { $0.id == selectedId }) { self.selectedId = nil }
+            updateWholeRoute()
             // The feed is in: open the vehicle waiting for it, or give up if it's not running.
             if let pendingFocus {
                 self.pendingFocus = nil
@@ -2151,6 +2183,30 @@ struct HuntView: View, Equatable {
         guard !v.line.isEmpty else { return nil }
         return book.match(line: v.line, kind: v.kind, trail: trails.trail(pin.id),
                           position: LiveTrails.Point(latitude: v.latitude, longitude: v.longitude, time: v.time))
+    }
+
+    /// Worked out when the vehicle or the feed changes, not on every pass of the body.
+    private func updateWholeRoute() {
+        var next: WholeRoute?
+        if showsWholeRoute, let selectedId, let pin = pins.first(where: { $0.id == selectedId }),
+           let book = routes.book, routeMatch(pin) == nil {
+            let v = pin.vehicle
+            next = WholeRoute(ways: book.ways(line: v.line, kind: v.kind,
+                                              position: LiveTrails.Point(latitude: v.latitude, longitude: v.longitude, time: v.time)))
+        }
+        if wholeRoute != next { withAnimation(.easeInOut(duration: 0.3)) { wholeRoute = next } }
+    }
+
+    /// Lets the map draw before the first pins land on it. SwiftUI's map doesn't say when its
+    /// tiles are in: its first camera report, and a moment more, is as close as it gets. Never
+    /// longer than a second and a half in all.
+    private func waitForMap() async {
+        guard !mapReady else { return }
+        for _ in 0..<20 where turn.camera == nil {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        try? await Task.sleep(for: .milliseconds(450))
+        if !Task.isCancelled { mapReady = true }
     }
 
     /// Where it probably is right now: its route match slid forward by the fix's age.
@@ -2253,6 +2309,28 @@ struct HuntView: View, Equatable {
 
 // MARK: - Map view
 
+/// A line's streets both ways, drawn whole.
+private struct WholeRoute: Equatable {
+    /// The shapes it's made of. They only change with the routes file, so ids compare enough.
+    private let ids: [String]
+    let paths: [[CLLocationCoordinate2D]]
+    /// Where it starts and ends.
+    let ends: [RouteStop]
+    /// "Gocław ↔ Metro Wilanowska"
+    let title: String
+
+    init?(ways: [RouteShape]) {
+        guard let usual = ways.first, let first = usual.stops.first, let last = usual.stops.last else { return nil }
+        ids = ways.map(\.id)
+        paths = ways.map { $0.points.map(CLLocationCoordinate2D.init) }
+        let loop = first.name == last.name
+        ends = loop ? [first] : [first, last]
+        title = loop ? first.name : "\(first.name) \(ways.count > 1 ? "↔" : "→") \(last.name)"
+    }
+
+    static func == (a: WholeRoute, b: WholeRoute) -> Bool { a.ids == b.ids }
+}
+
 /// Isolated `Equatable` wrapper around `Map` so toggling `onScreen` (entering or leaving HUNT) or
 /// updating unrelated overlay state (search, sheets, card geometry, status pill) never sends the
 /// map's annotations through `_MapKit_SwiftUI`'s diffing pass.
@@ -2266,6 +2344,7 @@ private struct HuntMapView: View, Equatable {
             && a.nowCoordinates == b.nowCoordinates
             && a.starred == b.starred
             && a.routeOpen == b.routeOpen
+            && a.wholeRoute == b.wholeRoute
             && a.namedStops == b.namedStops
             && a.yourStop == b.yourStop
             && a.satellite == b.satellite
@@ -2284,6 +2363,7 @@ private struct HuntMapView: View, Equatable {
     let nowCoordinates: [String: MapCoord]
     let starred: StarredModels
     let routeOpen: Bool
+    let wholeRoute: WholeRoute?
     let namedStops: Bool
     let yourStop: RouteStop?
     let satellite: Bool
@@ -2293,6 +2373,24 @@ private struct HuntMapView: View, Equatable {
     var body: some View {
         Map(position: $position, interactionModes: .all, selection: selection) {
             if let pin = selectedPin {
+                // Which way it's going isn't clear yet: its whole line, plain and solid, so it
+                // doesn't read as the dotted forecast that takes over.
+                if let wholeRoute {
+                    ForEach(wholeRoute.paths.indices, id: \.self) { i in
+                        MapPolyline(coordinates: wholeRoute.paths[i])
+                            .stroke(pin.accent.mix(with: Palette.bg, by: 0.15),
+                                    style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    }
+                    ForEach(wholeRoute.ends, id: \.self) { stop in
+                        Annotation(stop.name, coordinate: CLLocationCoordinate2D(latitude: stop.latitude, longitude: stop.longitude),
+                                   anchor: .center) {
+                            StopName(text: stop.name, accent: pin.accent)
+                                .fixedSize()
+                                .accessibilityHidden(true)
+                        }
+                        .annotationTitles(.hidden)
+                    }
+                }
                 // Its recent path, fading out behind it: along the streets once it's on its route.
                 let fixes = trails.trail(pin.id)
                 let path = selectedNow.map { $0.trail(fixes).map(CLLocationCoordinate2D.init) }
@@ -2792,6 +2890,8 @@ private struct PinCard: View {
     /// Its whole run from here, for the stop list.
     let route: Route?
     let routeOpen: Bool
+    /// Its line's two ends, until it's been placed on its route.
+    let wholeRoute: String?
     let onRoute: () -> Void
     /// A stop tapped in the list: shown on the map.
     let onStop: (RouteStop) -> Void
@@ -2848,7 +2948,9 @@ private struct PinCard: View {
         if let ending, ending.arrived {
             return (nil, ending.end.symbol, Text(ending.end.arrivedText))
         }
-        guard !nextStops.isEmpty else { return nil }
+        guard !nextStops.isEmpty else {
+            return wholeRoute.map { (String(localized: "ROUTE", comment: "HUNT card: the selected vehicle's whole run"), nil, Text(verbatim: $0)) }
+        }
         let next = String(localized: "NEXT")
         if let ending, nextStops.count == 1 {
             return (next, nil, Text(ending.end.comingText))
@@ -2970,10 +3072,10 @@ private struct PinCard: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!opens)
+                .disabled(!opens && wholeRoute == nil)
                 .animation(.easeInOut(duration: 0.3), value: nextStops)
                 .accessibilityElement(children: .combine)
-                .accessibilityHint(!opens ? Text(verbatim: "") : routeOpen ? Text("Hides the stops") : Text("Shows every stop to the end of its run"))
+                .accessibilityHint(wholeRoute != nil ? Text("Shows the whole route on the map") : !opens ? Text(verbatim: "") : routeOpen ? Text("Hides the stops") : Text("Shows every stop to the end of its run"))
                 if routeOpen, let route, !route.ahead.isEmpty {
                     StopList(route: route, accent: pin.accent, onStop: onStop, tracked: trackedStop,
                              onTrack: trackStop, onScrolling: onScrolling)

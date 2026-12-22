@@ -983,6 +983,7 @@ struct SettingsSheet: View {
     @AppStorage(Haptics.enabledKey) private var haptics = true
     @AppStorage("saveToGallery") private var saveToGallery = true
     @AppStorage("geotag") private var geotag = true
+    @AppStorage(HuntView.wholeRouteKey) private var wholeRoute = true
     @State private var showIntro = false
     @AppStorage(DebugRecord.enabledKey) private var debugMode = false
     @State private var debugCount = DebugRecord.count
@@ -1022,6 +1023,13 @@ struct SettingsSheet: View {
                         Toggle("Weather for badges", isOn: $weatherLookup)
                     } footer: {
                         Text("Weather comes from Open-Meteo: TABOR sends each geotagged catch's time and rough location (to about 1 km). Nothing else leaves your phone.")
+                    }
+                    Section {
+                        Toggle("Show the whole route right away", isOn: $wholeRoute)
+                    } header: {
+                        Text("Hunt")
+                    } footer: {
+                        Text("Tap a vehicle and its line's whole route is drawn at once. When it's clear which way it's going, the map shows where it's been and its next stops instead.")
                     }
                     AppIconSection()
                     if showsDebug {
