@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-132 notes on 827 vehicles.
+133 notes on 828 vehicles.
 
 ## Trams
 
@@ -37,6 +37,14 @@ Najstarszy zachowany gdański tramwaj elektryczny, zbudowany w 1927. Woził pasa
 *Gdańsk's oldest surviving electric tram, built in 1927. It carried passengers there until 1973 and got its original look back in 2025. It reached Warsaw on a low-loader on 12 August 2026: its first trip this far from home.*
 
 Source: [pulsgdanska.pl](https://pulsgdanska.pl/wiadomosci-gdansk/ten-tramwaj-ma-99-lat-wlasnie-ruszyl-z-gdanska-w-niezwykla-podroz/Mtuetq8JyATqKwn6ddal)
+
+### #388 Konstal 13N overhead line measuring car
+
+W 2010 sieć trakcyjną filmowała tu zwykła kamera JVC, przypięta do żółtej poręczy i skierowana w górę, w świetlik. Pod spodem wciąż wisiała rączka od statywu.
+
+*In 2010 the overhead wires were filmed from here with an ordinary JVC camcorder, clamped to a yellow handrail and pointed up at the skylight. The tripod handle was still hanging off it.*
+
+Source: [tramwar.pl](https://www.tramwar.pl/u0388-5705.html)
 
 ### #403, #445–446 Gdańsk type K
 

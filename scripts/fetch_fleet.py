@@ -1211,6 +1211,12 @@ NOTES |= {
         "It used to be a tram in Gorzów Wielkopolski, where its number was 136. In 2009, during an overhaul, it "
         "took the number #1374 from a Warsaw tram that had been in an accident.",
         _TRAMWAR, _TW + "twpodm.html"),
+    ("TRAM", 388): _note(
+        "W 2010 sieć trakcyjną filmowała tu zwykła kamera JVC, przypięta do żółtej poręczy i skierowana w górę, "
+        "w świetlik. Pod spodem wciąż wisiała rączka od statywu.",
+        "In 2010 the overhead wires were filmed from here with an ordinary JVC camcorder, clamped to a yellow "
+        "handrail and pointed up at the skylight. The tripod handle was still hanging off it.",
+        _TRAMWAR, _TW + "u0388-5705.html"),
     ("TRAM", 1386): _FOUR_DOOR_N2K,
     ("TRAM", 1390): _FOUR_DOOR_N2K,
     ("TRAM", 1300): _FIRST_NG3,

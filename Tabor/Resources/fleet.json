@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-20), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-20), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-22 21:37 UTC",
+ "fetched": "2026-12-22 21:57 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -11170,7 +11170,15 @@
    ],
    "vintage": false,
    "onTest": false,
-   "works": true
+   "works": true,
+   "notes": {
+    "388": {
+     "pl": "W 2010 sieć trakcyjną filmowała tu zwykła kamera JVC, przypięta do żółtej poręczy i skierowana w górę, w świetlik. Pod spodem wciąż wisiała rączka od statywu.",
+     "en": "In 2010 the overhead wires were filmed from here with an ordinary JVC camcorder, clamped to a yellow handrail and pointed up at the skylight. The tripod handle was still hanging off it.",
+     "source": "tramwar.pl",
+     "url": "https://www.tramwar.pl/u0388-5705.html"
+    }
+   }
   }
  ],
  "codedWorksModels": [
