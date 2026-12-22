@@ -899,6 +899,7 @@ struct RevealView: View {
         Haptics.shared.tick()
         Task {
             let next = await Task.detached(priority: .userInitiated) { current.next() }.value
+            let image = await Self.decoded(next?.png)
             recutting = false
             guard let next else { return Haptics.shared.nope() }
             recuts += 1
@@ -907,7 +908,7 @@ struct RevealView: View {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.62)) {
                 cut = next
                 stickerPNG = next.png
-                stickerImage = UIImage(data: next.png)
+                stickerImage = image
             }
         }
     }
@@ -1089,10 +1090,11 @@ struct RevealView: View {
         }
         Task {
             let made = await other.sticker?.value
+            let image = await Self.decoded(made?.png)
             withAnimation(.spring(response: 0.42, dampingFraction: 0.62)) {
                 cut = made
                 stickerPNG = made?.png
-                stickerImage = made.flatMap { UIImage(data: $0.png) }
+                stickerImage = image
             }
             switchingShot = false
             await checkWrap(sticker: made?.png)
@@ -1186,6 +1188,13 @@ struct RevealView: View {
         }
     }
 
+    /// A sticker ready to draw. Left to the first draw, it's unpacked on the main thread, right
+    /// as it lands.
+    nonisolated private static func decoded(_ png: Data?) async -> UIImage? {
+        guard let png, let image = UIImage(data: png) else { return nil }
+        return await image.byPreparingForDisplay() ?? image
+    }
+
     private func playReveal(run: Int) async {
         // Wait for the cut-out (usually ~0.2s on device), capped so a slow model never stalls.
         if stickerImage == nil, let task = draft.sticker {
@@ -1196,10 +1205,11 @@ struct RevealView: View {
                 group.cancelAll()
                 return first ?? nil
             }
+            let image = await Self.decoded(made?.png)
             guard run == revealRun else { return }
             cut = made
             stickerPNG = made?.png
-            stickerImage = made.flatMap { UIImage(data: $0.png) }
+            stickerImage = image
         }
 
         guard let model, draft.number != nil else {
