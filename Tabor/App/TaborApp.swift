@@ -10,6 +10,9 @@ struct TaborApp: App {
         ShotFile.prepare()
         // Every launch lands on CATCH: get the camera built while the first screen is.
         CameraModel.shared.prepare { LaunchTiming.mark("configured") }
+        // Opening the book and the fleet doesn't need the main thread, which has the first
+        // screen to set up before it asks for either.
+        Task.detached(priority: .userInitiated) { _ = TaborStore.container }
     }
 
     var body: some Scene {
