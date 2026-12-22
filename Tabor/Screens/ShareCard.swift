@@ -170,15 +170,26 @@ struct ShareCard: View {
         }
     }
 
+    nonisolated private static let pictureSize = 1400
+
+    /// Opens what the card draws off the main thread, which would otherwise do it as the
+    /// vehicle's page slides in.
+    static func prepare(sticker: String?, photo: String?, style: Style) async {
+        await Task.detached(priority: .userInitiated) {
+            _ = ShareQR.code
+            if let file = style == .sticker ? sticker ?? photo : photo { _ = PhotoStore.thumbnail(file, maxPixel: pictureSize) }
+        }.value
+    }
+
     /// The die-cut sticker when there is one; otherwise the whole photo, including upright imports (#68).
     @ViewBuilder private var artwork: some View {
         Group {
-            if style == .sticker, let sticker, let img = PhotoStore.thumbnail(sticker, maxPixel: 1400) {
+            if style == .sticker, let sticker, let img = PhotoStore.thumbnail(sticker, maxPixel: Self.pictureSize) {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFit()
                     .modifier(FoilIf(on: wrap != nil, image: Image(uiImage: img), width: 5, animated: false))
-            } else if let photo, let img = PhotoStore.thumbnail(photo, maxPixel: 1400) {
+            } else if let photo, let img = PhotoStore.thumbnail(photo, maxPixel: Self.pictureSize) {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFit()
@@ -426,7 +437,7 @@ struct ShareQR: View {
     }
 
     /// Made once: the link never changes. Scaled up square by square, so the edges stay sharp.
-    private static let code: UIImage? = {
+    nonisolated static let code: UIImage? = {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(link.utf8)
         filter.correctionLevel = "M"

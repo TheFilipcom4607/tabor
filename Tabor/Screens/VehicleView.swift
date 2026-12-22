@@ -359,6 +359,8 @@ struct VehicleView: View {
             canPickStyle = hasBoth
             let active: ShareCard.Style = hasBoth ? shareStyle : .sticker
             guard shares[active] == nil else { return }
+            await ShareCard.prepare(sticker: shareSticker, photo: sharePhoto, style: active)
+            guard !Task.isCancelled, !shown.isDeleted, shown.modelContext != nil else { return }
             if let made = CatchShare.make(number: number, model: model, sighting: shown,
                                           sticker: shareSticker, photo: sharePhoto,
                                           owned: shareOwned, partner: sharePartner, style: active) {
