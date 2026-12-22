@@ -82,6 +82,24 @@ public enum LiveFeed {
         return fresh
     }
 
+    /// How long to wait before asking again, to get the city's next batch soon after it's out.
+    /// It swaps the whole feed every 10 s, about a second after the newest bus in it reported
+    /// (measured 2026-12-22), so asking at a random moment gets positions 5 s older than they
+    /// need be. Buses only: the newest tram can be 8 s old in a new batch. Two seconds of margin
+    /// cover the trams' batch, which comes within a second of the buses', and the proxy's short
+    /// cache. Never under 5 s, so opening HUNT isn't followed by a second refresh straight away.
+    /// Nil when the feed is late or has no buses: there's nothing to time it by.
+    public static func untilNextBatch(after snapshot: LiveSnapshot, now: Date = Date()) -> TimeInterval? {
+        // A bus whose clock runs ahead says nothing about the batch.
+        guard let newest = snapshot.vehicles.lazy.filter({ $0.kind == .bus && $0.time <= snapshot.fetched }).map(\.time).max()
+        else { return nil }
+        let age = now.timeIntervalSince(newest)
+        guard age >= 0, age <= 30 else { return nil }
+        var wait = 1 + 10 + 2 - age
+        while wait <= 0 { wait += 10 }
+        return max(wait, 5)
+    }
+
     private static func double(_ v: Any?) -> Double? {
         switch v {
         case let d as Double: d

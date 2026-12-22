@@ -1022,6 +1022,28 @@ private func nearby(_ vehicles: [LiveVehicle]) -> [NearbyVehicle] {
     }
 }
 
+@Test func waitsForTheCitysNextBatch() {
+    func wait(bus: TimeInterval?, tram: TimeInterval = 1, ahead: TimeInterval? = nil) -> TimeInterval? {
+        func v(_ kind: VehicleKind, _ age: TimeInterval) -> LiveVehicle {
+            LiveVehicle(number: 1, kind: kind, line: "1", latitude: 52, longitude: 21, time: fixtureNow - age)
+        }
+        let rows = [v(.tram, tram)] + [bus, ahead.map { -$0 }].compactMap { $0 }.map { v(.bus, $0) }
+        return LiveFeed.untilNextBatch(after: LiveSnapshot(vehicles: rows, fetched: fixtureNow), now: fixtureNow)
+    }
+    // In step: two seconds after a batch, the next is due in ten.
+    #expect(wait(bus: 3) == 10)
+    // Opened at some other moment: a shorter first wait, but never straight away.
+    #expect(wait(bus: 6) == 7)
+    #expect(wait(bus: 11) == 5)
+    // An old copy, the new batch being out already: in step with the one after.
+    #expect(wait(bus: 14) == 9)
+    #expect(wait(bus: 28) == 5)
+    // Late, no buses, or a clock that runs ahead.
+    #expect(wait(bus: 60) == nil)
+    #expect(wait(bus: nil) == nil)
+    #expect(wait(bus: 3, ahead: 300) == 10)
+}
+
 @Test func distanceAndNearby() {
     // Plac Defilad → Rondo ONZ is about 700 m.
     let d = Geo.km((52.2319, 21.0067), (52.2330, 20.9965)) * 1000
