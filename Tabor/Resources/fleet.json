@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-20), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-20), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-21 14:41 UTC",
+ "fetched": "2026-12-22 21:35 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -7127,17 +7127,17 @@
      "url": "https://www.tramwar.pl/twstopiatki.html"
     },
     "1388": {
-     "pl": "Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
-     "en": "It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others had white handrails and doors. Today it's the last set in regular service still in the old red and yellow.",
+     "pl": "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
+     "en": "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's the last set in regular service still in the old red and yellow.",
      "source": "tramwar.pl",
-     "url": "https://www.tramwar.pl/twstopiatki.html",
+     "url": "https://www.tramwar.pl/twzpz.html",
      "coversRemark": true
     },
     "1389": {
-     "pl": "Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
-     "en": "It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others had white handrails and doors. Today it's the last set in regular service still in the old red and yellow.",
+     "pl": "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
+     "en": "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's the last set in regular service still in the old red and yellow.",
      "source": "tramwar.pl",
-     "url": "https://www.tramwar.pl/twstopiatki.html"
+     "url": "https://www.tramwar.pl/twzpz.html"
     },
     "1405": {
      "pl": "Po remoncie NG III przygotowano go do jazdy solo, ale nigdy tak nie wyjechał. Dlatego, choć jest drugim wagonem składu 1406+1405, od 2010 ma własne piasecznice.",

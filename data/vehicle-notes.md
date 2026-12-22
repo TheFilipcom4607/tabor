@@ -144,11 +144,11 @@ Source: [tramwar.pl](https://www.tramwar.pl/twmod.html)
 
 ### #1388–1389 Konstal 105Na
 
-Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.
+Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.
 
-*It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others had white handrails and doors. Today it's the last set in regular service still in the old red and yellow.*
+*It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's the last set in regular service still in the old red and yellow.*
 
-Source: [tramwar.pl](https://www.tramwar.pl/twstopiatki.html)
+Source: [tramwar.pl](https://www.tramwar.pl/twzpz.html)
 
 ### #1391 Konstal 105Ni
 

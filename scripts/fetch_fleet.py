@@ -1283,12 +1283,14 @@ _SAME_SET_2082 = _note(
     _TRAMWAR, _TW + "tw105n2k2000.html")
 _SAME_SET_1388 = _note(
     # The red and yellow: phototrans photos of 12 Oct and 19 Dec 2025 (see LIVERIES).
-    "Przyszedł z fabryki z szarym wnętrzem (poręcze, ściany, sufit, drzwi), gdy inne miały białe poręcze i "
-    "drzwi. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
-    "It came from the factory with a grey interior (handrails, walls, ceiling and doors) when the others "
-    "had white handrails and doors. Today it's the last set in regular service still in the old red and "
-    "yellow.",
-    _TRAMWAR, _TW + "twstopiatki.html")
+    # The grey interior on twstopiatki was the first #1388 and #1389's, not today's (built 1994).
+    "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako "
+    "nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w "
+    "starych czerwono-żółtych barwach.",
+    "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to "
+    "Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's "
+    "the last set in regular service still in the old red and yellow.",
+    _TRAMWAR, _TW + "twzpz.html")
 _SAME_SET_2008 = _note(
     "Pierwszy tramwaj z napędem na prąd przemienny w zajezdni Wola: przebudowany w latach 2000–03 w "
     "zakładach T-3, jeździ stamtąd od marca 2003.",
