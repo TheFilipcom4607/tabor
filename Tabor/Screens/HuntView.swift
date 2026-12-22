@@ -336,6 +336,9 @@ struct HuntView: View, Equatable {
             .animation(.snappy, value: following)
             .animation(.snappy, value: picked)
             .animation(.snappy, value: wrapsOut.first?.id)
+            // Here rather than `withAnimation` at the tap, which a stored setting only half
+            // follows: the card shut at once and its title slid down the map after it.
+            .animation(.snappy(duration: 0.28), value: listFolded)
         }
         .background(Palette.bg.ignoresSafeArea())
         .background {
@@ -1722,7 +1725,7 @@ struct HuntView: View, Equatable {
         return VStack(alignment: .leading, spacing: 0) {
             Button {
                 Haptics.shared.tick()
-                withAnimation(.snappy) { listFolded.toggle() }
+                listFolded.toggle()
             } label: {
                 HStack(spacing: 8) {
                     // One line even with the count beside it on a 390 pt phone ("BRAKUJĄCE MODELE TRAMWAJÓW").
@@ -1761,11 +1764,16 @@ struct HuntView: View, Equatable {
                     Spacer().frame(height: 6)
                     pinList(near, visibleRows: rows(3.5)) { select($0) }
                 }
-                .transition(.opacity)
+                // Gone before the card has closed over them.
+                .transition(.asymmetric(insertion: .opacity,
+                                        removal: .opacity.animation(.easeOut(duration: 0.1))))
             }
         }
         .padding(16)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .huntCard()
+        // The title rides on the card's edge instead of making its own way down.
+        .geometryGroup()
     }
 
     /// Why there's nothing to hunt, when there isn't.

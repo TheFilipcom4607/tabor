@@ -43,9 +43,12 @@ struct TabBar: View {
     @State private var tapped: AppTab?
     /// Where the finger is along the floating bar while it slides across it, like the system
     /// tab bar: the pill follows it freely and the tab under it lights up; letting go opens it.
-    /// A cancelled slide skips onEnded. Reset then too, or every later tap is ignored.
-    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.35, dampingFraction: 0.8)))
-    private var dragX: CGFloat?
+    /// Not a `@GestureState`: that resets before `onEnded` has lit the new tab, so for a moment
+    /// the old one was lit again and the new one's icon bounced twice.
+    @State private var dragX: CGFloat?
+    /// Only to notice a cancelled slide, which skips `onEnded`: left set, `dragX` would swallow
+    /// every later tap.
+    @GestureState private var sliding = false
     @State private var rowSize: CGSize = .zero
     /// A slide just ended: the button under the finger mustn't also take it as a tap.
     @State private var justDragged = false
@@ -170,6 +173,14 @@ struct TabBar: View {
         // High priority: a slide past a few points takes the touch from the buttons; a tap
         // never gets that far, fails it, and goes to the button as before.
         .highPriorityGesture(floating ? slide : nil)
+        .onChange(of: sliding) { _, on in
+            guard !on else { return }
+            // After onEnded, which has already cleared it unless the slide was cancelled.
+            Task { @MainActor in
+                guard !sliding, dragX != nil else { return }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragX = nil }
+            }
+        }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: lit)
     }
 
@@ -182,15 +193,16 @@ struct TabBar: View {
     /// Sliding a finger along the bar: starts past a few points, so a tap stays a tap.
     private var slide: some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .local)
-            .updating($dragX) { g, x, transaction in
-                transaction.animation = .interactiveSpring(response: 0.22, dampingFraction: 0.86)
-                if x.map(tab(at:)) != tab(at: g.location.x) { Haptics.shared.tick() }
-                x = g.location.x
+            .updating($sliding) { _, on, _ in on = true }
+            .onChanged { g in
+                if dragTab != tab(at: g.location.x) { Haptics.shared.tick() }
+                withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.86)) { dragX = g.location.x }
             }
             .onEnded { g in
                 let tab = tab(at: g.location.x)
                 justDragged = true
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                    dragX = nil
                     tapped = tab
                 }
                 if tab != selection { open(tab) } else { tapped = nil }
