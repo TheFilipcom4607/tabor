@@ -15,20 +15,8 @@ enum WidgetBridge {
     /// new skips the whole count.
     private static let publishedKey = "widgetPublished"
 
-    /// A catch copied out of the book, so the counting can leave the main thread.
-    struct Row: PicturedCatch, Sendable {
-        let record: SightingRecord
-        let photoFile: String?
-        let stickerFile: String?
-        let cover: Bool?
-
-        var number: Int { record.number }
-        var modelId: String { record.modelId }
-        var date: Date { record.date }
-    }
-
     /// `key` changes when what the widgets show could have (the caller's task id).
-    static func publish(_ sightings: [Sighting], key: String, catalog: FleetCatalog = Fleet.catalog) async {
+    static func publish(_ rows: [BookRow], key: String, catalog: FleetCatalog = Fleet.catalog) async {
         guard let imageURL = WidgetSnapshot.imageURL else { return } // no App Group entitlement
         // The memories and the streak turn with the day, the totals with the fleet, the labels
         // with the language, and a new build may draw the snapshot differently.
@@ -42,8 +30,6 @@ enum WidgetBridge {
            await Task.detached(priority: .utility, operation: { WidgetSnapshot.load()?.periods != nil }).value { return }
         guard !Task.isCancelled else { return }
         HangLog.mark("publish")
-        // One pass over the book here; everything after it is off the main thread.
-        let rows = sightings.map { Row(record: $0.record, photoFile: $0.photoFile, stickerFile: $0.stickerFile, cover: $0.cover) }
         let last = imageSource
         let (snapshot, source) = await Task.detached(priority: .utility) {
             build(rows, last: last, imageURL: imageURL, catalog: catalog)
@@ -59,7 +45,7 @@ enum WidgetBridge {
 
     /// The snapshot, with its pictures written; nil when it's the one already saved. Also
     /// the latest catch's picture file, to tell next time whether it changed.
-    nonisolated private static func build(_ rows: [Row], last: String??, imageURL: URL,
+    nonisolated private static func build(_ rows: [BookRow], last: String??, imageURL: URL,
                                           catalog: FleetCatalog) -> (WidgetSnapshot?, String?) {
         let latest = rows.max { $0.date < $1.date }
         let model = latest.flatMap { catalog.model(id: $0.modelId) }
@@ -106,7 +92,7 @@ enum WidgetBridge {
         var files: [String: String]
     }
 
-    nonisolated private static func cards(_ sightings: [Row], stats: CollectionStats, catalog: FleetCatalog) -> Deck {
+    nonisolated private static func cards(_ sightings: [BookRow], stats: CollectionStats, catalog: FleetCatalog) -> Deck {
         struct Vehicle {
             var last: Date; var first: Date; var times: Int; var sticker: String?; var photo: String?
             var line: String?; var place: String?

@@ -225,7 +225,7 @@ extension Array where Element == Sighting {
 }
 
 /// A catch as the book's pictures see it: a `Sighting`, or a copy of one that can leave the
-/// main thread (the widgets' counting).
+/// main thread (`BookRow`).
 protocol PicturedCatch {
     var number: Int { get }
     var modelId: String { get }
@@ -240,6 +240,28 @@ extension PicturedCatch {
 }
 
 extension Sighting: PicturedCatch {}
+
+/// A catch copied out of the book as plain values: every read of a `Sighting` goes through
+/// SwiftData, and these can leave the main thread. See `BookState.rows`.
+struct BookRow: PicturedCatch, Sendable {
+    let id: UUID
+    let record: SightingRecord
+    let photoFile: String?
+    let stickerFile: String?
+    let cover: Bool?
+
+    init(_ s: Sighting) {
+        id = s.id
+        record = s.record
+        photoFile = s.photoFile
+        stickerFile = s.stickerFile
+        cover = s.cover
+    }
+
+    var number: Int { record.number }
+    var modelId: String { record.modelId }
+    var date: Date { record.date }
+}
 
 extension Array where Element: PicturedCatch {
     func of(number: Int, modelId: String) -> [Element] {
@@ -290,31 +312,28 @@ extension Array where Element: PicturedCatch {
 /// the whole book for each sticker's picture (`sticker(number:modelId:)` and the rest go
 /// through every catch) made a page of them cost a look through the book per sticker, several
 /// times over: with a few hundred catches, a redraw of a model's page was long enough to see.
-struct VehicleSightings {
+struct PicturesByVehicle<Catch: PicturedCatch> {
     private struct Key: Hashable {
         let number: Int
         let modelId: String
     }
 
-    private let byVehicle: [Key: [Sighting]]
+    private let byVehicle: [Key: [Catch]]
 
-    init(_ sightings: [Sighting]) {
+    init(_ sightings: [Catch]) {
         byVehicle = Dictionary(grouping: sightings) { Key(number: $0.number, modelId: $0.modelId) }
             .mapValues { $0.sorted { $0.date > $1.date } }
     }
 
     /// The vehicle's own sightings, in the book's order (newest first).
-    private func of(_ number: Int, _ modelId: String) -> [Sighting] {
+    fileprivate func of(_ number: Int, _ modelId: String) -> [Catch] {
         byVehicle[Key(number: number, modelId: modelId)] ?? []
     }
 
-    func latest(number: Int, modelId: String) -> Sighting? { of(number, modelId).first }
+    func latest(number: Int, modelId: String) -> Catch? { of(number, modelId).first }
     func sticker(number: Int, modelId: String) -> String? { of(number, modelId).vehicleSticker }
     func photo(number: Int, modelId: String) -> String? { of(number, modelId).vehiclePhoto }
-    func pictured(number: Int, modelId: String) -> Sighting? { of(number, modelId).vehiclePictured }
-
-    /// Caught in an event wrap at least once.
-    func inWrap(number: Int, modelId: String) -> Bool { of(number, modelId).contains { $0.wrap != nil } }
+    func pictured(number: Int, modelId: String) -> Catch? { of(number, modelId).vehiclePictured }
 
     func count(number: Int, modelId: String) -> Int { of(number, modelId).count }
 
@@ -335,6 +354,13 @@ struct VehicleSightings {
         }
         return wanted
     }
+}
+
+typealias VehicleSightings = PicturesByVehicle<Sighting>
+
+extension VehicleSightings {
+    /// Caught in an event wrap at least once.
+    func inWrap(number: Int, modelId: String) -> Bool { of(number, modelId).contains { $0.wrap != nil } }
 }
 
 extension ModelContext {

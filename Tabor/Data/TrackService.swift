@@ -75,7 +75,7 @@ final class TrackService {
     }
 
     /// Ends a track whose vehicle has just gone into the book.
-    func endCaught(_ sightings: [Sighting]) {
+    func endCaught(_ sightings: [some PicturedCatch]) {
         for activity in Activity<TrackAttributes>.activities where activity.activityState == .active {
             let a = activity.attributes
             guard sightings.contains(where: { $0.number == a.number && $0.modelId == a.modelId && $0.date >= a.started })

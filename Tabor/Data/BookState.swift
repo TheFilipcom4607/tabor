@@ -1,21 +1,109 @@
 import Foundation
+import SwiftData
 
-/// Shared book change keys and pre-computed summaries fed by `BookChores` (which already
-/// observes the whole book once). Lets tabs tell in O(1) whether the book changed while they
-/// were hidden, instead of running their own `@Query` fetch or re-hashing every catch on each
-/// tab switch, and lets ME reuse the badges `BookChores` already evaluates off the main thread.
+/// The book as plain values, and keys that say what about it changed, read once after each save
+/// and shared: BOOK's index, HUNT's counts, the badges, the widgets and the lists' small
+/// pictures all work from here. Each used to fetch the whole book and go through it on the
+/// main thread, and a catch saves several times in its first seconds, right as the book opens
+/// and the new sticker bounces: with 900 catches, a third of a second of work in all.
 @Observable @MainActor
 final class BookState {
     static let shared = BookState()
 
-    /// Changes when any field HUNT uses (`number`, `modelId`, `date`, `wrap`) changes.
-    private(set) var huntKey: Int = 0
-    /// Changes when any field BOOK's index uses changes.
-    private(set) var bookKey: Int = 0
-    /// Changes when any field ME uses changes.
-    private(set) var meKey: Int = 0
-    /// True once `BookChores` has seen the store at least once.
+    struct Keys: Equatable, Sendable {
+        /// Changes when any field HUNT uses (`number`, `modelId`, `date`, `wrap`) changes.
+        var hunt = 0
+        /// Changes when any field BOOK's index uses changes.
+        var book = 0
+        /// Changes when any field ME uses changes.
+        var me = 0
+        /// Changes when the pictures the lists show do.
+        var pictures = 0
+        /// Changes when what the badges are worked out from does.
+        var records = 0
+        /// The same from one launch to the next, unlike the rest (see `WidgetBridge.publish`).
+        var widget = ""
+    }
+
+    private(set) var huntKey = 0
+    private(set) var bookKey = 0
+    private(set) var meKey = 0
+    /// All of them, for `BookChores`.
+    private(set) var keys: Keys?
+    /// True once the book has been read at least once.
     private(set) var ready = false
+    /// Every catch, in no particular order, as of the keys.
+    @ObservationIgnored private(set) var rows: [BookRow] = []
+
+    @ObservationIgnored private var reading: Task<Void, Never>?
+    @ObservationIgnored private var stale = false
+
+    /// The book was saved: reads it again, off the main thread. A save during a read has it read
+    /// once more after, however many there were.
+    func bookChanged() {
+        stale = true
+        guard reading == nil else { return }
+        reading = Task {
+            while stale {
+                stale = false
+                guard let (rows, keys) = await Task.detached(priority: .userInitiated, operation: { Self.read() }).value else { continue }
+                self.rows = rows
+                if huntKey != keys.hunt { huntKey = keys.hunt }
+                if bookKey != keys.book { bookKey = keys.book }
+                if meKey != keys.me { meKey = keys.me }
+                if self.keys != keys { self.keys = keys }
+                if !ready { ready = true }
+            }
+            reading = nil
+        }
+    }
+
+    nonisolated private static func read() -> ([BookRow], Keys)? {
+        // A context of its own: the screens' one belongs to the main thread.
+        guard let book = try? ModelContext(TaborStore.container).fetch(FetchDescriptor<Sighting>()) else { return nil }
+        let rows = book.map(BookRow.init)
+        var pictures = Hasher(), records = Hasher(), hunt = Hasher(), index = Hasher(), me = Hasher()
+        for r in rows {
+            pictures.combine(r.stickerFile)
+            pictures.combine(r.photoFile)
+            pictures.combine(r.cover)
+
+            records.combine(r.record)
+
+            hunt.combine(r.number)
+            hunt.combine(r.modelId)
+            hunt.combine(r.date)
+            hunt.combine(r.record.wrap)
+
+            index.combine(r.id)
+            index.combine(r.number)
+            index.combine(r.modelId)
+            index.combine(r.date)
+            index.combine(r.photoFile)
+            index.combine(r.stickerFile)
+            index.combine(r.cover)
+            index.combine(r.record.wrap)
+
+            me.combine(r.id)
+            me.combine(r.record)
+            me.combine(r.photoFile)
+            me.combine(r.stickerFile)
+            me.combine(r.cover)
+        }
+        let latest = rows.max { $0.date < $1.date }
+        let widget = [
+            String(rows.count),
+            String(Set(rows.map { "\($0.modelId)#\($0.number)" }).count),
+            latest?.id.uuidString,
+            latest?.modelId,
+            latest.map { String($0.number) },
+            latest?.stickerFile,
+            latest?.photoFile,
+            rows.filter { $0.cover == true }.map(\.id.uuidString).sorted().joined(),
+        ].map { $0 ?? "-" }.joined(separator: "|")
+        return (rows, Keys(hunt: hunt.finalize(), book: index.finalize(), me: me.finalize(),
+                           pictures: pictures.finalize(), records: records.finalize(), widget: widget))
+    }
 
     /// Latest badges evaluated off the main thread by `BookChores`, keyed by order-independent
     /// `recordsDigest` (since `BookChores` is unsorted while `MeView` sorts by date).
@@ -24,13 +112,6 @@ final class BookState {
     @ObservationIgnored private var huntStatsCache: (huntKey: Int, stats: CollectionStats)?
 
     private init() {}
-
-    func update(huntKey: Int, bookKey: Int, meKey: Int) {
-        if self.huntKey != huntKey { self.huntKey = huntKey }
-        if self.bookKey != bookKey { self.bookKey = bookKey }
-        if self.meKey != meKey { self.meKey = meKey }
-        if !ready { ready = true }
-    }
 
     func storeBadges(_ badges: [Achievement], for records: [SightingRecord]) {
         badgesCache = (Self.recordsDigest(for: records), records.count, badges)
