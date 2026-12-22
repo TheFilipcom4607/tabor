@@ -544,10 +544,10 @@ final class CameraModel: NSObject, @unchecked Sendable {
     /// Called on sessionQueue. Everything that follows the camera in use: focus, zoom, which
     /// way up the phone is, and how hot it's running.
     private func use(_ cam: AVCaptureDevice) {
-        // Buses are big and far: continuous focus.
+        // Buses are big and far: continuous focus. Not the smooth kind: Apple means that for
+        // filming, and it's slower.
         try? cam.lockForConfiguration()
         if cam.isFocusModeSupported(.continuousAutoFocus) { cam.focusMode = .continuousAutoFocus }
-        if cam.isSmoothAutoFocusSupported { cam.isSmoothAutoFocusEnabled = true }
         cam.unlockForConfiguration()
         setFactor(on: cam)
 
