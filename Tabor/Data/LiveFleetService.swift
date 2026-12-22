@@ -104,11 +104,13 @@ final class LiveFleetService {
 
     /// The app client only keeps the feed (and trails) going; it doesn't ask for location.
     func start(_ client: String, precise: Bool = false) {
+        let wasFast = fast
         clients.insert(client)
         if client != Self.appClient {
             LocationService.shared.startUpdating("live-\(client)", precise: precise)
         }
         guard poller == nil else {
+            if fast, !wasFast { return retime() }
             // A live screen opening mid-way through a slow wait gets a fresh snapshot now if
             // it's due; the poller picks up the screen's rate after its current sleep.
             if client != Self.appClient, fresh(maxAge: fast ? 10 : 30) == nil { Task { await refresh() } }
@@ -150,6 +152,20 @@ final class LiveFleetService {
                     return
                 }
             }
+        }
+    }
+
+    /// HUNT opened during the camera's slow wait, which could leave it 30 s without a refresh:
+    /// go by HUNT's rate from here. A recent snapshot still counts, so hopping between tabs
+    /// doesn't ask any more often.
+    private func retime() {
+        poller?.cancel()
+        guard fresh(maxAge: 10) != nil else { return startPolling() }
+        let wait = pollInterval
+        poller = Task { [weak self] in
+            try? await Task.sleep(for: wait)
+            guard let self, !Task.isCancelled else { return }
+            if self.wanted { self.startPolling() } else { self.poller = nil }
         }
     }
 
