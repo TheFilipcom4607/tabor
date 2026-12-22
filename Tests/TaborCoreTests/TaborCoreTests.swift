@@ -1219,6 +1219,90 @@ private func nearby(_ vehicles: [LiveVehicle]) -> [NearbyVehicle] {
     #expect(HuntTargets(rawValue: "tier:MYTHIC,model:,colour:red,tier:GOLD") == HuntTargets(tiers: [.gold]))
 }
 
+// MARK: - Search in the log and BOOK
+
+private func searchedDay(_ y: Int, _ m: Int, _ d: Int) -> Date {
+    Calendar.current.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+}
+
+private let searchedBook = [
+    SightingRecord(number: 3260, modelId: "tram-pesa-120n", date: searchedDay(2026, 3, 12), line: "17",
+                   district: "Mokotów", street: "Puławska"),
+    SightingRecord(number: 3268, modelId: "tram-pesa-120n", date: searchedDay(2026, 5, 3), line: "4",
+                   district: "Śródmieście", street: "Marszałkowska"),
+    SightingRecord(number: 1710, modelId: "tram-konstal-105n", date: searchedDay(2025, 3, 12), line: "4",
+                   district: "Mokotów", street: "Puławska"),
+    SightingRecord(number: 8800, modelId: "bus-solaris-urbino-18", date: searchedDay(2026, 11, 20), line: "L-4",
+                   district: "Praga-Północ", street: "11 Listopada"),
+    SightingRecord(number: 3227, modelId: "tram-pesa-120n", date: searchedDay(2026, 12, 21), wrap: "tram-3227-xmas-2026"),
+]
+
+private func searched(_ query: String) -> [Int]? {
+    CatchSearch(searchedBook, catalog: catalog, now: searchedDay(2026, 12, 22)).matches(query)
+}
+
+@Test func everyWordOfASearchFitsTheSameCatch() {
+    #expect(searched("Puławska Swing") == [0])
+    #expect(searched("swing puławska") == [0])
+    #expect(searched("Puławska") == [0, 2])
+    #expect(searched("Puławska Solaris") == [])
+    #expect(searched("  ") == nil)
+}
+
+@Test func aSearchForgivesPolishLettersCapitalsAndPunctuation() {
+    #expect(searched("PULAWSKA") == [0, 2])
+    #expect(searched("srodm") == [1])
+    #expect(searched("polnoc") == [3])
+    #expect(searched("praga-pół") == [3])
+    #expect(searched("l4") == [3])
+}
+
+@Test func aSearchFindsNumbersAndLines() {
+    #expect(searched("3260") == [0])
+    // Line 17, and a number starting with it; "line 17" is only the line.
+    #expect(searched("17") == [0, 2])
+    #expect(searched("linia 17") == [0])
+    #expect(searched("line L-4") == [3])
+    #expect(searched("#17") == [2])
+}
+
+@Test func aSearchFindsDays() {
+    #expect(searched("12 marca") == [0, 2])
+    #expect(searched("12 marca 2026") == [0])
+    #expect(searched("March 12 2025") == [2])
+    #expect(searched("marzec") == [0, 2])
+    #expect(searched("maj 2026") == [1])
+    #expect(searched("12.03.2025") == [2])
+    #expect(searched("2026-03-12") == [0])
+    #expect(searched("03.2026") == [0])
+    #expect(searched("wczoraj") == [4])
+    #expect(searched("2025") == [2])
+    // A street named after a date is still found by it.
+    #expect(searched("11 listopada") == [3])
+    // Marszałkowska, not March.
+    #expect(searched("mar") == [1])
+}
+
+@Test func aSearchFindsLiveriesAndWraps() {
+    let old = Livery.oldYellowRed.name.split(separator: " ")[0]
+    #expect(searched(String(old)) == [3])
+    #expect(searched("święta") == [4])
+    #expect(searched("christmas 2026") == [4])
+}
+
+@Test func bookIsSearchedByModelAndByExactNumber() {
+    #expect(CatchSearch.models("swing", catalog: catalog).allSatisfy { $0.name.contains("Swing") })
+    #expect(CatchSearch.models("swing", catalog: catalog).count >= 2)
+    #expect(CatchSearch.models("", catalog: catalog).isEmpty)
+    #expect(CatchSearch.vehicles("3260", catalog: catalog).map(\.model.id) == ["tram-pesa-120n"])
+    #expect(CatchSearch.vehicles("326", catalog: catalog).allSatisfy { $0.number == 326 })
+    #expect(CatchSearch.vehicles("3260 swing", catalog: catalog).isEmpty)
+    if let works = catalog.models.first(where: { $0.works && $0.numbers.contains(where: FleetNumber.isCoded) }),
+       let coded = works.numbers.first(where: FleetNumber.isCoded) {
+        #expect(CatchSearch.vehicles(FleetNumber.label(coded).lowercased(), catalog: catalog).contains { $0.number == coded })
+    }
+}
+
 @Test func huntTargetsKindNarrowsRatherThanAdds() {
     let hrc = catalog.model(id: "tram-hrc-140n")!
     let bus = catalog.models.first { $0.kind == .bus && $0.regular }!

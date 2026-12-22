@@ -43,13 +43,33 @@ struct CatchLogSection: View {
 private final class CatchLogCache {
     private var fingerprint: Int?
     private var days: [(day: Date, indices: [Int])] = []
+    private var search: CatchSearch?
+    private var asked: String?
+    private var found: Set<Int>?
 
     func days(for sightings: [Sighting]) -> [(day: Date, indices: [Int])] {
         let next = Self.fingerprint(for: sightings)
         if next == fingerprint { return days }
         fingerprint = next
         days = CatchLog.days(sightings.map(\.date))
+        search = nil
+        asked = nil
         return days
+    }
+
+    /// The indices that fit what's typed, nil with nothing typed. The index is made at the
+    /// first letter: most visits to the log don't search. Call after `days(for:)`.
+    func found(_ query: String, in sightings: [Sighting]) -> Set<Int>? {
+        if asked == query { return found }
+        asked = query
+        guard query.contains(where: { !$0.isWhitespace }) else {
+            found = nil
+            return nil
+        }
+        let search = search ?? CatchSearch(sightings.map(\.record), catalog: Fleet.catalog)
+        self.search = search
+        found = search.matches(query).map(Set.init)
+        return found
     }
 
     private static func fingerprint(for sightings: [Sighting]) -> Int {
@@ -78,6 +98,8 @@ struct CatchLogSheet: View {
     let onOpen: (Sighting) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var filter: Filter = .all
+    @State private var query = ""
+    @FocusState private var typing: Bool
     @State private var cache = CatchLogCache()
     @Namespace private var filterPill
     private let catalog = Fleet.catalog
@@ -98,64 +120,76 @@ struct CatchLogSheet: View {
     var body: some View {
         let resolvedMarks = (marks?.count == sightings.count ? marks : nil) ?? CatchLog.marks(sightings.map(\.record))
         let days = cache.days(for: sightings)
-        let filteredDays: [(day: Date, indices: [Int])] = filter == .all ? days : days.compactMap { day in
-            let matching = day.indices.filter { matches(i: $0, marks: resolvedMarks) }
+        let found = cache.found(query, in: sightings)
+        let everything = filter == .all && found == nil
+        let filteredDays: [(day: Date, indices: [Int])] = everything ? days : days.compactMap { day in
+            let matching = day.indices.filter { found?.contains($0) != false && matches(i: $0, marks: resolvedMarks) }
             return matching.isEmpty ? nil : (day: day.day, indices: matching)
         }
-        let shownCount = filter == .all ? sightings.count : filteredDays.reduce(0) { $0 + $1.indices.count }
+        let shownCount = everything ? sightings.count : filteredDays.reduce(0) { $0 + $1.indices.count }
 
         NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Mono("\(shownCount) IN ALL", size: 10.5, color: Palette.sub)
-                            .contentTransition(.numericText())
-                            .padding(.horizontal, 22)
-                        filterBar
-                        legend
-                            .padding(.horizontal, 22)
-                    }
-                    .padding(.top, 8)
-                    .padding(.bottom, 6)
+            VStack(spacing: 0) {
+                SearchField(query: $query, prompt: "Number, model, street, date…", focused: $typing)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 8)
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Mono("\(shownCount) IN ALL", size: 10.5, color: Palette.sub)
+                                .contentTransition(.numericText())
+                                .padding(.horizontal, 22)
+                            filterBar
+                            if found == nil {
+                                legend
+                                    .padding(.horizontal, 22)
+                            }
+                        }
+                        .padding(.top, 8)
+                        .padding(.bottom, 6)
 
-                    if filteredDays.isEmpty {
-                        Text("No catches match this filter.")
-                            .font(TaborFont.grotesk(14.5))
-                            .foregroundStyle(Palette.sub)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 48)
-                            .padding(.horizontal, 22)
-                    } else {
-                        ForEach(filteredDays, id: \.day) { day in
-                            Section {
-                                ForEach(Array(day.indices.enumerated()), id: \.element) { offset, i in
-                                    CatchLogRow(sighting: sightings[i], mark: resolvedMarks[i], showsDay: false) { onOpen(sightings[i]) }
-                                        .padding(.horizontal, 22)
-                                    if offset < day.indices.count - 1 {
-                                        Rectangle().fill(Palette.hairline).frame(height: 1)
+                        if filteredDays.isEmpty, found != nil {
+                            NothingFound(query: query)
+                        } else if filteredDays.isEmpty {
+                            Text("No catches match this filter.")
+                                .font(TaborFont.grotesk(14.5))
+                                .foregroundStyle(Palette.sub)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 48)
+                                .padding(.horizontal, 22)
+                        } else {
+                            ForEach(filteredDays, id: \.day) { day in
+                                Section {
+                                    ForEach(Array(day.indices.enumerated()), id: \.element) { offset, i in
+                                        CatchLogRow(sighting: sightings[i], mark: resolvedMarks[i], showsDay: false, showsStreet: found != nil) { onOpen(sightings[i]) }
                                             .padding(.horizontal, 22)
+                                        if offset < day.indices.count - 1 {
+                                            Rectangle().fill(Palette.hairline).frame(height: 1)
+                                                .padding(.horizontal, 22)
+                                        }
                                     }
+                                } header: {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Text(Self.dayName(day.day))
+                                            .font(TaborFont.grotesk(15, 650))
+                                            .foregroundStyle(Palette.ink)
+                                            .padding(.top, 14)
+                                            .padding(.bottom, 7)
+                                            .padding(.horizontal, 22)
+                                        Rectangle().fill(Palette.hairline).frame(height: 1)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Palette.bg)
                                 }
-                            } header: {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(Self.dayName(day.day))
-                                        .font(TaborFont.grotesk(15, 650))
-                                        .foregroundStyle(Palette.ink)
-                                        .padding(.top, 14)
-                                        .padding(.bottom, 7)
-                                        .padding(.horizontal, 22)
-                                    Rectangle().fill(Palette.hairline).frame(height: 1)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Palette.bg)
                             }
                         }
                     }
+                    .padding(.bottom, 30)
+                    .fitScrollWidth()
                 }
-                .padding(.bottom, 30)
-                .fitScrollWidth()
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.immediately)
             }
-            .scrollIndicators(.hidden)
             .background(Palette.bg)
             .navigationTitle("Catch log")
             .navigationBarTitleDisplayMode(.inline)
@@ -292,6 +326,8 @@ private struct CatchLogRow: View {
     let mark: CatchLog.Mark
     /// On ME the rows aren't under a day's heading, so they say the day too.
     let showsDay: Bool
+    /// A search may have found it by its street, which the row leaves out for the district.
+    var showsStreet = false
     let onOpen: () -> Void
 
     var body: some View {
@@ -362,7 +398,8 @@ private struct CatchLogRow: View {
         var parts = ["#\(FleetNumber.label(s.number))"]
         if let p = s.pairedWith { parts.append(String(localized: "COUPLED WITH #\(String(p))")) }
         if let line = s.line { parts.append(String(localized: "LINE \(line)")) }
-        if let place = s.district ?? s.street { parts.append(place.uppercased()) }
+        let places = showsStreet ? [s.street, s.district] : [s.district ?? s.street]
+        parts += places.compactMap { $0?.uppercased() }
         return parts.joined(separator: " · ")
     }
 }
