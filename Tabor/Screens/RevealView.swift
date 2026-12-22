@@ -1291,7 +1291,7 @@ struct RevealView: View {
         let ownedBefore = Set(draft.book.stats.owned(modelId: model.id).map(\.number))
         let partner = secondCar(model: model, number: number)
         let cars = [number] + (partner.flatMap { $0.model.id == model.id ? [$0.number] : nil } ?? [])
-        // Pre-decode thumbnails off-main during the 720 ms peel+slap flight so opening the book
+        // Pre-decode thumbnails off-main during the 620 ms peel+slap flight so opening the book
         // never decodes full-res stickers or photos on the main thread.
         let photoData = draft.photo
         let cutPNG = stickerPNG
@@ -1317,7 +1317,8 @@ struct RevealView: View {
         // waits until the flight is over: on a busy phone that work made it crawl at 2 fps.
         HangLog.mark("stick")
         withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { sticking = true }
-        try? await Task.sleep(for: .milliseconds(480))
+        // By 380 ms the sticker is out of sight, though the spring runs on a little.
+        try? await Task.sleep(for: .milliseconds(380))
         let prewarmed = await prewarmTask.value
         await save(model: model, number: number, prewarmed: prewarmed)
 
