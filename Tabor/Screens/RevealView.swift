@@ -1526,6 +1526,7 @@ private struct BookCopy: Sendable {
 }
 
 /// Makes a catch's `BookCopy`s off the main thread, each once, while the reveal is up.
+/// Not at `.utility`: the save waits for them, and on a busy phone that left a catch unsaved for seconds.
 @MainActor private final class CopyMaker {
     private var photo: (original: Data, listed: Bool, copy: Task<BookCopy, Never>)?
     private var stickers: [Data: Task<BookCopy, Never>] = [:]
@@ -1534,7 +1535,7 @@ private struct BookCopy: Sendable {
     func photo(_ original: Data, listed: Bool) -> Task<BookCopy, Never> {
         // One with small copies does where none are needed, not the other way round.
         if let photo, photo.listed || !listed, photo.original == original { return photo.copy }
-        let copy = Task.detached(priority: .utility) { BookCopy.photo(original, listed: listed) }
+        let copy = Task.detached(priority: .userInitiated) { BookCopy.photo(original, listed: listed) }
         photo = (original, listed, copy)
         return copy
     }
@@ -1542,7 +1543,7 @@ private struct BookCopy: Sendable {
     @discardableResult
     func sticker(_ png: Data) -> Task<BookCopy, Never> {
         if let copy = stickers[png] { return copy }
-        let copy = Task.detached(priority: .utility) { BookCopy.sticker(png) }
+        let copy = Task.detached(priority: .userInitiated) { BookCopy.sticker(png) }
         stickers[png] = copy
         return copy
     }
