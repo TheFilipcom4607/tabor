@@ -12347,6 +12347,726 @@
           }
         }
       }
+    },
+    "Show my QR code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż mój kod QR"
+          }
+        }
+      }
+    },
+    "A friend scans it to see your stats": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajomy zeskanuje Twoje statystyki"
+          }
+        }
+      }
+    },
+    "Compare with a friend": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porównaj ze znajomym"
+          }
+        }
+      }
+    },
+    "Scan their QR code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeskanuj kod QR znajomego"
+          }
+        }
+      }
+    },
+    "Share a picture": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udostępnij obrazek"
+          }
+        }
+      }
+    },
+    "For a story or a chat": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na relację albo do czatu"
+          }
+        }
+      }
+    },
+    "Your code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój kod"
+          }
+        }
+      }
+    },
+    "Your name": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje imię"
+          }
+        }
+      }
+    },
+    "Include the list of vehicles": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dołącz listę pojazdów"
+          }
+        }
+      }
+    },
+    "Your friend sees what they haven't caught yet. Fleet numbers only, no places or photos.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajomy zobaczy, czego jeszcze nie ma. Same numery, bez miejsc i zdjęć."
+          }
+        }
+      }
+    },
+    "Scan a friend's code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeskanuj kod znajomego"
+          }
+        }
+      }
+    },
+    "Send the code as a picture": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyślij kod jako obrazek"
+          }
+        }
+      }
+    },
+    "My TABOR stats": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje statystyki z TABORA"
+          }
+        }
+      }
+    },
+    "QR code with your stats": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod QR z Twoimi statystykami"
+          }
+        }
+      }
+    },
+    "Scan the code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeskanuj kod"
+          }
+        }
+      }
+    },
+    "The code is in your friend's stats, under the share button.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod jest w statystykach znajomego, pod przyciskiem udostępniania."
+          }
+        }
+      }
+    },
+    "Camera access is off": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak dostępu do aparatu"
+          }
+        }
+      }
+    },
+    "No camera here. Pick a photo of the code.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nie ma aparatu. Wybierz zdjęcie kodu."
+          }
+        }
+      }
+    },
+    "Choose from Photos": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz ze zdjęć"
+          }
+        }
+      }
+    },
+    "Catches: %lld, vehicles: %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Złapania: %1$lld, pojazdy: %2$lld"
+          }
+        }
+      }
+    },
+    "Compare": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porównaj"
+          }
+        }
+      }
+    },
+    "Friend": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajomy"
+          }
+        }
+      }
+    },
+    "Not a TABOR code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To nie jest kod z TABORA"
+          }
+        }
+      }
+    },
+    "A code from a newer TABOR": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod z nowszej wersji TABORA"
+          }
+        }
+      }
+    },
+    "This code is damaged": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten kod jest uszkodzony"
+          }
+        }
+      }
+    },
+    "That's your own code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Twój własny kod"
+          }
+        }
+      }
+    },
+    "No code in this photo": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na zdjęciu nie ma kodu"
+          }
+        }
+      }
+    },
+    "Your friend finds theirs in their stats, under the share button.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajomy znajdzie swój w statystykach, pod przyciskiem udostępniania."
+          }
+        }
+      }
+    },
+    "Update TABOR to compare these stats.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaktualizuj TABOR, żeby porównać te statystyki."
+          }
+        }
+      }
+    },
+    "Ask your friend to show it again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poproś znajomego, żeby pokazał go jeszcze raz."
+          }
+        }
+      }
+    },
+    "Ask a friend to scan it on their phone.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poproś znajomego, żeby zeskanował go u siebie."
+          }
+        }
+      }
+    },
+    "Pick one that shows the whole QR code.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz takie, na którym widać cały kod QR."
+          }
+        }
+      }
+    },
+    "Comparison": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porównanie"
+          }
+        }
+      }
+    },
+    "Share of the fleet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Część taboru"
+          }
+        }
+      }
+    },
+    "Days out": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dni w trasie"
+          }
+        }
+      }
+    },
+    "Lines": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linie"
+          }
+        }
+      }
+    },
+    "Depots": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zajezdnie"
+          }
+        }
+      }
+    },
+    "Buses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobusy"
+          }
+        }
+      }
+    },
+    "Trams": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tramwaje"
+          }
+        }
+      }
+    },
+    "Best streak": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najlepsza seria"
+          }
+        }
+      }
+    },
+    "Most in a day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najwięcej w dzień"
+          }
+        }
+      }
+    },
+    "You: %@, %@: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty: %1$@, %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "Collections": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolekcje"
+          }
+        }
+      }
+    },
+    "Only yours": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko u Ciebie"
+          }
+        }
+      }
+    },
+    "Shared": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wspólne"
+          }
+        }
+      }
+    },
+    "Yet to catch": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do złapania"
+          }
+        }
+      }
+    },
+    "See what's yet to catch": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobacz pojazdy do złapania"
+          }
+        }
+      }
+    },
+    "This code comes without the list of vehicles. To see what you haven't caught yet, ask for one with the list turned on.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W tym kodzie nie ma listy pojazdów. Żeby zobaczyć, co zostało Ci do złapania, poproś o kod z włączoną listą."
+          }
+        }
+      }
+    },
+    "Time of day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Godziny łapania"
+          }
+        }
+      }
+    },
+    "Days of the week": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dni tygodnia"
+          }
+        }
+      }
+    },
+    "You, mostly around %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty, najczęściej o %@"
+          }
+        }
+      }
+    },
+    "%@, mostly around %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, najczęściej o %2$@"
+          }
+        }
+      }
+    },
+    "Top models": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najczęstsze modele"
+          }
+        }
+      }
+    },
+    "Top lines": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najczęstsze linie"
+          }
+        }
+      }
+    },
+    "Top depots": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najczęstsze zajezdnie"
+          }
+        }
+      }
+    },
+    "Operators": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przewoźnicy"
+          }
+        }
+      }
+    },
+    "Records": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rekordy"
+          }
+        }
+      }
+    },
+    "Rarest": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najrzadszy"
+          }
+        }
+      }
+    },
+    "Most seen": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najczęściej widziany"
+          }
+        }
+      }
+    },
+    "Oldest": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najstarszy"
+          }
+        }
+      }
+    },
+    "Newest": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najnowszy"
+          }
+        }
+      }
+    },
+    "Average age": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Średni wiek"
+          }
+        }
+      }
+    },
+    "Coldest catch": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najzimniejsze złapanie"
+          }
+        }
+      }
+    },
+    "Warmest catch": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najcieplejsze złapanie"
+          }
+        }
+      }
+    },
+    "In %@'s book, but not in yours yet. Rarest first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ma je w swojej książce, Ty jeszcze nie. Od najrzadszych."
+          }
+        }
+      }
+    },
+    "In your book, but not in %@'s. Rarest first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty masz je w książce, %@ jeszcze nie. Od najrzadszych."
+          }
+        }
+      }
+    },
+    "In both books. Rarest first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Są w obu książkach. Od najrzadszych."
+          }
+        }
+      }
+    },
+    "Not in your fleet data yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma go jeszcze w Twoich danych o taborze"
+          }
+        }
+      }
+    },
+    "%lld in the fleet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld w taborze"
+          }
+        }
+      }
+    },
+    "Add your name": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj imię"
+          }
+        }
+      }
+    },
+    "NAME ON THE CODE": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMIĘ NA KODZIE"
+          }
+        }
+      }
+    },
+    "Your list no longer fits in a code, so this one goes without it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja lista nie mieści się już w kodzie, więc ten jest bez niej."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

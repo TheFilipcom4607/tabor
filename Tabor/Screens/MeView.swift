@@ -96,6 +96,19 @@ struct MeView: View, Equatable {
                 }
             }
         }
+        .onChange(of: router.scannedStats, initial: true) { _, code in
+            guard code != nil, !showStats else { return }
+            let busy = showSettings || showMap || showWidgetHowTo
+            showSettings = false
+            showMap = false
+            showWidgetHowTo = false
+            Task {
+                // A sheet asked for while another is still going down never comes up.
+                if busy { try? await Task.sleep(for: .milliseconds(700)) }
+                showStats = true
+            }
+        }
+        .onChange(of: router.statsBack?.id) { _, id in if id != nil { showStats = true } }
         // Every time ME comes up, not once: the tab stays alive behind the others.
         .task(id: onScreen) {
             guard onScreen else { return }

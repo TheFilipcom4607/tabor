@@ -83,7 +83,8 @@ struct VehicleView: View {
         return List {
             VStack(alignment: .leading, spacing: 0) {
                 TopBar {
-                    BookBackButton(title: model?.name ?? String(localized: "BACK").sentenceCased)
+                    BookBackButton(title: router.statsReturn?.book == router.bookPath ? String(localized: "Comparison")
+                                   : model?.name ?? String(localized: "BACK").sentenceCased)
                 } trailing: {
                     if let share = shares[shareStyle] ?? shares.values.first {
                         HStack(spacing: 8) {

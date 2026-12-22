@@ -2612,3 +2612,93 @@ private let shelfStats = CollectionStats(sightings: (1...100).map {
     let tram = LiveHints.adjust([(2028, 2.0)], nearby: nearby([live(2028, .tram)]), catalog: catalog, mode: .tram)
     #expect(abs(tram.candidates[0].score - (2.0 + LiveHints.boost)) < 1e-9)
 }
+
+// MARK: - Stats in a QR code
+
+private func sharedBook(_ count: Int) -> [SightingRecord] {
+    let all = catalog.models.flatMap { m in m.numbers.map { (m, $0) } }
+    return (0..<count).map { i in
+        let (m, n) = all[(i * 7) % all.count]
+        return SightingRecord(number: n, modelId: m.id, date: at("2026-10-01 08:00").addingTimeInterval(Double(i) * 5000),
+                              line: "\(100 + i % 40)", district: "Wola", temperature: Double(i % 30) - 8.4)
+    }
+}
+
+@Test func statsSurviveTheCode() throws {
+    let book = sharedBook(400)
+    let stats = PeriodStats(book, period: .all, catalog: catalog, calendar: warsaw)
+    let keys = SharedStats.collection(of: book, catalog: catalog)
+    let mine = SharedStats(stats, catalog: catalog, name: "Żółć_1/a-b.c", day: "2026-12-22", collection: keys)
+    let text = StatsCode.encode(mine)
+    #expect(try StatsCode.decode(text).get() == mine)
+    #expect(mine.catches == 400 && mine.topDepots.count == 3 && mine.coldest != nil && mine.oldest != nil)
+    // Where you catch stays on your phone.
+    #expect(!text.contains("Wola"))
+    let url = try #require(URL(string: text))
+    #expect(StatsCode.isStats(url))
+    #expect(try StatsCode.decode(url.absoluteString).get() == mine)
+
+    let october = SharedStats(PeriodStats(book, period: .month(year: 2026, month: 10), catalog: catalog, calendar: warsaw), catalog: catalog)
+    #expect(try StatsCode.decode(StatsCode.encode(october)).get() == october)
+    let empty = SharedStats(PeriodStats([], period: .year(2025), catalog: catalog, calendar: warsaw), catalog: catalog)
+    #expect(try StatsCode.decode(StatsCode.encode(empty)).get() == empty)
+}
+
+@Test func statsCodeFitsInAQR() {
+    for count in [0, 400, 1500, 2600] {
+        let book = sharedBook(count)
+        let stats = PeriodStats(book, period: .all, catalog: catalog, calendar: warsaw)
+        let plain = StatsCode.encode(SharedStats(stats, catalog: catalog, name: "Kuba", day: "2026-12-22"))
+        let full = StatsCode.encode(SharedStats(stats, catalog: catalog, name: "Kuba", day: "2026-12-22",
+                                                collection: SharedStats.collection(of: book, catalog: catalog)))
+        print("stats code, \(count) catches: \(plain.utf8.count), with the list \(full.utf8.count)")
+        // Past about 1500 characters the squares get too small to read off a phone.
+        #expect(plain.utf8.count < 650)
+        #expect(full.utf8.count < 1500)
+    }
+    // Any half of the fleet is the hardest to pack.
+    let some = Set(catalog.vehiclesByKey().keys.sorted().enumerated().filter { ($0.offset &* 2_654_435_761) >> 7 & 1 == 0 }.map(\.element))
+    var s = SharedStats()
+    s.collection = some
+    #expect(StatsCode.encode(s).utf8.count < 1900)
+}
+
+@Test func aNameStaysShortInTheCode() {
+    #expect(SharedStats.clipped("Dominik") == "Dominik")
+    #expect(SharedStats.clipped(String(repeating: "ż", count: 30)).count == 20)
+    #expect(SharedStats.clipped(String(repeating: "👨‍👩‍👧‍👦", count: 20)) == "👨‍👩‍👧‍👦")
+}
+
+@Test func badStatsCodesSaySo() throws {
+    func problem(_ text: String) -> StatsCode.Problem? {
+        if case .failure(let p) = StatsCode.decode(text) { p } else { nil }
+    }
+    #expect(problem("https://thefilip.com/q") == .notTabor)
+    #expect(problem("tabor://book") == .notTabor)
+    #expect(problem("tabor://stats/2/c_5") == .newer)
+    #expect(problem("tabor://stats/") == .broken)
+    #expect(problem("tabor://stats/1/n_Ola") == .broken)
+    #expect(problem("tabor://stats/1/c_5/p_1") == .broken)
+    #expect(problem("tabor://stats/1/c_5/x_nope") == .broken)
+    #expect(problem("tabor://stats/1/c_5/" + String(repeating: "a", count: 7000)) == .broken)
+    // Keys it doesn't know, and figures that can't be, are left out.
+    let odd = try StatsCode.decode("tabor://stats/1/c_5/zz_9/v_-3/g_1.2/tc_99999/tm_999999-1/n_%0A%20").get()
+    #expect(odd.catches == 5 && odd.vehicles == 0 && odd.hours.allSatisfy { $0 == 0 })
+    #expect(odd.warmest == nil && odd.topModels.isEmpty && odd.name == nil && odd.collection == nil)
+}
+
+@Test func ownStatsCodeIsRecognised() {
+    let stats = PeriodStats(sharedBook(50), period: .all, catalog: catalog, calendar: warsaw)
+    let mine = SharedStats(stats, catalog: catalog)
+    #expect(SharedStats(stats, catalog: catalog, name: "Kuba", day: "2026-12-22", collection: []).sameFigures(as: mine))
+    #expect(!SharedStats(PeriodStats(sharedBook(51), period: .all, catalog: catalog, calendar: warsaw), catalog: catalog).sameFigures(as: mine))
+}
+
+@Test func aBusAndATramWithOneNumberStayApart() {
+    let bus = sampleModel()
+    let tram = VehicleModel(id: "t", name: "T", make: "T", kind: .tram, operators: [], fleet: 1, firstYear: 2024, lastYear: 2024,
+                            batches: [Batch(year: 2024, depotCode: "R-1", depotName: "Wola", numbers: [1940])])
+    #expect(VehicleKey(number: 1940, model: bus) != VehicleKey(number: 1940, model: tram))
+    #expect(VehicleKey(number: 1940, model: tram)?.number == 1940)
+    #expect(VehicleKey(number: FleetNumber.coded("S-9")!, model: tram) == nil)
+}

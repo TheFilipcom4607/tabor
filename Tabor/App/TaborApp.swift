@@ -108,7 +108,28 @@ final class Router {
     /// Tabs opened so far. Updated right with `tab` so `RootView.body` runs once per first open,
     /// not twice through an `.onChange`.
     private(set) var opened: Set<AppTab> = [.catchTab]
-    var bookPath: [BookRoute] = []
+    var bookPath: [BookRoute] = [] {
+        didSet {
+            guard let from = statsReturn, bookPath != oldValue else { return }
+            if tab == .book, oldValue == from.book, bookPath == Array(from.book.dropLast()) {
+                statsReturn = nil
+                statsBack = from
+                tab = .me
+            } else if !bookPath.starts(with: from.book) {
+                // Gone somewhere else in the book: back means back there.
+                statsReturn = nil
+            }
+        }
+    }
+    /// The comparison a vehicle was opened from. The back arrow on its page goes there.
+    private(set) var statsReturn: StatsReturn?
+    /// Handed to ME, which brings the stats up as they were left.
+    var statsBack: StatsReturn?
+
+    /// Right after opening one of the comparison's vehicles in the book.
+    func returnToStats(_ path: [StatsRoute], at spot: StatsSpot) {
+        statsReturn = StatsReturn(path: path, spot: spot, book: bookPath)
+    }
     /// CATCH checks both the share inbox and Lock Screen folders when either gets a photo.
     var incomingPhotos = 0
     /// A model sent from its page in the book (#45): HUNT frames where it's running, then clears it.
@@ -195,6 +216,15 @@ final class Router {
 
     func supportAsked() { supportPending = nil }
 
+    /// A friend's stats code, opened from the iPhone's Camera: ME brings the stats up, and they
+    /// take it from here.
+    var scannedStats: String?
+
+    func openStats(code: String) {
+        scannedStats = code
+        tab = .me
+    }
+
     /// Its vehicles on HUNT's map. The filter is already set; the book keeps its place.
     func showOnHunt(_ modelId: String) {
         huntModel = modelId
@@ -252,7 +282,10 @@ struct RootView: View {
             if keeps(.book) { BookTab(tabBarHeight: tabBarHeight).equatable().tabLayer(on: router.tab == .book) }
             if keeps(.me) { MeView().equatable().tabLayer(on: router.tab == .me) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Never bigger than the room there is, even with a keyboard up, where CATCH doesn't fit.
+        // Growing past it moved the whole view, that changed the measured keyboard inset, which
+        // moved it again, and the app hung on typing in a sheet.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
         // Folding or unfolding the phone flips it, and every screen lays itself out again.
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             wide = WideLayout.isWide(size)
@@ -354,6 +387,7 @@ struct RootView: View {
         .onOpenURL { url in
             sent = true
             if url == ShareInbox.url { return router.catchShared() }
+            if StatsCode.isStats(url) { return router.openStats(code: url.absoluteString) }
             switch WidgetLink.target(url) {
             case .book:
                 router.tab = .book

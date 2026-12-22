@@ -26,6 +26,8 @@ enum Palette {
     static let greenInk = Color(hex: 0xB9F5DE)
     /// The HUNT tab: a radar sweep.
     static let radar = Color(hex: 0x5CC8FF)
+    /// A friend's side when you compare stats, against your red.
+    static let friend = Color(hex: 0x2450D8)
     /// Vintage tier: old brass fittings.
     static let brass = Color(hex: 0xD2A064)
     /// ON TEST: a visitor, not part of the fleet's rarity scale.

@@ -109,6 +109,10 @@ struct StatsSheet: View {
     let sightings: [Sighting]
     let onOpen: (BookRoute) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(Router.self) private var router
+    @State private var path: [StatsRoute] = []
+    /// Where in the comparison you were, back from a vehicle's page.
+    @State private var spot: StatsSpot?
     @State private var period: StatsPeriod = .all
     @State private var tab: TopTab = .models
     @State private var month: Date?
@@ -140,7 +144,7 @@ struct StatsSheet: View {
         let snap = cache.snapshot(sightings: sightings, period: period, catalog: catalog)
         let s = snap.periodStats
 
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if let first = snap.firstDate {
@@ -217,19 +221,10 @@ struct StatsSheet: View {
             .navigationTitle("Your stats")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let share {
-                    ToolbarItem(placement: .topBarLeading) {
-                        ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
-                                  preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
-                            Label(String(localized: "SHARE").sentenceCased, systemImage: "square.and.arrow.up")
-                        }
-                        .tint(Palette.yellow)
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
+                ToolbarItem(placement: .topBarLeading) { shareMenu }
+                done
             }
+            .navigationDestination(for: StatsRoute.self) { page($0, snap: snap).toolbar { done } }
         }
         .tint(Palette.yellow)
         .foregroundStyle(Palette.ink)
@@ -238,10 +233,98 @@ struct StatsSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(Palette.bg)
         .onChange(of: period) { month = nil }
+        .onChange(of: router.scannedStats, initial: true) { _, code in
+            guard let code else { return }
+            router.scannedStats = nil
+            take(code, records: snap.records)
+        }
+        .onChange(of: router.statsBack?.id, initial: true) {
+            guard let back = router.statsBack else { return }
+            router.statsBack = nil
+            spot = back.spot
+            path = back.path
+        }
         // Render the card up front so SHARE opens instantly.
         .task(id: ShareKey(period: period, fingerprint: snap.fingerprint)) {
             share = StatsShare.make(stats: s, period: period, sightings: sightings, catalog: catalog,
                                     pictures: snap.pictures)
+        }
+    }
+
+    // MARK: Comparing
+
+    private var done: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Done") { dismiss() }
+        }
+    }
+
+    private var shareMenu: some View {
+        Menu {
+            Button { path = [.code] } label: {
+                Text("Show my QR code")
+                Text("A friend scans it to see your stats")
+                Image(systemName: "qrcode")
+            }
+            Button { path = [.scan(nil)] } label: {
+                Text("Compare with a friend")
+                Text("Scan their QR code")
+                Image(systemName: "qrcode.viewfinder")
+            }
+            if let share {
+                ShareLink(item: Image(uiImage: share.image), subject: Text(share.title), message: Text(share.message),
+                          preview: SharePreview(share.title, image: Image(uiImage: share.image))) {
+                    Text("Share a picture")
+                    Text("For a story or a chat")
+                    Image(systemName: "photo")
+                }
+            }
+        } label: {
+            Label(String(localized: "SHARE").sentenceCased, systemImage: "square.and.arrow.up")
+        }
+        .tint(Palette.yellow)
+    }
+
+    @ViewBuilder
+    private func page(_ route: StatsRoute, snap: StatsCache.Snapshot) -> some View {
+        switch route {
+        case .code:
+            StatsCodeView(periods: snap.periods, figures: { figures($0, snap.records) },
+                          collection: { SharedStats.collection(of: snap.records, catalog: catalog) }, period: period)
+        case .scan(let problem):
+            StatsScanView(problem: problem, figures: { figures($0, snap.records) }) { compare($0, records: snap.records) }
+        case .compare(let mine, let theirs):
+            StatsCompareView(mine: mine, theirs: theirs, spot: spot) { open($0, from: $1) }
+        case .vehicles(let mine, let theirs):
+            StatsVehiclesView(mine: mine, theirs: theirs, spot: spot) { open($0, from: $1) }
+        }
+    }
+
+    private func open(_ route: BookRoute, from spot: StatsSpot) {
+        let path = path
+        onOpen(route)
+        router.returnToStats(path, at: spot)
+    }
+
+    private func figures(_ period: StatsPeriod, _ records: [SightingRecord]) -> SharedStats {
+        SharedStats(PeriodStats(records, period: period, catalog: catalog), catalog: catalog)
+    }
+
+    /// Yours over the same stretch as theirs.
+    private func compare(_ theirs: SharedStats, records: [SightingRecord]) {
+        var mine = figures(theirs.period, records)
+        mine.collection = SharedStats.collection(of: records, catalog: catalog)
+        path.append(.compare(mine: mine, theirs: theirs))
+    }
+
+    /// A code the iPhone's Camera opened: straight to the comparison, or to what's wrong with it.
+    private func take(_ code: String, records: [SightingRecord]) {
+        path = []
+        switch StatsCode.decode(code) {
+        case .failure(let p): path = [.scan(ScanProblem(p))]
+        case .success(let theirs):
+            if theirs.catches > 0, theirs.sameFigures(as: figures(theirs.period, records)) { path = [.scan(.own)] }
+            else { compare(theirs, records: records) }
         }
     }
 
@@ -347,7 +430,7 @@ struct StatsSheet: View {
 
 // MARK: - Bits
 
-private struct SlidingPillBar<Option: Hashable>: View {
+struct SlidingPillBar<Option: Hashable>: View {
     let options: [Option]
     let selected: Option
     let namespace: Namespace.ID
@@ -654,7 +737,7 @@ private struct CalendarCard: View {
 
 // MARK: - When
 
-private struct WhenCard: View {
+struct WhenCard: View {
     let hours: [Int]
     let weekdays: [Int]
 
