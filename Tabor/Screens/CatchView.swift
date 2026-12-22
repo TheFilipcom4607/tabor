@@ -1321,11 +1321,10 @@ struct CatchView: View, Equatable {
     /// for the sticker before the reveal starts.
     private func revealLocked(_ photo: Data, _ shot: LockedShot) async {
         let p = await prepareLocked(photo, shot)
-        let preview = await CatchReader.preview(p.data)
-        withAnimation(.easeOut(duration: 0.2)) { frozen = preview }
+        let preview = freeze(p.data)
         var d = await CatchReader.read(p.data, fromCamera: true, date: shot.date, record: p.record, nearby: p.nearby, mode: .auto,
                                        manual: manualMap())
-        d.preview = preview
+        d.preview = await preview.value
         d.date = shot.date
         d.geotag = p.geotag
         d.full = p.full
@@ -1382,13 +1381,12 @@ struct CatchView: View, Equatable {
     private func begin(with data: Data, fromCamera: Bool, record: DebugRecord? = nil,
                        presentAfter: ContinuousClock.Instant? = nil, full: FullShot? = nil) async {
         if !fromCamera { pauseCamera() }
-        let preview = await CatchReader.preview(data)
-        withAnimation(.easeOut(duration: 0.2)) { frozen = preview }
+        let preview = freeze(data)
         let record = record ?? DebugRecord.begin(source: fromCamera ? "camera" : "import", mode: mode)
         // An imported photo could be from anywhere, any day: only fresh shots use the feed.
         let nearby = fromCamera && self.live.fresh() != nil ? self.live.nearby : []
         var d = await CatchReader.read(data, fromCamera: fromCamera, record: record, nearby: nearby, mode: mode, manual: manualMap())
-        d.preview = preview
+        d.preview = await preview.value
         d.full = full
         if fromCamera {
             if geotag { d.geotag = Task { await LocationService.shared.geotag() } }
@@ -1402,6 +1400,15 @@ struct CatchView: View, Equatable {
         d.book = await .now(for: d.date)
         if let presentAfter { try? await Task.sleep(until: presentAfter) }
         router.draft = d
+    }
+
+    /// The shot, held on screen while it's read. Made beside the reading, not before it.
+    private func freeze(_ data: Data) -> Task<UIImage?, Never> {
+        Task {
+            let preview = await CatchReader.preview(data)
+            withAnimation(.easeOut(duration: 0.2)) { frozen = preview }
+            return preview
+        }
     }
 
     /// The same catch, read again from a crop of its photo (#94): where and when it was caught,
