@@ -1220,6 +1220,8 @@ struct CatchView: View, Equatable {
             Haptics.shared.nope()
             return
         }
+        // From the shutter on, not once the number's read: where you stood, and in sooner.
+        let place = geotag ? Task { await LocationService.shared.geotag() } : nil
         if !isBurst { pauseCamera() }
         // Keep only what's inside the brackets (plus a little breathing room), turned with the
         // photo: on a phone, whichever way it's held (`Viewfinder.region` maps what the screen
@@ -1241,11 +1243,10 @@ struct CatchView: View, Equatable {
                 record?.update { $0.crop = "brackets \(frame.integral) in \(size.width)×\(size.height) viewfinder" }
             }
         }
-        guard isBurst else { return await begin(with: data, fromCamera: true, record: record, full: wholeShot) }
+        guard isBurst else { return await begin(with: data, fromCamera: true, record: record, full: wholeShot, place: place) }
         // Rapid fire: into the stack, read in the background, and the camera carries on.
         let nearby = live.fresh() != nil ? live.nearby : []
-        router.burst.add(data, fromCamera: true, date: Date(), mode: mode, nearby: nearby,
-                         geotag: geotag ? Task { await LocationService.shared.geotag() } : nil,
+        router.burst.add(data, fromCamera: true, date: Date(), mode: mode, nearby: nearby, geotag: place,
                          full: wholeShot, record: record, manual: manualMap())
     }
 
@@ -1379,7 +1380,8 @@ struct CatchView: View, Equatable {
     }
 
     private func begin(with data: Data, fromCamera: Bool, record: DebugRecord? = nil,
-                       presentAfter: ContinuousClock.Instant? = nil, full: FullShot? = nil) async {
+                       presentAfter: ContinuousClock.Instant? = nil, full: FullShot? = nil,
+                       place: Task<Geotag?, Never>? = nil) async {
         if !fromCamera { pauseCamera() }
         let preview = freeze(data)
         let record = record ?? DebugRecord.begin(source: fromCamera ? "camera" : "import", mode: mode)
@@ -1389,7 +1391,7 @@ struct CatchView: View, Equatable {
         d.preview = await preview.value
         d.full = full
         if fromCamera {
-            if geotag { d.geotag = Task { await LocationService.shared.geotag() } }
+            d.geotag = place
         } else {
             let meta = PhotoStore.metadata(data)
             if let date = meta.date { d.date = date }
