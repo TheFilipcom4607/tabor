@@ -30,6 +30,7 @@ private final class StatsCache {
     private var periodStats: PeriodStats?
     private var rarestOwned = 0
 
+    @MainActor
     func snapshot(sightings: [Sighting], period: StatsPeriod, catalog: FleetCatalog) -> Snapshot {
         let next = Self.fingerprint(for: sightings)
         if next != fingerprint {
@@ -72,10 +73,16 @@ private final class StatsCache {
                         periodStats: resolvedStats, rarestOwned: rarestOwned)
     }
 
+    @MainActor
     private static func fingerprint(for sightings: [Sighting]) -> Int {
         var hasher = Hasher()
         hasher.combine(sightings.count)
         hasher.combine(Calendar.current.startOfDay(for: .now))
+        // `BookState` has hashed the same fields already, and this runs on every tap in here.
+        if BookState.shared.ready {
+            hasher.combine(BookState.shared.meKey)
+            return hasher.finalize()
+        }
         for s in sightings {
             hasher.combine(s.id)
             hasher.combine(s.number)
