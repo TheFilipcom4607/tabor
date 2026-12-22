@@ -407,14 +407,16 @@ private final class MeFigures {
     func of(_ sightings: [Sighting], catalog: FleetCatalog) -> Figures {
         let today = Calendar.current.startOfDay(for: Date())
         let bookState = BookState.shared
-        // Fast O(1) path before scanning every SwiftData object for `isDeleted`: when `BookChores`
+        // Fast O(1) path before scanning every SwiftData object for `isDeleted`: when `BookState`
         // reports the same `meKey`, count and day, nothing changed or was deleted.
         if fingerprint != nil, today == day, bookState.ready,
            sharedMeKey == bookState.meKey, builtFrom.count == sightings.count {
             return figures
         }
         let deleted = builtFromDeleted
-        let next = Self.fingerprint(for: sightings, day: today)
+        // `BookState` has hashed the same fields already.
+        let next = bookState.ready ? Fingerprint(count: sightings.count, digest: bookState.meKey, day: today)
+            : Self.fingerprint(for: sightings, day: today)
         if next == fingerprint, !deleted {
             if bookState.ready { sharedMeKey = bookState.meKey }
             return figures
