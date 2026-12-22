@@ -28,8 +28,8 @@ What helps most:
 ## A wrong or missing vehicle
 
 Say which vehicle and what's wrong, and add a source: a link (Warszawikia,
-TransInfo, the KMKM club, tramwar.pl, ZTM's vehicle database), or a photo with the
-fleet number on it. If you saw it on the live map, say when and on which line.
+phototrans.eu, TransInfo, the KMKM club, tramwar.pl), or a photo with the fleet
+number on it. If you saw it on the live map, say when and on which line.
 Nothing goes into the book without a source.
 
 Vehicles the city adds to its own list usually show up by themselves within a day,
@@ -43,13 +43,27 @@ time, so some ideas wait a while, and some don't happen. Every one gets read.
 
 ## Pull requests
 
-For anything bigger than a small fix, open an issue first, so we agree on the
-approach before you spend your time on it.
+Help is very welcome, and a small fix for a bug can come straight as a pull request.
+
+**For anything bigger, open an issue first.** That means a new feature, a change to how
+something looks or works, or anything that touches many screens. We'll agree on whether
+it fits TABOR and how to do it before you spend your time on it. Most big projects work
+this way, and for the same reason: everything that goes in has to be looked after for
+years. A big pull request nobody talked about first will probably be closed, even if
+it's well made.
+
+**Keep each one small: one thing per pull request.** Split a big change into parts that
+make sense on their own. A small one gets read and merged much sooner, and one part we
+disagree on doesn't hold up the rest.
+
+Before you send it:
 
 - **Building:** see [Install](README.md#install). Set your own team under Signing &
   Capabilities, but leave that change out of the pull request.
-- **Tests:** run `swift test` before you send it, and add a test when you change
-  something in `Tabor/Core`.
+- **Tests:** run `swift test`, and add a test when you change something in
+  `Tabor/Core`.
+- **On a real iPhone:** try it on one, not only in the simulator, and say which iPhone
+  and iOS version. The camera, speed and battery only show there.
 - **Fleet data:** never edit `fleet.json` by hand. Change the lists in
   `scripts/fetch_fleet.py`, run `python3 scripts/fetch_fleet.py --offline`, and
   commit both. A check fails any `fleet.json` the script doesn't build.
@@ -58,7 +72,7 @@ approach before you spend your time on it.
 - **Style:** match the code around your change. Comments explain why, in plain words.
   A commit subject says what the change does, e.g. "Keep the stop list smooth on a
   busy map", and the body says why.
-- **Size:** one thing per pull request, with a screenshot for anything you can see.
+- **Screenshots:** add one for anything you can see.
 
 By sending a pull request, you're OK with your change becoming part of TABOR,
 App Store version included.
