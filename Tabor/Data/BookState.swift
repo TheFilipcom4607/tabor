@@ -58,6 +58,13 @@ final class BookState {
         }
     }
 
+    /// The book with everything saved so far in it, once a read under way is done.
+    func current() async -> [BookRow] {
+        if !ready { bookChanged() }
+        await reading?.value
+        return rows
+    }
+
     nonisolated private static func read() -> ([BookRow], Keys)? {
         // A context of its own: the screens' one belongs to the main thread.
         guard let book = try? ModelContext(TaborStore.container).fetch(FetchDescriptor<Sighting>()) else { return nil }

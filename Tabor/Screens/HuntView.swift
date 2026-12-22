@@ -1935,8 +1935,8 @@ struct HuntView: View, Equatable {
                     bookRead = true
                     bookKey = currentBookKey
                 } else {
-                    let fetched = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
-                    recordsToCount = fetched.map(\.record)
+                    recordsToCount = bookState.ready ? bookState.rows.map(\.record)
+                        : ((try? context.fetch(FetchDescriptor<Sighting>())) ?? []).map(\.record)
                 }
             }
 

@@ -71,6 +71,15 @@ struct BookBefore {
     var stats = CollectionStats(sightings: [])
     /// Days in a row, counting this catch's day.
     var streak = 0
+
+    /// The book as it is now, for a catch made on `date`. Counted off the main thread, which
+    /// is about to bring the reveal in.
+    static func now(for date: Date) async -> BookBefore {
+        let rows = await BookState.shared.current()
+        return await Task.detached(priority: .userInitiated) {
+            BookBefore(stats: CollectionStats(sightings: rows.map(\.record)), streak: Streak.days(rows.map(\.date) + [date]))
+        }.value
+    }
 }
 
 struct CatchView: View, Equatable {
@@ -1320,8 +1329,7 @@ struct CatchView: View, Equatable {
         d.date = shot.date
         d.geotag = p.geotag
         d.full = p.full
-        let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
-        d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
+        d.book = await .now(for: d.date)
         router.draft = d
     }
 
@@ -1391,8 +1399,7 @@ struct CatchView: View, Equatable {
                 d.geotag = Task { await LocationService.shared.geotag(CLLocation(latitude: lat, longitude: lon)) }
             }
         }
-        let book = (try? context.fetch(FetchDescriptor<Sighting>())) ?? []
-        d.book = BookBefore(stats: book.stats, streak: Streak.days(book.map(\.date) + [d.date]))
+        d.book = await .now(for: d.date)
         if let presentAfter { try? await Task.sleep(until: presentAfter) }
         router.draft = d
     }
