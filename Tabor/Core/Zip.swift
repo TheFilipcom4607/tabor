@@ -3,12 +3,20 @@ import Foundation
 import Compression
 #endif
 
-public enum ZipError: Error, Equatable {
+public enum ZipError: Error, LocalizedError, Equatable {
     case notAZip
     case corrupt
     case tooLarge
     case unsupported(method: UInt16)
     case missing(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .notAZip: BackupError.missingManifest.errorDescription
+        case .tooLarge: String(localized: "The backup is over 4 GB, too big for one ZIP.")
+        case .corrupt, .unsupported, .missing: String(localized: "The file is damaged.")
+        }
+    }
 }
 
 /// Minimal ZIP writer for backups. Entries are stored, not deflated (photos are already

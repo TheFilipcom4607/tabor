@@ -84,9 +84,14 @@ enum Fleet {
 enum TaborStore {
     static let models: [any PersistentModel.Type] = [Sighting.self, ManualAssignment.self]
 
+    static var container: ModelContainer { opened.container }
+    /// The book wouldn't open, and `container` is an empty one kept in memory: `LaunchGate`
+    /// says so instead of showing the app, and the files stay as they are for the next launch.
+    static var failed: Bool { opened.failed }
+
     /// Syncs through iCloud when the app has the CloudKit entitlement and the user is signed
     /// in; otherwise (or if the CloudKit store can't open) the same store stays local.
-    static let container: ModelContainer = {
+    private static let opened: (container: ModelContainer, failed: Bool) = {
         let schema = Schema(models)
         // `groupContainer: .none` keeps the store where it has always been: the default,
         // `.automatic`, would move it into the widget's App Group and strand existing catches.
@@ -94,19 +99,13 @@ enum TaborStore {
             try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, groupContainer: .none,
                                                                                cloudKitDatabase: cloud))
         }
-        let container: ModelContainer
-        if let synced = try? open(.automatic) {
-            container = synced
-        } else {
-            do {
-                container = try open(.none)
-            } catch {
-                fatalError("Can't open the catch store: \(error)")
-            }
+        guard let container = (try? open(.automatic)) ?? (try? open(.none)) else {
+            let empty = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+            return (try! ModelContainer(for: schema, configurations: empty), true)
         }
         // Before any screen reads the book, so nothing shows a catch under a model it left.
         followSplits(in: ModelContext(container), catalog: Fleet.catalog)
-        return container
+        return (container, false)
     }()
 
     static let splitsSeenKey = "huntSplitsSeen"
@@ -378,10 +377,22 @@ extension ModelContext {
         }
     }
 
-    /// Deletes a sighting with its photo and sticker files.
-    func deleteSighting(_ s: Sighting) {
-        [s.photoFile, s.stickerFile].compactMap { $0 }.forEach(PhotoStore.delete)
-        delete(s)
+    /// Deletes sightings, then their photo and sticker files, once the book is saved without
+    /// them. Throws with everything still in the book when it couldn't be (a full phone).
+    func remove(_ sightings: [Sighting]) throws {
+        let files = sightings.flatMap { [$0.photoFile, $0.stickerFile] }.compactMap { $0 }
+        sightings.forEach { delete($0) }
+        try saveOrRollBack()
+        files.forEach(PhotoStore.delete)
+    }
+
+    func saveOrRollBack() throws {
+        do {
+            try save()
+        } catch {
+            rollback()
+            throw error
+        }
     }
 }
 

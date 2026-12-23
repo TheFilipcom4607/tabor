@@ -13,22 +13,30 @@ enum BackupService {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("TABOR backup \(stamp.string(from: manifest.exported)).zip")
         try? FileManager.default.removeItem(at: url)
-        let zip = try ZipWriter(url: url)
-        try zip.add(path: BackupManifest.fileName, data: manifest.encoded(), modified: manifest.exported)
-        for file in manifest.files {
-            // One file at a time, so memory stays flat however big the book is.
-            try autoreleasepool {
-                guard let data = try? Data(contentsOf: PhotoStore.url(file)) else { return }
-                try zip.add(path: BackupManifest.photosFolder + file, data: data)
+        do {
+            let zip = try ZipWriter(url: url)
+            try zip.add(path: BackupManifest.fileName, data: manifest.encoded(), modified: manifest.exported)
+            for file in manifest.files {
+                // One file at a time, so memory stays flat however big the book is.
+                try autoreleasepool {
+                    guard let data = try? Data(contentsOf: PhotoStore.url(file)) else { return }
+                    try zip.add(path: BackupManifest.photosFolder + file, data: data)
+                }
             }
+            try zip.finish()
+        } catch {
+            // Half a backup would only take up the room that ran out.
+            try? FileManager.default.removeItem(at: url)
+            throw error
         }
-        try zip.finish()
         return url
     }
 
     /// Reads a backup and restores the photos it carries; the caller inserts the records. A
     /// picture that can't be read is left out and counted: one used to stop the whole restore.
-    static func read(_ url: URL) throws -> (manifest: BackupManifest, damaged: Int) {
+    /// `written` are the pictures it put on disk, for the caller to take back if the records
+    /// can't be saved; when it fails itself, it leaves none.
+    static func read(_ url: URL) throws -> (manifest: BackupManifest, damaged: Int, written: [String]) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let zip = try ZipReader(url: url)
@@ -37,15 +45,22 @@ enum BackupService {
         // Photos sit next to the manifest (inside a folder if the ZIP was re-made by Finder).
         let root = String(path.dropLast(BackupManifest.fileName.count))
         var damaged = 0
-        for file in manifest.files where isPlainName(file) && !PhotoStore.exists(file) {
-            try autoreleasepool {
-                let entry = root + BackupManifest.photosFolder + file
-                guard zip.contains(entry) else { return }
-                guard let data = try? zip.read(entry) else { damaged += 1; return }
-                try PhotoStore.write(data, name: file)
+        var written: [String] = []
+        do {
+            for file in manifest.files where isPlainName(file) && !PhotoStore.exists(file) {
+                try autoreleasepool {
+                    let entry = root + BackupManifest.photosFolder + file
+                    guard zip.contains(entry) else { return }
+                    guard let data = try? zip.read(entry) else { damaged += 1; return }
+                    try PhotoStore.write(data, name: file)
+                    written.append(file)
+                }
             }
+        } catch {
+            written.forEach(PhotoStore.delete)
+            throw error
         }
-        return (manifest, damaged)
+        return (manifest, damaged, written)
     }
 
     static func manifest(sightings: [Sighting], manual: [ManualAssignment]) -> BackupManifest {
@@ -89,7 +104,7 @@ extension ModelContext {
         for a in merged.manual {
             insert(ManualAssignment(number: a.number, modelId: Fleet.catalog.moved(modelId: a.modelId, number: a.number) ?? a.modelId))
         }
-        try save()
+        try saveOrRollBack()
         return merged.sightings.count
     }
 

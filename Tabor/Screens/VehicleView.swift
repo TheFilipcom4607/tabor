@@ -15,6 +15,7 @@ struct VehicleView: View {
     @State private var canPickStyle = false
     @AppStorage("shareStyle") private var shareStyle: ShareCard.Style = .sticker
     @State private var editing: Sighting?
+    @State private var deleteFailed = false
     @Environment(SightingUndo.self) private var undo
     /// czynaczas.pl's note on this vehicle, when it has one.
     @State private var remark: VehicleRemark?
@@ -336,6 +337,7 @@ struct VehicleView: View {
             guard let model = Fleet.catalog.model(id: modelId) else { return }
             remark = await RemarkService.remark(kind: model.kind, number: number, model: model)
         }
+        .deleteFailedAlert($deleteFailed)
         .sheet(item: $editing) { s in
             EditSightingSheet(sighting: s) { moved in
                 // The sighting now belongs to another vehicle: follow it there.
@@ -468,8 +470,12 @@ struct VehicleView: View {
 
     /// No dialog: it goes at once, and the toast at the bottom can bring it back.
     private func delete(_ s: Sighting, wasLast: Bool) {
-        withAnimation { undo.delete(s, in: context, closingPage: wasLast) }
         Haptics.shared.nope()
+        do {
+            try withAnimation { try undo.delete(s, in: context, closingPage: wasLast) }
+        } catch {
+            return deleteFailed = true
+        }
         // Its only sighting: the vehicle has left the book, so its page goes too.
         if wasLast { dismiss() }
     }

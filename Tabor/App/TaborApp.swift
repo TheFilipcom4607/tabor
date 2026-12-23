@@ -62,19 +62,46 @@ struct LaunchGate: View {
     @AppStorage(Self.onboardedKey) private var onboarded = false
 
     var body: some View {
-        if onboarded {
+        if TaborStore.failed {
+            BookWontOpen()
+        } else if onboarded {
             RootView()
                 .transition(.opacity)
         } else {
-            UnonboardedGate { withAnimation(.easeInOut(duration: 0.35)) { onboarded = true } }
+            UnonboardedGate(hasCatches: { onboarded = true }) { withAnimation(.easeInOut(duration: 0.35)) { onboarded = true } }
                 .transition(.opacity)
         }
+    }
+}
+
+/// The book's file wouldn't open (`TaborStore.failed`). Nothing else of the app comes up: it
+/// would show an empty book, on the widgets too, and a catch stuck in now would be gone by
+/// the next launch.
+private struct BookWontOpen: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("Couldn't open your book")
+                .font(TaborFont.grotesk(24, 700))
+                .foregroundStyle(Palette.ink)
+            Text("Nothing has been deleted. Your phone may be out of storage: free some up, then close TABOR completely and open it again.")
+            Text("Don't delete TABOR, or your book goes with it. If this keeps coming back, write to me:")
+            Link("tabor@thefilip.com", destination: URL(string: "mailto:tabor@thefilip.com")!)
+                .font(TaborFont.grotesk(15, 600))
+                .tint(Palette.yellow)
+        }
+        .font(TaborFont.grotesk(15, 400))
+        .foregroundStyle(Palette.sub)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.bg.ignoresSafeArea())
     }
 }
 
 /// Only attached while `onboarded` is false, so onboarded launches avoid a root `@Query`
 /// that would otherwise re-evaluate `LaunchGate` whenever the book changes.
 private struct UnonboardedGate: View {
+    let hasCatches: () -> Void
     let finish: () -> Void
     @Query(Self.oneCatch) private var anyCatch: [Sighting]
 
@@ -86,8 +113,8 @@ private struct UnonboardedGate: View {
 
     var body: some View {
         if !anyCatch.isEmpty {
-            RootView()
-                .transition(.opacity)
+            // Remembered, or deleting the last catch would bring the onboarding back.
+            Palette.bg.ignoresSafeArea().onAppear(perform: hasCatches)
         } else {
             OnboardingView(done: finish)
                 .transition(.opacity)
@@ -265,7 +292,7 @@ struct RootView: View {
                 UndoToast {
                     let reopen = undo.closedPage
                     Haptics.shared.tick()
-                    guard let back = withAnimation(.snappy, { undo.undo(in: context) }) else { return }
+                    guard let back = withAnimation(.snappy, { undo.undo(in: context) }) else { return Haptics.shared.nope() }
                     if reopen { router.openVehicle(modelId: back.modelId, number: back.number) }
                 }
                 .padding(.bottom, 12)

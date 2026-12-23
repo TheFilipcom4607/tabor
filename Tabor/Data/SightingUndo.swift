@@ -67,13 +67,20 @@ final class SightingUndo {
 
     static let seconds = 5.0
 
-    func delete(_ s: Sighting, in context: ModelContext, closingPage: Bool) {
+    /// Throws when it couldn't be saved: the sighting is still in the book.
+    func delete(_ s: Sighting, in context: ModelContext, closingPage: Bool) throws {
         // A newer delete: the one before it is gone for good.
         finish()
-        pending = Snapshot(s)
-        closedPage = closingPage
+        let gone = Snapshot(s)
         context.delete(s)
-        try? context.save()
+        try context.saveOrRollBack()
+        pending = gone
+        closedPage = closingPage
+        expire()
+    }
+
+    private func expire() {
+        expiry?.cancel()
         expiry = Task {
             try? await Task.sleep(for: .seconds(Self.seconds))
             guard !Task.isCancelled else { return }
@@ -81,14 +88,18 @@ final class SightingUndo {
         }
     }
 
-    /// Puts it back; nil if there was nothing to bring back.
+    /// Puts it back; nil if there was nothing to bring back, or it couldn't be saved, and then
+    /// the toast stays for another try.
     func undo(in context: ModelContext) -> Snapshot? {
         guard let p = pending else { return nil }
+        context.insert(p.sighting())
+        guard (try? context.saveOrRollBack()) != nil else {
+            expire()
+            return nil
+        }
         expiry?.cancel()
         expiry = nil
         pending = nil
-        context.insert(p.sighting())
-        try? context.save()
         return p
     }
 
@@ -99,6 +110,17 @@ final class SightingUndo {
         guard let p = pending else { return }
         pending = nil
         [p.photoFile, p.stickerFile].compactMap { $0 }.forEach(PhotoStore.delete)
+    }
+}
+
+extension View {
+    /// A delete that couldn't be saved: everything is still in the book.
+    func deleteFailedAlert(_ shown: Binding<Bool>) -> some View {
+        alert("Couldn't delete it", isPresented: shown) {
+            Button("OK") {}
+        } message: {
+            Text("Your phone may be out of storage. Free some up, then try again.")
+        }
     }
 }
 

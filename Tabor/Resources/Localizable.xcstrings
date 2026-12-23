@@ -12555,6 +12555,76 @@
           }
         }
       }
+    },
+    "Couldn't open your book": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się otworzyć albumu"
+          }
+        }
+      }
+    },
+    "Nothing has been deleted. Your phone may be out of storage: free some up, then close TABOR completely and open it again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic nie zostało usunięte. W telefonie może brakować miejsca: zwolnij trochę, a potem całkiem zamknij TABOR i otwórz go jeszcze raz."
+          }
+        }
+      }
+    },
+    "Don't delete TABOR, or your book goes with it. If this keeps coming back, write to me:": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie usuwaj TABORU, bo razem z nim zniknie album. Jeśli to się powtarza, napisz do mnie:"
+          }
+        }
+      }
+    },
+    "Couldn't delete it": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się usunąć"
+          }
+        }
+      }
+    },
+    "Your phone may be out of storage. Free some up, then try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W telefonie może brakować miejsca. Zwolnij trochę i spróbuj jeszcze raz."
+          }
+        }
+      }
+    },
+    "The backup is over 4 GB, too big for one ZIP.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopia ma ponad 4 GB, to za dużo na jeden ZIP."
+          }
+        }
+      }
+    },
+    "The file is damaged.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plik jest uszkodzony."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

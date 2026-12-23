@@ -1000,6 +1000,7 @@ struct SettingsSheet: View {
     @State private var backingUp = false
     @State private var importing = false
     @State private var backupMessage: String?
+    @State private var deleteFailed = false
     @State private var storage: StorageUsage.Breakdown?
     @State private var showControlHowTo = false
     @State private var showWidgetHowTo = false
@@ -1179,6 +1180,7 @@ struct SettingsSheet: View {
         } message: {
             Text(backupMessage ?? "")
         }
+        .deleteFailedAlert($deleteFailed)
         .confirmationDialog("Delete all \(allSightings.count) catches?", isPresented: $confirmWipe, titleVisibility: .visible) {
             Button("Delete everything in the book", role: .destructive) { wipeBook() }
         } message: {
@@ -1219,11 +1221,16 @@ extension SettingsSheet {
 extension SettingsSheet {
     /// Debug: start the book from scratch.
     func wipeBook() {
-        try? context.delete(model: Sighting.self)
-        try? context.delete(model: ManualAssignment.self)
-        try? context.save()
-        PhotoStore.deleteAll()
         Haptics.shared.nope()
+        // Row by row: on a full phone `delete(model:)` does nothing and doesn't say so, and the
+        // photos went anyway.
+        manual.forEach { context.delete($0) }
+        do {
+            try context.remove(allSightings)
+        } catch {
+            return deleteFailed = true
+        }
+        PhotoStore.deleteAll()
         Task { await measureStorage() }
     }
 }
@@ -1344,8 +1351,14 @@ extension SettingsSheet {
             let result = await Task.detached { Result { try BackupService.read(url) } }.value
             backingUp = false
             do {
-                let (manifest, damaged) = try result.get()
-                let added = try context.restore(manifest, into: allSightings, manual: manual)
+                let (manifest, damaged, written) = try result.get()
+                let added: Int
+                do {
+                    added = try context.restore(manifest, into: allSightings, manual: manual)
+                } catch {
+                    written.forEach(PhotoStore.delete)
+                    throw error
+                }
                 Haptics.shared.completed()
                 backupMessage = added == 0 ? String(localized: "Everything in that backup is already in your book.")
                     : String(localized: "Added \(added) sightings to your book.")
