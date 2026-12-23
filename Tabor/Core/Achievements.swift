@@ -214,8 +214,7 @@ public enum Achievements {
     }
 
     static func lines(_ c: Context) -> Achievement {
-        let lines = Set(c.sightings.compactMap { $0.line?.trimmingCharacters(in: .whitespaces).uppercased() }
-            .filter { !$0.isEmpty })
+        let lines = Set(c.sightings.compactMap(\.lineName))
         return tiered(id: "lines", title: String(localized: "Line hopper"), symbol: "signpost.right.and.left.fill", value: lines.count,
                       thresholds: [10, 50, 100, 200]) { String(localized: "Caught on \($0) different lines") }
     }
@@ -236,11 +235,11 @@ public enum Achievements {
         guard c.catalog.models.contains(where: { m in (m.liveries ?? [:]).keys.contains { Int($0).flatMap { special(m, $0) } != nil } })
             || !c.catalog.wraps.isEmpty
         else { return nil }
-        let painted = c.stats.vehicles.compactMap { v in
+        let painted = (c.stats.vehicles.compactMap { v in
             c.catalog.model(id: v.modelId).flatMap { special($0, v.number) }.map { Achievement.Proof(modelId: v.modelId, number: v.number, note: $0.name) }
         } + c.stats.vehicles.flatMap { v in
             v.wraps.sorted().compactMap(c.catalog.wrap(id:)).map { Achievement.Proof(modelId: v.modelId, number: v.number, note: $0.nameDisplay) }
-        }
+        })
         .sorted { $0.number < $1.number }
         return tiered(id: "special-livery", title: String(localized: "Dressed up"), symbol: "paintbrush.fill",
                       value: painted.count, thresholds: [1, 3], proof: painted) {
@@ -322,7 +321,8 @@ public enum Achievements {
     /// MZA's 2026 diesels, #63xx) the Urbino 18 were built as both a III and a IV, and each is
     /// mostly one of them, so it's a real hunt.
     static func facelift(_ c: Context) -> Achievement? {
-        let models = c.catalog.models.filter { $0.regular && $0.generations.count >= 2 }
+        // One that has left Warsaw still counts, as for the veterans: both are in your book.
+        let models = c.catalog.models.filter { $0.serviceStock && $0.generations.count >= 2 }
         guard !models.isEmpty else { return nil }
         // Per model, your first catch of each generation; the model with the most is the closest.
         let firsts = { (m: VehicleModel) -> [(UrbinoGeneration, SightingRecord)] in
@@ -350,6 +350,8 @@ public enum Achievements {
                 guard numbers.count >= 2 else { continue }
                 let have = numbers.filter(mine.contains).count
                 guard have > 0 else { continue }
+                // All gone and never finished: nothing to be close to.
+                if have < numbers.count, m.inService(b).isEmpty { continue }
                 if best.map({ have * $0.size > $0.have * numbers.count }) ?? true {
                     best = (have, numbers.count, [b.year.map(String.init), m.name].compactMap { $0 }.joined(separator: " "))
                 }
@@ -369,6 +371,7 @@ public enum Achievements {
             guard numbers.count >= 2 else { continue }
             let have = numbers.filter(mine.contains).count
             guard have > 0 else { continue }
+            if have < numbers.count, m.retiredOut { continue }
             if best.map({ have * $0.size > $0.have * numbers.count }) ?? true { best = (have, numbers.count, m.name) }
         }
         return Achievement(id: "model-complete", title: String(localized: "Complete set"),
@@ -455,10 +458,11 @@ public enum Achievements {
             guard let m = c.model(s), m.serviceStock else { return nil }
             return m.batch(containing: s.number)?.operator ?? m.operators.first
         }
-        // Your first catch from each operator.
+        // Your first catch from each operator. One that has left isn't in the goal, so it doesn't
+        // stand in for one you're missing.
         var first: [String: SightingRecord] = [:]
         for s in c.sightings.sorted(by: { $0.date < $1.date }) {
-            if let o = op(s), first[o] == nil { first[o] = s }
+            if let o = op(s), all.contains(o), first[o] == nil { first[o] = s }
         }
         let proof = first.sorted { $0.key < $1.key }
             .map { o, s in Achievement.Proof(modelId: s.modelId, number: s.number, note: o.uppercased()) }
@@ -516,15 +520,14 @@ public enum Achievements {
     }
 
     static func busyStreet(_ c: Context) -> Achievement {
-        let line = { (s: SightingRecord) in s.line?.trimmingCharacters(in: .whitespaces).uppercased() }
-        let perStreet = Dictionary(grouping: c.sightings.filter { $0.street != nil && $0.line != nil }.sorted { $0.date < $1.date }) {
+        let perStreet = Dictionary(grouping: c.sightings.filter { $0.street != nil && $0.lineName != nil }.sorted { $0.date < $1.date }) {
             $0.street!.lowercased()
         }
-        let busiest = perStreet.values.max { Set($0.compactMap(line)).count < Set($1.compactMap(line)).count } ?? []
+        let busiest = perStreet.values.max { Set($0.compactMap(\.lineName)).count < Set($1.compactMap(\.lineName)).count } ?? []
         // A vehicle per line, on the street with the most of them.
         var lines = Set<String>()
-        let proof = busiest.filter { s in line(s).map { lines.insert($0).inserted } ?? false }
-            .map { Achievement.Proof(modelId: $0.modelId, number: $0.number, note: String(localized: "LINE \(line($0) ?? "")")) }
+        let proof = busiest.filter { s in s.lineName.map { lines.insert($0).inserted } ?? false }
+            .map { Achievement.Proof(modelId: $0.modelId, number: $0.number, note: String(localized: "LINE \($0.lineName ?? "")")) }
         return Achievement(id: "busy-street", title: String(localized: "Busy street"), detail: String(localized: "5 different lines caught on one street"),
                            symbol: "road.lanes", progress: lines.count, goal: 5, proof: proof)
     }

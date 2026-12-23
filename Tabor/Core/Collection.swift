@@ -40,6 +40,12 @@ public struct SightingRecord: Hashable, Sendable {
         self.pairedWith = pairedWith
         self.wrap = wrap
     }
+
+    /// The line however it was typed: "n14" and "N14" are one.
+    public var lineName: String? {
+        let name = line?.trimmingCharacters(in: .whitespaces).uppercased() ?? ""
+        return name.isEmpty ? nil : name
+    }
 }
 
 public struct OwnedVehicle: Hashable, Sendable {

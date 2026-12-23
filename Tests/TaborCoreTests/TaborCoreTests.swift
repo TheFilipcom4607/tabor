@@ -843,6 +843,11 @@ private func any(_ modelId: String? = nil, number: Int? = nil, date: Date = day(
     let street = ["105", "112", "119", "N14", "4"].map { any(line: $0, street: "Puławska") }
     #expect(eval(street)["busy-street"]!.earned)
     #expect(eval(street.dropLast() + [any(line: "4", street: "Marszałkowska")])["busy-street"]!.progress == 4)
+    // "n14", "N14 " and "N14" are one line, in the stats too.
+    let typed = [any(line: "n14", street: "Marszałkowska"), any(line: "N14 ", street: "Marszałkowska"), any(line: "N14", street: "Marszałkowska")]
+    #expect(eval(typed)["busy-street"]!.progress == 1)
+    let stats = PeriodStats(typed, period: .all, catalog: catalog)
+    #expect(stats.lines == 1 && stats.topLines.map(\.name) == ["N14"])
 }
 
 @Test func weatherBadges() {

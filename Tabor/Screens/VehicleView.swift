@@ -502,7 +502,7 @@ struct VehicleView: View {
     /// Most recent line first, no repeats.
     private func orderedLines(_ list: [Sighting]) -> [String] {
         var seen = Set<String>()
-        return list.compactMap(\.line).filter { seen.insert($0).inserted }
+        return list.compactMap(\.record.lineName).filter { seen.insert($0).inserted }
     }
 
     static let dayMonth: DateFormatter = {

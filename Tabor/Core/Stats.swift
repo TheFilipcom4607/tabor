@@ -171,7 +171,7 @@ public struct PeriodStats: Sendable {
         let days = Dictionary(grouping: events) { calendar.startOfDay(for: $0.date) }
         perDay = days.mapValues(\.count)
         daysOut = days.count
-        lines = Set(events.compactMap(\.line)).count
+        lines = Set(events.compactMap(\.lineName)).count
         wraps = Set(inPeriod.compactMap { r in r.wrap.map { "\(r.modelId)#\(r.number)#\($0)" } }).count
 
         let models = vehicleList.map { (v: $0, model: catalog.model(id: $0.modelId)) }
@@ -206,7 +206,7 @@ public struct PeriodStats: Sendable {
             .map { ModelCount(modelId: $0.key, catches: $0.value.count, owned: ownedByModel[$0.key]?.count ?? 0) }
             .sorted { $0.catches != $1.catches ? $0.catches > $1.catches : $0.modelId < $1.modelId }
             .prefix(Self.topCount).map { $0 }
-        topLines = Self.rank(events.compactMap(\.line), limit: 6)
+        topLines = Self.rank(events.compactMap(\.lineName), limit: 6)
         topPlaces = Self.rank(events.compactMap(\.district))
         topDepots = Self.rank(batches.compactMap { $0.1.depotName.isEmpty ? nil : $0.1.depotName })
         operators = Self.rank(batches.compactMap { $0.1.operator }, limit: .max)
