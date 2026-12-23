@@ -1,7 +1,7 @@
 {
- "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-20), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
- "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-20), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-22 21:57 UTC",
+ "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-23), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
+ "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-23), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
+ "fetched": "2026-12-23 01:23 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -10,7 +10,7 @@
    "code": "Solaris Urbino 18",
    "kind": "BUS",
    "operators": ["MZA", "KM Łomianki"],
-   "fleet": 390,
+   "fleet": 388,
    "firstYear": 2008,
    "lastYear": 2026,
    "batches": [
@@ -192,7 +192,7 @@
      "operator": "MZA",
      "numbers": [
       8880, 8881, 8882, 8883, 8884, 8885, 8886, 8887, 8888, 8889,
-      8890, 8891, 8892, 8893, 8894, 8895, 8896, 8897, 8898, 8899
+      8890, 8891, 8892, 8893, 8895, 8896, 8897, 8898, 8899
      ]
     },
     {
@@ -202,7 +202,7 @@
      "operator": "MZA",
      "numbers": [
       8800, 8802, 8804, 8805, 8807, 8808,
-      8816, 8817,
+      8817,
       8823, 8824, 8825, 8826,
       8843
      ]
@@ -757,6 +757,13 @@
      "numbers": [8349]
     },
     {
+     "year": 2009,
+     "depotCode": "R-1",
+     "depotName": "Woronicza",
+     "operator": "MZA",
+     "numbers": [8894]
+    },
+    {
      "year": 2008,
      "depotCode": "R-4",
      "depotName": "Stalowa",
@@ -786,7 +793,7 @@
      "operator": "MZA",
      "numbers": [
       8809,
-      8810, 8812, 8815, 8818, 8819
+      8810, 8812, 8815, 8816, 8818, 8819
      ]
     }
    ]
@@ -1304,7 +1311,7 @@
    "code": "MAN A23",
    "kind": "BUS",
    "operators": ["MZA"],
-   "fleet": 130,
+   "fleet": 129,
    "firstYear": 2010,
    "lastYear": 2020,
    "batches": [
@@ -1335,7 +1342,7 @@
      "operator": "MZA",
      "numbers": [
       3400, 3401, 3402, 3403, 3404, 3405, 3406, 3407, 3408, 3409,
-      3410, 3411, 3412, 3413, 3414, 3415, 3416, 3417, 3418, 3419,
+      3410, 3411, 3412, 3413, 3414, 3415, 3416, 3417, 3419,
       3420, 3421, 3422, 3423, 3424, 3425, 3426, 3427, 3428, 3429,
       3430, 3431, 3432, 3433, 3434, 3435, 3436, 3437, 3438, 3439,
       3440, 3441, 3442, 3443, 3444, 3445, 3446, 3447, 3448, 3449,
@@ -1381,7 +1388,16 @@
      "source": "wawkom.waw.pl",
      "url": "https://wawkom.waw.pl/viewtopic.php?p=1177495#p1177495"
     }
-   }
+   },
+   "retiredBatches": [
+    {
+     "year": 2010,
+     "depotCode": "R-4",
+     "depotName": "Stalowa",
+     "operator": "MZA",
+     "numbers": [3418]
+    }
+   ]
   },
   {
    "id": "bus-solaris-urbino-12",

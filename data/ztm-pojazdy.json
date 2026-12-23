@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-20",
+"fetched": "2026-12-23",
 "source": "https://dane.um.warszawa.pl/api/action/get_ztm_pojazdy",
 "vehicles": [
 {
@@ -3650,15 +3650,6 @@
 {
 "kind": "BUS",
 "number": "3417",
-"idMarki": 28,
-"year": 2010,
-"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-4 \"Stalowa\" (R-13)",
-"colour": "RAL 1003+3020"
-},
-{
-"kind": "BUS",
-"number": "3418",
 "idMarki": 28,
 "year": 2010,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
@@ -13225,25 +13216,7 @@
 },
 {
 "kind": "BUS",
-"number": "8396",
-"idMarki": 36,
-"year": 2011,
-"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
-"colour": "7037+3020"
-},
-{
-"kind": "BUS",
 "number": "8397",
-"idMarki": 36,
-"year": 2011,
-"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-3 \"Ostrobramska\" (R-10)",
-"colour": "7037+3020"
-},
-{
-"kind": "BUS",
-"number": "8399",
 "idMarki": 36,
 "year": 2011,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
@@ -14467,15 +14440,6 @@
 },
 {
 "kind": "BUS",
-"number": "8816",
-"idMarki": 17,
-"year": 2008,
-"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-1 \"Woronicza\" (R-07)",
-"colour": "RAL 1004+3003"
-},
-{
-"kind": "BUS",
 "number": "8817",
 "idMarki": 17,
 "year": 2008,
@@ -14738,15 +14702,6 @@
 {
 "kind": "BUS",
 "number": "8893",
-"idMarki": 20,
-"year": 2009,
-"carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
-"depot": "R-1 \"Woronicza\" (R-07)",
-"colour": "RAL 1004+3003"
-},
-{
-"kind": "BUS",
-"number": "8894",
 "idMarki": 20,
 "year": 2009,
 "carrier": "Miejskie Zakłady Autobusowe Sp. z o.o.",
@@ -16088,6 +16043,15 @@
 {
 "kind": "BUS",
 "number": "9642",
+"idMarki": 5810,
+"year": 2026,
+"carrier": "Mobilis Sp. z o.o.",
+"depot": "Posag 7 Panien MOB",
+"colour": "RAL 1003+3020"
+},
+{
+"kind": "BUS",
+"number": "9643",
 "idMarki": 5810,
 "year": 2026,
 "carrier": "Mobilis Sp. z o.o.",
@@ -27423,8 +27387,8 @@
 "dlugosc": 10620,
 "rodzajZasilania": "EV",
 "zasilanie": "EV",
-"liczMiejscSiedzacychTab": 23,
-"liczMiejscTab": 73,
+"liczMiejscSiedzacychTab": 20,
+"liczMiejscTab": 72,
 "klimatyzacja": true,
 "podloga": "LF"
 },
