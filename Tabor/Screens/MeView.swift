@@ -1264,6 +1264,10 @@ extension SettingsSheet {
             Text("TABOR's code is public on [GitHub](https://github.com/TheFilipcom4607/tabor).")
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
+            // The Polish text links the Polish page.
+            Text("TABOR has a [website](https://zlaptabor.app/en), and a [blog](https://zlaptabor.app/blog) in Polish.")
+                .multilineTextAlignment(.center)
+                .padding(.top, 6)
             // The testers whose GitHub issues shaped the app (#76). Handles, so never translated.
             Text("Thanks to everyone who tested the beta, above all \(["Szpieg0", "Pepe-PL", "flyingkonstal"].formatted(.list(type: .and))).")
                 .multilineTextAlignment(.center)

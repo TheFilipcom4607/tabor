@@ -10224,6 +10224,16 @@
         }
       }
     },
+    "TABOR has a [website](https://zlaptabor.app/en), and a [blog](https://zlaptabor.app/blog) in Polish.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TABOR ma też [stronę](https://zlaptabor.app) i [blog](https://zlaptabor.app/blog) o warszawskich autobusach i tramwajach."
+          }
+        }
+      }
+    },
     "→ %@": {
       "comment": "HUNT card: where the run ends",
       "localizations": {

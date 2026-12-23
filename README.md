@@ -6,14 +6,14 @@
 <p>
   <strong>A free iPhone app for spotting Warsaw's buses and trams, like a Pokédex:<br>
   point the camera at one and its fleet number becomes a sticker.<br>
-  Almost 2,700 to catch.</strong>
+  About 2,700 to catch.</strong>
 </p>
 
 <p>
   <img src="https://img.shields.io/badge/iOS-18%2B-1d1d1f?style=flat-square&logo=apple&logoColor=white" alt="iOS 18 or later">
   <img src="https://img.shields.io/badge/Xcode-27-1d1d1f?style=flat-square&logo=xcode&logoColor=white" alt="Xcode 27">
   <img src="https://img.shields.io/badge/SwiftUI-1d1d1f?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/fleet-2%20703%20vehicles-1d1d1f?style=flat-square" alt="2 703 vehicles">
+  <img src="https://img.shields.io/badge/fleet-about%202%20700%20vehicles-1d1d1f?style=flat-square" alt="About 2 700 vehicles">
 </p>
 
 <p>
