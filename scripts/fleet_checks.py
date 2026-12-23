@@ -6,6 +6,7 @@ here changes the data, and a row closed by hand stays dismissed (--skip).
   the tabor-live Worker notes the last day each vehicle ran (GET /v1/bots), so a batch going
   quiet shows long before. A whole batch quiet is a LEAVING candidate. Only batches with a real
   share quiet (QUIET_MIN, QUIET_SHARE): one or two missing are usually just in for repairs.
+  Driver-training trams (TRAINING) don't count.
   Shown once the Worker has three weeks of days.
 - czynaczas.pl (hints, credited, one vehicle a row as his terms allow) against our book: a
   vehicle whose model isn't what he gives the rest of its model, a different year, and a coupled
@@ -26,6 +27,9 @@ ROOT = Path(__file__).resolve().parent.parent
 QUIET = timedelta(days=21)
 QUIET_MIN, QUIET_SHARE = 3, 0.25
 CODE = {"BUS": "3", "TRAM": "0"}
+# Driver-training trams ("nauka jazdy"): out on the streets, but on no line, so never on the feed.
+# Each from transphoto.org (its car pages or dated photos) and Wawkom, checked 2026-12-23.
+TRAINING = {("TRAM", n) for n in (1297, 1298, 1337, 1338, 1343, 1344, 1357, 1358, 1369, 1370)}
 
 
 def ranges(ns):
@@ -58,11 +62,12 @@ def quiet(fleet, bots, today):
         nums = {n for b in m["batches"] for n in b["numbers"]}
         trailers = set(m.get("trailers") or [])
         for b in m["batches"]:
-            gone = [n for n in b["numbers"] if n not in trailers and not ran(m["kind"], n)
+            numbers = [n for n in b["numbers"] if (m["kind"], n) not in TRAINING]
+            gone = [n for n in numbers if n not in trailers and not ran(m["kind"], n)
                     and not (n in partner and ran(m["kind"], partner[n]))
                     and not (m.get("coupled") and n not in partner and any(ran(m["kind"], x) for x in (n - 1, n + 1) if x in nums))]
-            if len(gone) >= max(QUIET_MIN, QUIET_SHARE * len(b["numbers"])):
-                out.append((m["name"], b.get("operator") or "?", b["year"], gone, len(b["numbers"])))
+            if len(gone) >= max(QUIET_MIN, QUIET_SHARE * len(numbers)):
+                out.append((m["name"], b.get("operator") or "?", b["year"], gone, len(numbers)))
     return out
 
 
