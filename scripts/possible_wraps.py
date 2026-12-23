@@ -218,7 +218,7 @@ def special_vehicles(path, fleet, today, skip):
         # A date can be missing: no start counts as out today, no end as still out.
         kind, start, end = kinds.get(kind), (s.get("start_date") or "")[:10], (s.get("expiration_date") or "")[:10]
         text = " ".join((s.get("detailsText") or s.get("text") or "").replace("|", "/").split())
-        if (not number.isdigit() or (end and end < today.isoformat()) or f"kod {code(s)}" in skip
+        if (not kind or not number.isdigit() or (end and end < today.isoformat()) or f"kod {code(s)}" in skip
                 or f"{kind} #{number} | {text}" in skip):
             continue
         # Trial buses have their own issue, "Autobusy na testach", with his entry in it.
@@ -284,16 +284,17 @@ def main():
     # Warsaw's day, not the runner's (UTC): a manual run between 23:00 and midnight Warsaw
     # would otherwise read yesterday's wrap windows.
     today = datetime.now(ZoneInfo("Europe/Warsaw")).date()
-    # Wraps already in, and running now: nothing to report about them.
-    known = {(w["kind"], str(w["number"])) for w in fleet.get("wraps", [])
-             if w["from"] <= today.isoformat() <= w["to"]}
+    # Wraps already in when the vehicle was seen: nothing to report about them. By that day, not
+    # today, as the feed keeps a sighting for days after a wrap ends.
+    known = lambda kind, number, seen: any(
+        (w["kind"], str(w["number"])) == (kind, number) and w["from"] <= seen[:10] <= w["to"] for w in fleet.get("wraps", []))
 
     lines, posts, special, failed = [], [], [], []
     if args.special and args.special.exists():
         special = special_vehicles(args.special, fleet, today, skip)
     try:
         lines = [x for x in event_lines()
-                 if (x[0], x[1]) not in known and f"{x[0]} #{x[1]} | {x[2]}" not in skip]
+                 if not known(x[0], x[1], x[3]) and f"{x[0]} #{x[1]} | {x[2]}" not in skip]
     except Exception as e:
         failed.append(f"the live feed ({e})")
     try:

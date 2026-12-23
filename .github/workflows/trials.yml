@@ -68,7 +68,8 @@ jobs:
           ROUTES_UPLOAD_TOKEN: ${{ secrets.ROUTES_UPLOAD_TOKEN }}
         run: python3 scripts/czynaczas.py hints "$RUNNER_TEMP/czynaczas.json"
 
-      # A feed that can't be read leaves no marker, so the issue is left as it is.
+      # A feed that can't be read leaves no marker, so the issue is left as it is. Nor does the
+      # issue's own text: it's the only memory of buses seen in the last 7 days.
       - name: Look for buses on trial in the live feed
         id: trials
         continue-on-error: true
@@ -77,9 +78,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           number=$(gh issue list --state open --search "in:title \"$TRIALS_TITLE\"" --json number,title \
-            --jq "map(select(.title == \"$TRIALS_TITLE\")) | .[0].number // empty" || true)
+            --jq "map(select(.title == \"$TRIALS_TITLE\")) | .[0].number // empty")
           if [ -n "$number" ]; then
-            gh issue view "$number" --json body --jq .body > previous.md 2>/dev/null || rm -f previous.md
+            gh issue view "$number" --json body --jq .body > previous.md
           fi
           python3 scripts/trial_buses.py trials.md previous.md --czynaczas "$RUNNER_TEMP/czynaczas.json"
           touch trials-checked
@@ -126,9 +127,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           number=$(gh issue list --state open --search "in:title \"$NEW_TITLE\"" --json number,title \
-            --jq "map(select(.title == \"$NEW_TITLE\")) | .[0].number // empty" || true)
+            --jq "map(select(.title == \"$NEW_TITLE\")) | .[0].number // empty")
           if [ -n "$number" ]; then
-            gh issue view "$number" --json body --jq .body > previous-new.md 2>/dev/null || rm -f previous-new.md
+            gh issue view "$number" --json body --jq .body > previous-new.md
           fi
           python3 scripts/new_numbers.py new.md previous-new.md --czynaczas "$RUNNER_TEMP/czynaczas.json"
           touch new-checked

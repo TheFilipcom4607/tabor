@@ -45,7 +45,8 @@ def tier(m):
         return "VINTAGE"
     if m.get("onTest"):
         return "ON TEST"
-    fleet = m["fleet"]
+    # Retired vehicles count, so a model keeps its rarity as they leave.
+    fleet = m["fleet"] + sum(len(b["numbers"]) for b in m.get("retiredBatches", []))
     return "LEGENDARY" if fleet <= 12 else "GOLD" if fleet <= 48 else "RARE" if fleet <= 80 else "COMMON"
 
 

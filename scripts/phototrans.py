@@ -44,7 +44,8 @@ class Phototrans:
         # (kind, number) → operator, in service and retired alike.
         self.operator = {}
         for key in ("models", "worksModels", "retiredModels"):
-            for m in fleet.get(key, []):
+            # Vintage ones first, so a regular bus that shares its number with one (#1983) wins.
+            for m in sorted(fleet.get(key, []), key=lambda m: not m.get("vintage")):
                 for b in m.get("batches", []) + m.get("retiredBatches", []):
                     for n in b["numbers"]:
                         self.operator[(m["kind"], n)] = b.get("operator")

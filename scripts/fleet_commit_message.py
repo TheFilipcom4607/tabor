@@ -79,17 +79,17 @@ def regular(m):
 
 
 def vehicles(d):
-    """(kind, number, works?) -> what the book says about it. Works cars can share a number
-    with a regular tram, so they're kept apart."""
+    """(kind, number, apart) -> what the book says about it. Works cars and club buses can share
+    a number with a regular vehicle (#1983 is a Yutong and the KMKM's Jelcz), so they're kept apart."""
     out = {}
     for m in models(d):
-        works = bool(m.get("works"))
+        apart = "works" if m.get("works") else "vintage" if m.get("vintage") else ""
         liveries = m.get("liveries", {})
         variants = {n: v["specs"] for v in m.get("variants", []) for n in v["numbers"]}
         generations = {n: ROMAN.get(g, g) for g, ns in m.get("generations", {}).items() for n in ns}
         for b in m["batches"]:
             for n in b["numbers"]:
-                out[(m["kind"], n, works)] = {
+                out[(m["kind"], n, apart)] = {
                     "id": m["id"], "name": m["name"],
                     "operator": b.get("operator", ""), "year built": b.get("year"),
                     "depot": " ".join(x for x in (b.get("depotCode"), b.get("depotName")) if x) or "none",
@@ -274,7 +274,7 @@ def message(old, new, old_city=None, new_city=None):
     if other:
         lines += [f"Also changed: {', '.join(other)}.", ""]
 
-    city = city_only(old_city, new_city, nv) if old_city and new_city else []
+    city = city_only(old_city, new_city, nv, set(new_keys + gone_keys)) if old_city and new_city else []
     lines += city
 
     if not lines:
@@ -307,21 +307,20 @@ def depots(old, new):
     return out + [""] if out else []
 
 
-def city_only(old, new, book):
+def city_only(old, new, book, told):
     """Vehicles the city's list gained or dropped without the book following, so the diff of
-    data/ztm-pojazdy.json doesn't go unexplained."""
+    data/ztm-pojazdy.json doesn't go unexplained. `told` are the ones the message lists already."""
     num = lambda v: int(v["number"]) if v["number"].isdigit() else None
     o = {(v["kind"], num(v)) for v in old["vehicles"] if num(v) is not None}
     n = {(v["kind"], num(v)) for v in new["vehicles"] if num(v) is not None}
-    in_book = {(k, x) for k, x, works in book if not works}
+    in_book = {(k, x) for k, x, apart in book if apart != "works"}
     added, dropped = defaultdict(list), defaultdict(list)
-    for k, x in n - o:
+    for k, x in n - o - told:
         if (k, x) in in_book:
             added[(k, "", "already in the book from the hand-kept lists")].append(x)
         else:
             added[(k, "", "not in the book (no model fits its type yet, or it's left out on purpose)")].append(x)
-    # One the book drops shows above, under "Gone".
-    for k, x in o - n:
+    for k, x in o - n - told:
         if (k, x) in in_book:
             dropped[(k, "", "kept in the book by the hand-kept lists")].append(x)
     return (section("New on the city's list, book unchanged:", added)

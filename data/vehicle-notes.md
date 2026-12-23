@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-134 notes on 829 vehicles.
+138 notes on 829 vehicles.
 
 ## Trams
 
@@ -720,11 +720,43 @@ Nowa generacja elektrycznego Urbino: napęd rozłożono po całym autobusie, wi�
 
 Source: [solarisbus.com, mza.waw.pl](https://www.solarisbus.com/en/press/more-electric-solaris-buses-for-warsaw-mza-orders-as-many-as-79-vehicles-2351)
 
-### #1811–1812, #1819, #1843, #1848 Solaris Urbino 12
+### #1811 Solaris Urbino 12
 
-Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 (#1811, #1812, #1819, #1843, #1848) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.
+Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 (#1812, #1819, #1843, #1848) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.
 
-*In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other Urbino 12s (#1811, #1812, #1819, #1843, #1848), a gift from MZA and the KMKM club to the local Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during power cuts it can be a place to warm up and get a hot meal.*
+*In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other Urbino 12s (#1812, #1819, #1843, #1848), a gift from MZA and the KMKM club to the local Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during power cuts it can be a place to warm up and get a hot meal.*
+
+Source: [Super Express](https://www.se.pl/warszawa/trzaskowski-oddaje-je-ukrainie-autobusy-pojada-do-drohobycza-aa-NRgc-ktYy-iuRY.html)
+
+### #1812 Solaris Urbino 12
+
+Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 (#1811, #1819, #1843, #1848) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.
+
+*In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other Urbino 12s (#1811, #1819, #1843, #1848), a gift from MZA and the KMKM club to the local Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during power cuts it can be a place to warm up and get a hot meal.*
+
+Source: [Super Express](https://www.se.pl/warszawa/trzaskowski-oddaje-je-ukrainie-autobusy-pojada-do-drohobycza-aa-NRgc-ktYy-iuRY.html)
+
+### #1819 Solaris Urbino 12
+
+Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 (#1811, #1812, #1843, #1848) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.
+
+*In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other Urbino 12s (#1811, #1812, #1843, #1848), a gift from MZA and the KMKM club to the local Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during power cuts it can be a place to warm up and get a hot meal.*
+
+Source: [Super Express](https://www.se.pl/warszawa/trzaskowski-oddaje-je-ukrainie-autobusy-pojada-do-drohobycza-aa-NRgc-ktYy-iuRY.html)
+
+### #1843 Solaris Urbino 12
+
+Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 (#1811, #1812, #1819, #1848) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.
+
+*In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other Urbino 12s (#1811, #1812, #1819, #1848), a gift from MZA and the KMKM club to the local Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during power cuts it can be a place to warm up and get a hot meal.*
+
+Source: [Super Express](https://www.se.pl/warszawa/trzaskowski-oddaje-je-ukrainie-autobusy-pojada-do-drohobycza-aa-NRgc-ktYy-iuRY.html)
+
+### #1848 Solaris Urbino 12
+
+Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 (#1811, #1812, #1819, #1843) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.
+
+*In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other Urbino 12s (#1811, #1812, #1819, #1843), a gift from MZA and the KMKM club to the local Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during power cuts it can be a place to warm up and get a hot meal.*
 
 Source: [Super Express](https://www.se.pl/warszawa/trzaskowski-oddaje-je-ukrainie-autobusy-pojada-do-drohobycza-aa-NRgc-ktYy-iuRY.html)
 

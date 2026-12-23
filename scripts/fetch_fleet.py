@@ -180,8 +180,10 @@ def fetch_city():
             "liczMiejscSiedzacychTab", "liczMiejscTab", "klimatyzacja", "podloga")
     types = {kind: [{k: t.get(k) for k in keep} for t in d[key]]
              for key, kind in (("markiBus", "BUS"), ("markiTramwaje", "TRAM"))}
-    if len(vehicles) < 2000:
-        raise RuntimeError(f"only {len(vehicles)} vehicles in the city's list: not a usable answer")
+    # Each kind on its own: with no trams at all there would still be 1,900 buses.
+    count = Counter(v["kind"] for v in vehicles)
+    if count["BUS"] < 1400 or count["TRAM"] < 600:
+        raise RuntimeError(f"only {count['BUS']} buses and {count['TRAM']} trams in the city's list: not a usable answer")
     # Without its types (or with a field renamed) the list would still build, and take the specs
     # off every model: the Action's checks only look at the vehicles. Trams never had a drive.
     for kind, listed in types.items():
@@ -319,9 +321,9 @@ def load_raw():
 # retired, and their data/retired.json rows carry the last day they ran. Drop an entry once the
 # city stops listing it. (kind, number).
 SCRAPPED = {
-    # Urbino 18 hybrids, last runs 10 Nov (#8399), 27 Nov (#8396) and 28 Nov 2026 (#8397), and
-    # their numbers closed in 2026 (phototrans.eu, checked 2026-12-10).
-    ("BUS", "8396"), ("BUS", "8397"), ("BUS", "8399"),
+    # An Urbino 18 hybrid, last run 28 Nov 2026, and its number closed in 2026 (phototrans.eu,
+    # checked 2026-12-10). #8396 and #8399 were here too, until the city dropped them on 23 Dec.
+    ("BUS", "8397"),
 }
 
 
@@ -365,14 +367,20 @@ def ledger_row(v, city_row, day):
 
 def update_ledger(before, after, old_city, day):
     """Rows the old city list gave and the new one doesn't are retired from `day`; ledger rows
-    the city lists again are back in service."""
-    now = {(v["kind"], v["number"]) for v in after}
+    the city lists again are back in service. A number can go to another vehicle, which mustn't
+    bring the old one back: the same one has the same type or, filed under a new type, the same
+    build year."""
+    now = defaultdict(list)
+    for v in after:
+        now[(v["kind"], v["number"])].append(v)
+    running = lambda r: any((v["make"], v["model"]) == (r["make"], r["model"]) or v["year"] == r["year"]
+                            for v in now[(r["kind"], r["number"])])
     city = {(c["kind"], c["number"]): c for c in old_city["vehicles"]}
-    ledger = [r for r in load_ledger() if (r["kind"], r["number"]) not in now]
+    ledger = [r for r in load_ledger() if not running(r)]
     back = len(load_ledger()) - len(ledger)
     known = {(r["kind"], r["number"], r["make"], r["model"]) for r in ledger}
     fresh = [ledger_row(v, city.get((v["kind"], v["number"])), day) for v in before
-             if (v["kind"], v["number"]) not in now and v["number"].isdigit()
+             if not running(v) and v["number"].isdigit()
              and (v["kind"], v["number"], v["make"], v["model"]) not in known]
     save_ledger(ledger + fresh)
     if fresh or back:
@@ -480,6 +488,8 @@ _POGOT = _note(
     "A breakdown vehicle built from the front half of an articulated Ikarus 280: wide doors and a tow hook "
     "where the joint was, and a small workshop inside. Nearly a hundred were converted from 1986 on.",
     _KMKM, "https://kmkm.waw.pl/ikarus-280a-pogotowie/")
+_DROHOBYCH = (1811, 1812, 1819, 1843, 1848)
+
 NOTES = {
     ("BUS", 5408): _note(
         "W lipcu 2016 przez dwa tygodnie woził pasażerów w Berlinie, na liniach X34 i M49, z napisem "
@@ -744,18 +754,18 @@ NOTES = {
     # city's list dropped them), so the note says autumn.
     **{("BUS", _n): _note(
         "Jesienią 2026, tydzień po ostatnich kursach w Warszawie, pojechał z czterema innymi Urbino 12 "
-        "(#1811, #1812, #1819, #1843, #1848) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego "
+        f"({_others}) do Drohobycza na Ukrainie: to dar MZA i KMKM dla tamtejszego "
         "Caritasu. Członkowie klubu sami je tam zawieźli, z ponad 20 tonami darów w środku, m.in. na budowę "
         "hospicjum. Dostał dodatkowe ładowarki USB i wyświetlacz po ukraińsku, a gdy brakuje prądu, może "
         "służyć jako miejsce, gdzie można się ogrzać i zjeść ciepły posiłek.",
         "In autumn 2026, a week after its last runs in Warsaw, it went to Drohobych in Ukraine with four other "
-        "Urbino 12s (#1811, #1812, #1819, #1843, #1848), a gift from MZA and the KMKM club to the local "
+        f"Urbino 12s ({_others}), a gift from MZA and the KMKM club to the local "
         "Caritas. Club members drove them there themselves, with over 20 tonnes of aid inside, including "
         "materials for a hospice. It got extra USB chargers and a display set up in Ukrainian, and during "
         "power cuts it can be a place to warm up and get a hot meal.",
         "Super Express",
         "https://www.se.pl/warszawa/trzaskowski-oddaje-je-ukrainie-autobusy-pojada-do-drohobycza-aa-NRgc-ktYy-iuRY.html")
-       for _n in (1811, 1812, 1819, 1843, 1848)},
+       for _n in _DROHOBYCH for _others in [", ".join(f"#{x}" for x in _DROHOBYCH if x != _n)]},
     # Both phototrans vehicle pages say MPP-only since Jan 2022; #8847's newest photo (30 Dec 2025) shows MPP
     # on its sign. What the line does: the city's 19115 page. #8831's link is its MPP photo (Dec 2023).
     **{("BUS", _n): _note(

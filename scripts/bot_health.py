@@ -18,6 +18,7 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 WORKER = "https://taborapi.thefilip.com"
 # How long since a workflow last succeeded before it counts as stuck. Trials run hourly in the
@@ -82,8 +83,8 @@ def tabor_live():
     if not bots.get("dispatch"):
         problems.append("- **Worker** jeszcze nic nie uruchomił (brak tokenu GH_DISPATCH_TOKEN?)")
     seen = bots.get("seenAt")
-    # Wall-clock Warsaw time; three hours is plenty either way.
-    if not seen or now.replace(tzinfo=None) - datetime.fromisoformat(seen) > timedelta(hours=4):
+    # Wall-clock Warsaw time.
+    if not seen or datetime.now(ZoneInfo("Europe/Warsaw")).replace(tzinfo=None) - datetime.fromisoformat(seen) > timedelta(hours=4):
         problems.append(f"- **Worker** nie zapisuje, kto jeździ (ostatnio: {seen or 'nigdy'})")
     try:
         built = worker("/v1/routes")["built"]

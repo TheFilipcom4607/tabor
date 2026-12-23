@@ -482,7 +482,7 @@ jobs:
   # closed (the type stays in the waiting issue); closed by the bot once the type has a model.
   place:
     needs: [build, apply]
-    if: always() && needs.build.result == 'success' && needs.build.outputs.action != 'review'
+    if: always() && needs.build.result == 'success' && (needs.apply.result == 'success' || contains(fromJSON('["none", "close"]'), needs.build.outputs.action))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -501,8 +501,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Only the bot's commits on it: still the bot's to rebuild or close.
-          bots_only() { [ -z "$(git log "origin/main..origin/$1" --format=%ae | grep -v '41898282+github-actions' || true)" ]; }
+          # Only the bot's commits on it: still the bot's to rebuild or close. Not if git can't say.
+          bots_only() { local by; by=$(git log "origin/main..origin/$1" --format=%ae) && [ -z "$(grep -v '41898282+github-actions' <<< "$by")" ]; }
           for id in $TYPES; do
             branch="new-type-$id"
             state=$(gh pr list --head "$branch" --state all --json state --jq '.[0].state // empty')
