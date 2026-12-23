@@ -52,7 +52,11 @@ your stop on the Lock Screen. **ME** keeps the score.
 [discussions](https://github.com/TheFilipcom4607/tabor/discussions).
 [CONTRIBUTING.md](CONTRIBUTING.md) says what makes a report or a pull request easy to act on.
 
-**Po polsku:** opis i instalacja na [zlaptabor.app](https://zlaptabor.app).
+**Website:** [zlaptabor.app/en](https://zlaptabor.app/en). Pictures of catches are on Instagram,
+[@tabor.waw](https://www.instagram.com/tabor.waw/).
+
+**Po polsku:** opis i instalacja na [zlaptabor.app](https://zlaptabor.app), a historie
+warszawskich autobusów i tramwajów na [blogu](https://zlaptabor.app/blog).
 
 Or build it yourself. Open the project in Xcode 27 and run it on your phone:
 
