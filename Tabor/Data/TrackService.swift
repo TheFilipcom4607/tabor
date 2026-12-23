@@ -157,8 +157,11 @@ final class TrackService {
             "type": r.pin.vehicle.kind == .tram ? "2" : "1",
             "number": String(r.pin.vehicle.number),
             "path": Polyline.encode(p.path),
-            "stops": p.pathStops.map { ["n": $0.name, "lat": $0.latitude, "lon": $0.longitude] },
-            "target": ["n": p.stop ?? "", "lat": p.target.latitude, "lon": p.target.longitude],
+            // "a" and "start" are metres along the path.
+            "stops": p.pathStops.map { ["n": $0.name, "lat": $0.latitude, "lon": $0.longitude, "a": $0.along - p.pathStart] },
+            "target": ["n": p.stop ?? "", "lat": p.target.latitude, "lon": p.target.longitude,
+                       "a": p.along + p.distance - p.pathStart],
+            "start": p.along - p.pathStart,
             "distance": p.distance,
         ]
         for wait in [3, 10, 20, 40] {

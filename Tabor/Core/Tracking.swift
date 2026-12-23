@@ -18,6 +18,9 @@ public struct TrackPlan: Sendable {
     public let path: [(latitude: Double, longitude: Double)]
     /// The stops on that path.
     public let pathStops: [RouteStop]
+    /// Where the vehicle is and where `path` begins, in metres along the route like the stops: a
+    /// route that comes back along the same street passes it twice, so a place alone doesn't say when.
+    public let along: Double, pathStart: Double
 
     /// A stop this close to where the route passes you is the one you'd wait at.
     public static let stopReach = 200.0
@@ -48,6 +51,7 @@ public struct TrackPlan: Sendable {
             stops: match.remaining.filter { $0.along <= targetAlong + 1 }.count,
             at: match.lastStop?.name,
             path: shape.path(from: from, to: to),
-            pathStops: shape.stops.filter { $0.along >= from && $0.along <= to })
+            pathStops: shape.stops.filter { $0.along >= from && $0.along <= to },
+            along: match.along, pathStart: from)
     }
 }

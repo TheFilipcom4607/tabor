@@ -31,12 +31,20 @@ const PASSED_M = 150;
 const MOVE_M = 25;
 // Ended activities stay on the Lock Screen this long.
 const DISMISS_S = 10 * 60;
+// Longer than the proxy's own two tries at the city; and long for Apple, which answers at once.
+const FEED_TIMEOUT_MS = 12_000;
+const PUSH_TIMEOUT_MS = 5_000;
+// An activity's last push is tried this many times: it's all that ends it on the Lock Screen.
+const END_TRIES = 6;
+// A sign-up is about 6 KB, for the longest route in the city.
+const MAX_BODY = 40_000;
+const MAX_PATH = 10_000;
 
 /// The feed as the proxy serves it. This object lives wherever Cloudflare put it (Vienna, the
 /// first time), and the city drops calls from abroad; the proxy itself runs in Warsaw.
 async function feed(type) {
   try {
-    const res = await fetch(`${FEED}?type=${type}`, { headers: { 'User-Agent': 'tabor-tracker/1' } });
+    const res = await fetch(`${FEED}?type=${type}`, { headers: { 'User-Agent': 'tabor-tracker/1' }, signal: AbortSignal.timeout(FEED_TIMEOUT_MS) });
     return res.ok ? await res.text() : null;
   } catch {
     return null;
@@ -51,7 +59,9 @@ export class Tracker extends DurableObject {
   async fetch(request) {
     let body;
     try {
-      body = await request.json();
+      const text = await request.text();
+      if (text.length > MAX_BODY) return json({ result: 'Too long' }, 413);
+      body = JSON.parse(text);
     } catch {
       return json({ result: 'Expected JSON' }, 400);
     }
@@ -73,10 +83,10 @@ export class Tracker extends DurableObject {
       return json({ result: 'ok' }, 200);
     }
 
-    const follow = parseFollow(body, token);
-    if (typeof follow === 'string') return json({ result: follow }, 400);
     const count = (await this.ctx.storage.list({ prefix: 'f:', limit: MAX_FOLLOWS })).size;
     if (count >= MAX_FOLLOWS) return json({ result: 'Too many followed' }, 503);
+    const follow = parseFollow(body, token);
+    if (typeof follow === 'string') return json({ result: follow }, 400);
     await this.ctx.storage.put(key, follow);
     // An alarm already due within a tick will do; one further off is a failed alarm's retry,
     // backing off, which would leave this follow waiting.
@@ -92,12 +102,15 @@ export class Tracker extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
 
     const feeds = {};
-    for (const type of new Set([...follows.values()].map((f) => f.type))) {
+    await Promise.all([...new Set([...follows.values()].map((f) => f.type))].map(async (type) => {
       feeds[type] = await feed(type);
-    }
+    }));
     const now = Date.now();
     const warsawNow = warsawClock(now);
-    for (const [key, f] of follows) {
+    // Signed once up front, or every push below would sign its own.
+    await providerToken(this.env).catch((e) => console.log(`track: ${e}`));
+    // All at once, so one push that hangs doesn't hold up everybody else's.
+    await Promise.all([...follows].map(async ([key, f]) => {
       let next = f;
       try {
         next = await this.tick(f, feeds[f.type], now, warsawNow);
@@ -110,20 +123,22 @@ export class Tracker extends DurableObject {
       // up to MAX_MS. One it gave a new token keeps that token, and is worked out again next
       // tick from where it stood: whatever this tick sent went to the old address.
       const stored = await this.ctx.storage.get(key);
-      if (!stored) continue;
+      if (!stored) return;
       if (stored.token !== f.token) await this.ctx.storage.put(key, { ...f, token: stored.token });
       else if (next) await this.ctx.storage.put(key, next);
       else await this.ctx.storage.delete(key);
-    }
+    }));
   }
 
   /// One follow, one tick: the follow as it is now, or null when it's over.
   async tick(f, feed, now, warsawNow) {
+    if (f.ending) return this.end(f, f.ending.phase, f.ending.along);
     if (now - f.started > MAX_MS) return this.end(f, 'ended');
 
     const row = feed && findVehicle(feed, f.number);
-    const fresh = row && (warsawNow - Date.parse(`${String(row.Time).replace(' ', 'T')}Z`)) / 1000 <= STALE_FIX_S;
-    if (!fresh) console.log(`track ${f.number}: ${row ? `fix ${row.Time} too old` : 'not in the feed'}`);
+    // A row can come without a position, which would read as a place in the Gulf of Guinea.
+    const fresh = row && row.Lat > 0 && row.Lon > 0 && fixAge(row.Time, warsawNow) <= STALE_FIX_S;
+    if (!fresh) console.log(`track ${f.number}: ${row ? `fix ${row.Time} (${row.Lat}, ${row.Lon}) no use` : 'not in the feed'}`);
     if (!fresh) {
       // A city hiccup leaves everything as it was; only a long silence ends it.
       const missing = f.missingSince ?? now;
@@ -132,8 +147,13 @@ export class Tracker extends DurableObject {
     }
 
     const route = geometry(f);
-    const window = f.along == null ? [-Infinity, Infinity] : [f.along - 100, f.along + 2500];
-    const fit = project(route, [Number(row.Lat), Number(row.Lon)], window);
+    // The app places it a little ahead of its fix, so the first one may be behind the start.
+    const back = f.along == null ? -Infinity : f.along - 100;
+    const from = f.along ?? f.startAlong ?? Infinity;
+    const within = (ahead) => project(route, [Number(row.Lat), Number(row.Lon)], [back, from + ahead]);
+    // A street it comes back along later can fit a metre better: the stretch just ahead goes first.
+    const near = within(700);
+    const fit = near?.offset <= 40 ? near : within(2500);
     if (!fit || fit.offset > OFF_ROUTE_M) {
       console.log(`track ${f.number}: ${fit ? Math.round(fit.offset) : '?'} m off the route`);
       const off = (f.off ?? 0) + 1;
@@ -170,7 +190,7 @@ export class Tracker extends DurableObject {
 
   async end(f, phase, along = f.along) {
     const now = Math.floor(Date.now() / 1000);
-    await this.push(f, {
+    const sent = await this.push(f, {
       aps: {
         timestamp: now,
         event: 'end',
@@ -178,7 +198,8 @@ export class Tracker extends DurableObject {
         'dismissal-date': now + DISMISS_S,
       },
     });
-    return null;
+    const tries = (f.ending?.tries ?? 0) + 1;
+    return sent === 'failed' && tries < END_TRIES ? { ...f, ending: { phase, along, tries } } : null;
   }
 
   async push(f, payload) {
@@ -193,6 +214,7 @@ export class Tracker extends DurableObject {
           'apns-priority': '10',
         },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
       });
       if (res.ok) {
         const st = payload.aps['content-state'];
@@ -215,12 +237,13 @@ export class Tracker extends DurableObject {
 function parseFollow(b, token) {
   if (b.type !== '1' && b.type !== '2') return 'type must be 1 or 2';
   if (!/^\d{1,6}$/.test(String(b.number ?? ''))) return 'Bad number';
-  if (typeof b.path !== 'string' || b.path.length < 4 || b.path.length > 40_000) return 'Bad path';
+  if (typeof b.path !== 'string' || b.path.length < 4 || b.path.length > MAX_PATH) return 'Bad path';
   if (!Array.isArray(b.stops) || b.stops.length > 150) return 'Bad stops';
-  const points = decodePolyline(b.path);
-  if (points.length < 2) return 'Bad path';
+  if (decodePolyline(b.path).length < 2) return 'Bad path';
   const route = geometry({ path: b.path });
-  const place = (p) => project(route, [Number(p.lat), Number(p.lon)]);
+  // `a` is how far along the path the app has it (builds since 1.10.3). A route that comes back
+  // along the same street passes it twice, and only the app knows which time is meant.
+  const place = (p) => project(route, [Number(p.lat), Number(p.lon)], Number.isFinite(p.a) ? [p.a - 100, p.a + 100] : undefined);
   const target = b.target && place(b.target);
   if (!target) return 'Bad target';
   const stops = b.stops
@@ -240,6 +263,7 @@ function parseFollow(b, token) {
     targetAlong: target.along,
     startDistance: Math.max(1, Number(b.distance) || 1),
     started: Date.now(),
+    startAlong: Number.isFinite(b.start) ? b.start : null,
     along: null,
     off: 0,
     missingSince: null,
@@ -265,6 +289,13 @@ function arrivalAlert(f) {
   return f.lang === 'pl'
     ? { title: `#${f.number} jest przy Tobie`, body: `${where} · aparat w dłoń` }
     : { title: `#${f.number} is at your stop`, body: `${where} · get the camera out` };
+}
+
+/// Seconds since a fix. For an hour in October, one from before the clocks went back reads as up
+/// to an hour ahead. (No vehicle's own clock is a minute fast.)
+function fixAge(time, warsawNow) {
+  const age = (warsawNow - Date.parse(`${String(time).replace(' ', 'T')}Z`)) / 1000;
+  return age < -60 ? age + 3600 : age;
 }
 
 /// Warsaw's wall clock as if it were UTC, to compare with the feed's zoneless times.

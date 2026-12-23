@@ -25,7 +25,7 @@ export async function check(type, version) {
   const headers = { 'User-Agent': 'tabor-monitor/1' };
   if (version) headers['Cloudflare-Workers-Version-Overrides'] = `tabor-live="${version}"`;
   try {
-    const res = await fetch(`${feed}?type=${type}`, { headers, signal: AbortSignal.timeout(15000) });
+    const res = await fetch(`${feed}?type=${type}${version ? `&probe=${version}` : ''}`, { headers, signal: AbortSignal.timeout(15000) });
     if (!res.ok) return `HTTP ${res.status}`;
     if (version && res.headers.get('X-Tabor-Version') !== version) return 'unconfirmed version';
     if (res.headers.get('X-Tabor-Cache') === 'STALE') return 'fallback cache';

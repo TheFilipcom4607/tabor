@@ -110,8 +110,11 @@ async function handle(request, env, ctx, url) {
   if (type !== '1' && type !== '2') return json({ result: 'type must be 1 (buses) or 2 (trams)' }, 400);
 
   const cache = caches.default;
-  const goodKey = new Request(`https://cache.tabor/good/${type}`);
-  const downKey = new Request(`https://cache.tabor/down/${type}`);
+  // deploy.mjs asks one version by its id, and it answers from a copy of its own: a broken new
+  // version would pass on what the old one had just cached, or make the old one look down too.
+  const own = url.searchParams.get('probe') === env.VERSION.id ? `/${env.VERSION.id}` : '';
+  const goodKey = new Request(`https://cache.tabor/good/${type}${own}`);
+  const downKey = new Request(`https://cache.tabor/down/${type}${own}`);
 
   // Keep one copy through both windows. Look it up again on failure in case it
   // expired or another request refreshed it while we waited for the city.

@@ -18,6 +18,7 @@ const FEED = 'https://taborapi.thefilip.com/v1/vehicles';
 // A call that hangs, throws or brings one broken row must not take the rest of the hour's
 // results with it: the health check reads them, and without them it sees last hour's.
 const TIMEOUT_MS = 20_000;
+const warsaw = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', dateStyle: 'short', timeStyle: 'medium' });
 
 // The cron fires at :23 every hour (wrangler.toml). Hours are UTC, as in the workflows' cron.
 export function due(date) {
@@ -39,6 +40,10 @@ export async function startBots(event, env) {
 // The day each vehicle last ran, for the "not seen for weeks" check (scripts/fleet_checks.py):
 // the feed itself forgets a vehicle within hours. One KV write an hour, about 60 KB.
 async function noteSeen(state) {
+  // Warsaw's clock as text, a minute on: a row from later than that has a broken clock, and would
+  // make every real one look old.
+  const latest = warsaw.format(Date.now() + 60e3);
+  let seenAt = '';
   for (const [kind, type] of [['BUS', 1], ['TRAM', 2]]) {
     let rows;
     try {
@@ -46,7 +51,7 @@ async function noteSeen(state) {
       rows = res.ok ? (await res.json())?.result : null;
     } catch { rows = null; }
     if (!Array.isArray(rows)) continue;
-    rows = rows.filter((r) => /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(r?.Time) && !Number.isNaN(Date.parse(`${r.Time.replace(' ', 'T')}Z`)));
+    rows = rows.filter((r) => /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(r?.Time) && !Number.isNaN(Date.parse(`${r.Time.replace(' ', 'T')}Z`)) && r.Time <= latest);
     if (!rows.length) continue;
     // Time is Warsaw wall-clock: fresh means within 10 minutes of the newest row.
     const newest = rows.reduce((a, r) => (r.Time > a ? r.Time : a), '');
@@ -57,7 +62,8 @@ async function noteSeen(state) {
       if (!(state.seen[k] >= day)) state.seen[k] = day;
     }
     state.since ??= newest.slice(0, 10);
-    state.seenAt = newest;
+    // Whichever kind is newer: at night the trams' newest row is hours old.
+    if (newest > seenAt) state.seenAt = seenAt = newest;
   }
 }
 
