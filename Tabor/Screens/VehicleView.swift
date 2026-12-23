@@ -55,9 +55,10 @@ struct VehicleView: View {
         let mine = sightings.filter { $0.number == number && $0.modelId == modelId }
         let first = mine.last
         let batch = model?.batch(containing: number)
-        let shown = mine.cover(number: number, modelId: modelId) ?? mine.first
+        // The one the picture is from, so the card's date, line and wrap go with it.
+        let shown = mine.pictured(number: number, modelId: modelId) ?? mine.first
         let shareSticker = mine.sticker(number: number, modelId: modelId)
-        let sharePhoto = mine.photo(number: number, modelId: modelId)
+        let sharePhoto = shown?.photoFile ?? mine.photo(number: number, modelId: modelId)
         let modelProgress = model.map(ownedOf)
         let shareOwned = modelProgress?.have ?? 0
         let sharePartner = shown.flatMap { s in

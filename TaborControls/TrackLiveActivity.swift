@@ -43,7 +43,7 @@ struct TrackLiveActivity: Widget {
             } compactLeading: {
                 WidgetNumberTag(number: a.number, tier: a.tier, size: 11)
             } compactTrailing: {
-                Text(s.isOver ? "–" : s.phase == .here ? "HERE" : s.distanceText)
+                Text(s.isOver ? "–" : s.phase == .here ? String(localized: "HERE") : s.distanceText)
                     .font(.system(size: 13, weight: .bold, design: .monospaced))
                     .foregroundStyle(TrackText.color(s))
             } minimal: {

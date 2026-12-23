@@ -117,7 +117,8 @@ enum WidgetBridge {
                 e.v.wrap = s.record.wrap
                 e.v.picked = true
             } else if !e.v.picked {
-                if e.v.sticker == nil, e.v.photo == nil, s.hasPicture { e.v.wrap = s.record.wrap }
+                // A sticker beats a newer photo, and the wrap goes with whichever is shown.
+                if e.v.sticker == nil, s.stickerFile != nil || e.v.photo == nil && s.photoFile != nil { e.v.wrap = s.record.wrap }
                 e.v.sticker = e.v.sticker ?? s.stickerFile
                 e.v.photo = e.v.photo ?? s.photoFile
             }

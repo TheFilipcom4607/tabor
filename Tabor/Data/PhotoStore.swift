@@ -34,12 +34,16 @@ enum PhotoStore {
 
     private nonisolated(unsafe) static let cache = NSCache<NSString, UIImage>()
     private static let cacheState = OSAllocatedUnfairLock(initialState: CacheState())
-    private static let exifDateFormatter: OSAllocatedUnfairLock<DateFormatter> = {
+    private static let exifDateFormatter = exifFormatter("yyyy:MM:dd HH:mm:ss")
+    /// With the photo's own offset from UTC after it, "+02:00".
+    private static let exifZonedDateFormatter = exifFormatter("yyyy:MM:dd HH:mm:ssXXX")
+
+    private static func exifFormatter(_ format: String) -> OSAllocatedUnfairLock<DateFormatter> {
         let f = DateFormatter()
-        f.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        f.dateFormat = format
         f.locale = Locale(identifier: "en_US_POSIX")
         return OSAllocatedUnfairLock(initialState: f)
-    }()
+    }
 
     private static func cacheKey(_ file: String, maxPixel: Int) -> String { "\(file)@\(maxPixel)" }
 
@@ -306,7 +310,11 @@ enum PhotoStore {
         var date: Date?
         if let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any],
            let s = exif[kCGImagePropertyExifDateTimeOriginal] as? String {
-            date = exifDateFormatter.withLock { $0.date(from: s) }
+            // The time where it was taken, which isn't the phone's when you import a Warsaw photo abroad.
+            if let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String {
+                date = exifZonedDateFormatter.withLock { $0.date(from: s + offset) }
+            }
+            date = date ?? exifDateFormatter.withLock { $0.date(from: s) }
         }
         guard let gps = props[kCGImagePropertyGPSDictionary] as? [CFString: Any],
               var lat = gps[kCGImagePropertyGPSLatitude] as? Double,

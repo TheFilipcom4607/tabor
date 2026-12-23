@@ -342,8 +342,14 @@ struct HuntFilterSheet: View {
                 targets.kind = on ? nil : k
                 // A model of the other kind could never match any more: drop it.
                 if !on { targets.models = targets.models.filter { catalog.model(id: $0)?.kind == k } }
-                // Trams have no drive, paint or generation in the fleet file: they'd match nothing.
-                if !on, k == .tram { targets.drives = []; targets.paints = []; targets.generations = [] }
+                // Trams have no drive or generation in the fleet file, and few paints: they'd match nothing.
+                if !on, k == .tram {
+                    targets.drives = []
+                    targets.generations = []
+                    targets.paints = targets.paints.filter { l in
+                        catalog.models.contains { $0.kind == .tram && ($0.liveries ?? [:]).values.contains(l.rawValue) }
+                    }
+                }
             }
         } label: {
             HStack(spacing: 6) {

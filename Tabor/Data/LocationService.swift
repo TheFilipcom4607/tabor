@@ -166,8 +166,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         latest = loc
         guard !pending.isEmpty else { return }
         if best.map({ loc.horizontalAccuracy <= $0.horizontalAccuracy }) ?? true { best = loc }
-        // A one-off request answers once, so take what it gives.
-        if loc.horizontalAccuracy <= Self.preciseEnough || !updating { resolve(loc) }
+        // A one-off request answers once, so take what it gives. With only the approximate
+        // location allowed nothing better is coming either.
+        if loc.horizontalAccuracy <= Self.preciseEnough || !updating || manager.accuracyAuthorization == .reducedAccuracy { resolve(loc) }
     }
 
     /// Answers every waiting shutter and lets the GPS go back to sleep.

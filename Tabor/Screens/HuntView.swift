@@ -33,12 +33,21 @@ private final class HuntFeed {
     private(set) var snapshot: LiveSnapshot?
     private(set) var status: LiveFleetService.Status
     private(set) var trails: LiveTrails
+    /// Nothing new for two minutes. Kept, not worked out where it's read: with the feed down
+    /// nothing changes to read it again, and HUNT said RETRYING for ever.
+    private(set) var silent = true
 
     init() {
         let service = LiveFleetService.shared
         snapshot = service.snapshot
         status = service.status
         trails = service.trails
+        checkSilence()
+    }
+
+    func checkSilence() {
+        let now = snapshot.map { Date().timeIntervalSince($0.fetched) > 120 } ?? true
+        if silent != now { silent = now }
     }
 
     /// True only when a newer live feed snapshot has arrived (status alone doesn't move pins).
@@ -55,11 +64,7 @@ private final class HuntFeed {
         guard hasSnapshotUpdate(from: service) else { return }
         snapshot = service.snapshot
         trails = service.trails
-    }
-
-    func fresh(maxAge: TimeInterval = 60) -> LiveSnapshot? {
-        guard let snapshot, Date().timeIntervalSince(snapshot.fetched) <= maxAge else { return nil }
-        return snapshot
+        checkSilence()
     }
 }
 
@@ -76,6 +81,11 @@ private struct FeedTap: View {
         Color.clear
             .onChange(of: service.snapshot?.fetched) { refreshed() }
             .onChange(of: service.status) { into.takeStatus(service) }
+            .task(id: into.snapshot?.fetched) {
+                let age = into.snapshot.map { Date().timeIntervalSince($0.fetched) } ?? 0
+                try? await Task.sleep(for: .seconds(max(120 - age, 0) + 1))
+                if !Task.isCancelled { into.checkSilence() }
+            }
     }
 }
 
@@ -112,7 +122,8 @@ private final class HuntFix {
         switch (old, new) {
         case (nil, nil): false
         case (nil, _), (_, nil): true
-        case let (a?, b?): a.distance(from: b) >= 15
+        // From too rough to use (`recent`) to good enough counts too, wherever it is.
+        case let (a?, b?): a.distance(from: b) >= 15 || (a.horizontalAccuracy < 250) != (b.horizontalAccuracy < 250)
         }
     }
 
@@ -360,7 +371,8 @@ struct HuntView: View, Equatable {
         }
         .foregroundStyle(Palette.ink)
         .sheet(isPresented: $showFilters) {
-            HuntFilterSheet(targets: $targets, running: cityWide(), withCaught: withCaught, hasFix: hasFix)
+            // With a line picked, `cityWide` is everything on it, caught ones too.
+            HuntFilterSheet(targets: $targets, running: cityWide(), withCaught: withCaught || targets.line != nil, hasFix: hasFix)
         }
         // The tab stays alive behind the others once opened, so it comes back at once: the
         // fast polling and the refreshes only run while it's the one on screen.
@@ -1789,11 +1801,11 @@ struct HuntView: View, Equatable {
         case .noKey:
             return MessageCard(icon: "key.fill", title: String(localized: "Live positions are off"),
                                text: String(localized: "HUNT needs a free dane.um.warszawa.pl key. Add yours in ME › Settings › Live data."))
-        case .error(let why) where live.fresh(maxAge: 120) == nil:
+        case .error(let why) where live.silent:
             return MessageCard(icon: "antenna.radiowaves.left.and.right.slash", title: String(localized: "The city's feed is down"),
                                text: String(localized: "\(why) Trying again every 10 seconds."))
         // Every position the city sends is old: say so rather than that nothing runs near you (#67).
-        case .late(let age) where live.fresh(maxAge: 120) == nil:
+        case .late(let age) where live.silent:
             return MessageCard(icon: "clock.badge.exclamationmark", title: String(localized: "The city's feed is running late"),
                                text: String(localized: "Its newest positions are \(Int((age / 60).rounded())) min old. Trying again every 10 seconds."))
         default: break
@@ -1900,7 +1912,7 @@ struct HuntView: View, Equatable {
         switch live.status {
         case .noKey: String(localized: "NO KEY")
         case .idle, .loading: String(localized: "CONNECTING")
-        case .error: live.fresh(maxAge: 120) == nil ? String(localized: "OFFLINE") : String(localized: "RETRYING")
+        case .error: live.silent ? String(localized: "OFFLINE") : String(localized: "RETRYING")
         case .live: String(localized: "LIVE")
         case .late: String(localized: "RUNNING LATE")
         }
@@ -2124,6 +2136,8 @@ struct HuntView: View, Equatable {
             // Gone, or out of this view (caught just now, in UNCAUGHT): with no card to close it,
             // it kept the sharp GPS and its steps along the route going.
             if let selectedId, shown(pins.filter({ $0.id == selectedId }), picked: targets).isEmpty { self.selectedId = nil }
+            // The same for a bubble's list: it sat there with "0 HERE".
+            if let openGroup, shown(pins.filter({ openGroup.contains($0.id) }), picked: targets).isEmpty { self.openGroup = nil }
             // The feed is in: open the vehicle waiting for it, or give up if it's not running.
             if let pendingFocus {
                 self.pendingFocus = nil
