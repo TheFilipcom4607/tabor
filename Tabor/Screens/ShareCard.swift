@@ -251,7 +251,10 @@ struct BadgeShare {
         guard let image = renderer.uiImage else { return nil }
 
         // Whole sentences, and none that say "I earned" (Polish would need a gender for that).
-        let text = badge.tiered
+        // Platinum has a sentence of its own: the only medal whose name changes in it (PLATYNĘ).
+        let text = badge.tiered && badge.medal == .platinum
+            ? String(localized: "I got PLATINUM in the \(badge.title) badge!")
+            : badge.tiered
             ? String(localized: "I got \(badge.medal.name) in the \(badge.title) badge!")
             : String(localized: "I got the \(badge.title) badge!")
         return BadgeShare(image: image, title: badge.title, message: ShareInvite.badge.message("\(text) 🏅 — TABOR"))

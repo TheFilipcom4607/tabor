@@ -26,8 +26,9 @@ enum BackupService {
         return url
     }
 
-    /// Reads a backup and restores the photos it carries; the caller inserts the records.
-    static func read(_ url: URL) throws -> BackupManifest {
+    /// Reads a backup and restores the photos it carries; the caller inserts the records. A
+    /// picture that can't be read is left out and counted: one used to stop the whole restore.
+    static func read(_ url: URL) throws -> (manifest: BackupManifest, damaged: Int) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let zip = try ZipReader(url: url)
@@ -35,14 +36,16 @@ enum BackupService {
         let manifest = try BackupManifest.decode(zip.read(path))
         // Photos sit next to the manifest (inside a folder if the ZIP was re-made by Finder).
         let root = String(path.dropLast(BackupManifest.fileName.count))
+        var damaged = 0
         for file in manifest.files where isPlainName(file) && !PhotoStore.exists(file) {
             try autoreleasepool {
                 let entry = root + BackupManifest.photosFolder + file
                 guard zip.contains(entry) else { return }
-                try PhotoStore.write(zip.read(entry), name: file)
+                guard let data = try? zip.read(entry) else { damaged += 1; return }
+                try PhotoStore.write(data, name: file)
             }
         }
-        return manifest
+        return (manifest, damaged)
     }
 
     static func manifest(sightings: [Sighting], manual: [ManualAssignment]) -> BackupManifest {

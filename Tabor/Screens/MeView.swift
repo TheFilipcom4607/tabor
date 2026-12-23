@@ -434,7 +434,7 @@ private final class MeFigures {
             let trophies = stats.rarest(catalog: catalog, limit: 3)
             var hitDepots = Set<String>()
             for v in stats.vehicles {
-                if let b = catalog.model(id: v.modelId)?.batch(containing: v.number) {
+                if let b = catalog.model(id: v.modelId)?.batch(containing: v.number), !b.depotName.isEmpty {
                     hitDepots.insert(b.depotCode + b.depotName)
                 }
             }
@@ -1344,10 +1344,14 @@ extension SettingsSheet {
             let result = await Task.detached { Result { try BackupService.read(url) } }.value
             backingUp = false
             do {
-                let added = try context.restore(try result.get(), into: allSightings, manual: manual)
+                let (manifest, damaged) = try result.get()
+                let added = try context.restore(manifest, into: allSightings, manual: manual)
                 Haptics.shared.completed()
                 backupMessage = added == 0 ? String(localized: "Everything in that backup is already in your book.")
                     : String(localized: "Added \(added) sightings to your book.")
+                if damaged > 0 {
+                    backupMessage! += " " + String(localized: "\(damaged) pictures in the backup were damaged and got left out.")
+                }
                 await measureStorage()
             } catch {
                 backupMessage = String(localized: "Couldn't import: \(error.localizedDescription)")

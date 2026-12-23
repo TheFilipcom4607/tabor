@@ -1873,6 +1873,58 @@
         }
       }
     },
+    "%lld pictures in the backup were damaged and got left out.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld picture in the backup was damaged and got left out."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pictures in the backup were damaged and got left out."
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zdjęcia w kopii były uszkodzone i zostały pominięte."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zdjęć w kopii było uszkodzonych i zostało pominiętych."
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zdjęcie w kopii było uszkodzone i zostało pominięte."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zdjęcia w kopii było uszkodzone i zostało pominięte."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Air-conditioned": {
       "localizations": {
         "pl": {
@@ -9981,6 +10033,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mam %1$@ w odznace „%2$@”!"
+          }
+        }
+      }
+    },
+    "I got PLATINUM in the %@ badge!": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mam PLATYNĘ w odznace „%@”!"
           }
         }
       }
