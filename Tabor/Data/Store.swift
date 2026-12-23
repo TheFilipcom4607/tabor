@@ -364,9 +364,13 @@ extension VehicleSightings {
 
 extension ModelContext {
     /// Records a hand-picked model for a number, updating the existing row if there is one.
+    /// A model the database lists under the number needs no row: the old one just goes, or a
+    /// number shared by a bus and a tram would only ever be the one picked last.
     func assign(number: Int, to modelId: String, existing: [ManualAssignment]) {
         let rows = existing.filter { $0.number == number }
-        if let first = rows.first {
+        if Fleet.catalog.model(id: modelId)?.has(number) == true {
+            rows.forEach { delete($0) }
+        } else if let first = rows.first {
             first.modelId = modelId
             rows.dropFirst().forEach { delete($0) }
         } else {

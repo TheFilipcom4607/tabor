@@ -239,7 +239,10 @@ struct CorrectionSheet: View {
                         // changed since, leaving a model picked for another number that ZTM
                         // doesn't list under this one.
                         let listed = number.flatMap { n in modelId.flatMap(catalog.model(id:)).map { $0.numbers.contains(n) } }
-                        draft.modelPickedByHand = pickedByHand || listed == false
+                        // A pick saved for this number before wins over the database until it's
+                        // corrected, so choosing another model has to reach it.
+                        let saved = number.flatMap { manual.map[$0] }
+                        draft.modelPickedByHand = pickedByHand || listed == false || (saved != nil && saved != modelId)
                         if let finding = draft.wrapFinding, sameVehicle, wrapOn != (draft.wrap != nil) {
                             draft.wrap = wrapOn ? finding.wrap : nil
                             draft.debug?.log(wrapOn ? "wrap-confirmed" : "wrap-off", number: number, modelId: modelId, note: finding.wrap.id)
@@ -458,13 +461,17 @@ struct CorrectionSheet: View {
         codeMode ? catalog.vehicle(code: numberText)?.number : Int(numberText)
     }
 
-    /// When the number maps to exactly one model, select it for the user.
+    /// When the number maps to exactly one model, select it for the user. When it doesn't, the
+    /// model left from the number before goes, unless you picked it: Done would have saved it
+    /// as your own pick for this one, for every later catch.
     private func autoPick() {
         guard let n = typedNumber else { return }
         if case .certain(let m) = catalog.match(number: n, kind: kind, manual: manual.map) {
             if modelId != m.id { Haptics.shared.numberLocked(isNew: false) }
             modelId = m.id
             pickedByHand = false
+        } else if !pickedByHand, modelId.flatMap(catalog.model(id:))?.has(n) != true {
+            modelId = n == draft.number ? draft.modelId : nil
         }
     }
 
