@@ -68,7 +68,7 @@ public enum LiveFeed {
         let fresh: [LiveVehicle] = rows.compactMap { row in
             guard let raw = row["VehicleNumber"] as? String, let number = Int(raw), number > 0,
                   let lat = double(row["Lat"]), let lon = double(row["Lon"]),
-                  let stamp = row["Time"] as? String, let time = warsawTime(stamp)
+                  let stamp = row["Time"] as? String, let time = warsawTime(stamp, near: now)
             else { return nil }
             newest = max(newest ?? time, time)
             guard now.timeIntervalSince(time) <= maxAge else { return nil }
@@ -109,14 +109,24 @@ public enum LiveFeed {
         }
     }
 
-    /// "2026-09-25 19:23:28", in Warsaw's wall-clock time.
-    static func warsawTime(_ s: String) -> Date? {
-        let parts = s.split(whereSeparator: { $0 == "-" || $0 == " " || $0 == ":" }).compactMap { Int($0) }
-        guard parts.count == 6 else { return nil }
+    private static let warsaw: Calendar = {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "Europe/Warsaw")!
-        return cal.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2],
-                                             hour: parts[3], minute: parts[4], second: parts[5]))
+        return cal
+    }()
+
+    /// "2026-09-25 19:23:28", in Warsaw's wall-clock time. The hour the clocks go back in October
+    /// comes twice, and nothing in the stamp says which one it is: the one nearer to `now`.
+    static func warsawTime(_ s: String, near now: Date) -> Date? {
+        let parts = s.split(whereSeparator: { $0 == "-" || $0 == " " || $0 == ":" }).compactMap { Int($0) }
+        guard parts.count == 6,
+              let first = warsaw.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2],
+                                                           hour: parts[3], minute: parts[4], second: parts[5]))
+        else { return nil }
+        guard now.timeIntervalSince(first) > 1800 else { return first }
+        let later = first + 3600
+        let zone = warsaw.timeZone
+        return zone.secondsFromGMT(for: first) - zone.secondsFromGMT(for: later) == 3600 ? later : first
     }
 }
 
@@ -212,10 +222,12 @@ public enum LiveHints {
             let fixes = rescuers.filter { oneDigitOff(c.number, $0.vehicle.number) }
             // Two nearby vehicles both one digit away: no way to tell which, so don't guess.
             if Set(fixes.map(\.vehicle.number)).count == 1, let to = fixes.first?.vehicle {
-                // A read that's a real number of the same kind is trusted: neighbouring numbers
-                // run together (4219 and 4229 on the 14 and 16), and the one read is often just
-                // missing from the feed, waiting at a terminus. Its neighbour is only offered.
-                if catalog.isKnown(number: c.number, kind: to.kind) {
+                // A read that's a real number is trusted: neighbouring numbers run together
+                // (4219 and 4229 on the 14 and 16), and the one read is often just missing from
+                // the feed, waiting at a terminus. Its neighbour is only offered. A real bus
+                // doesn't become a tram either, unless you're on TRAM.
+                if catalog.isKnown(number: c.number, kind: to.kind)
+                    || catalog.isKnown(number: c.number, kind: mode.kind) {
                     out.append((to.number, c.score - 0.5))
                 } else {
                     out.append((to.number, c.score + 1))

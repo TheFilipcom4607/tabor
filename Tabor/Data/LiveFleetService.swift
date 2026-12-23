@@ -223,13 +223,16 @@ final class LiveFleetService {
                 // round's positions would only get older, so none are kept.
                 lag = min(lag ?? age, age)
             case .failure(let error):
-                // The API drops single calls under load; keep that kind from the last round.
+                // The API drops single calls under load; keep that kind from the last round,
+                // for as long as its positions would still count as fresh.
                 failure = error
-                vehicles += snapshot?.vehicles.filter { $0.kind == kind } ?? []
+                vehicles += snapshot?.vehicles.filter {
+                    $0.kind == kind && Date().timeIntervalSince($0.time) <= LiveFeed.maxAge
+                } ?? []
             }
         }
         if results.allSatisfy({ if case .failure = $0.1 { true } else { false } }) {
-            // Keep showing the last good snapshot; the map dims it once it goes stale.
+            // Keep showing the last good snapshot; HUNT's status says the feed isn't answering.
             if let failure { status = .error(Self.describe(failure)) } else if let lag { status = .late(lag) }
             return
         }
@@ -241,7 +244,8 @@ final class LiveFleetService {
 
     /// Recomputes `nearby`; called on each refresh and whenever the map sees you move.
     func locationMoved() {
-        guard let snapshot = fresh(), let here = LocationService.shared.recent() else {
+        // Standing still sends no new fixes, so the last one counts for longer, as on HUNT.
+        guard let snapshot = fresh(), let here = LocationService.shared.recent(maxAge: 300) else {
             nearby = []
             return
         }

@@ -335,6 +335,13 @@ struct RootView: View {
             // camera starts in the meantime.
             if old == .background, phase != .background {
                 if wasAway, !sent, !router.hasReveal, !router.capturing { LaunchTiming.warm() }
+                // Kept in memory for days, the app never launched afresh to look for new vehicles.
+                if wasAway {
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        await FleetUpdater.checkIfDue()
+                    }
+                }
                 wasAway = false
                 if !sent { router.tab = .catchTab }
             }
@@ -427,12 +434,12 @@ struct RootView: View {
         }
         .sheet(item: $router.supportSheet) { reason in TipSheet(reason: reason) }
         // What's new, once after an update, and never over a catch the app was opened for
-        // (a share, the Lock Screen camera): then it waits for the next launch.
+        // (a share, the Lock Screen camera) or a page a link opened: then it waits for the next launch.
         .task {
             guard WhatsNew.due else { return }
             try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled, !router.hasReveal, !router.capturing, !router.finishing,
-                  router.supportSheet == nil else { return }
+                  router.supportSheet == nil, !sent else { return }
             WhatsNew.record()
             whatsNew = true
         }

@@ -46,7 +46,10 @@ final class RoutesUpdater {
         guard !checkedDisk, cacheRead == nil else { return }
         cacheRead = Task.detached(priority: .userInitiated) {
             guard let data = try? Data(contentsOf: Self.fileURL) else { return nil }
-            return try? RouteBook(json: data)
+            let book = try? RouteBook(json: data)
+            // Unreadable: drop it, or its old tag would keep a fresh copy from coming down.
+            if book == nil { try? FileManager.default.removeItem(at: Self.fileURL) }
+            return book
         }
     }
 

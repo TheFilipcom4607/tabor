@@ -1,7 +1,7 @@
 import Foundation
 
 /// Fetches newer fleet data between app releases. A GitHub Action refreshes fleet.json in
-/// the repo weekly; this downloads it when its `fetched` date beats what the app has, and
+/// the repo nightly; this downloads it when its `fetched` date beats what the app has, and
 /// `Fleet.catalog` picks it up on the next launch.
 enum FleetUpdater {
     // Builds 25 and older ask for the repo's old name, busdex, which GitHub still serves from
@@ -50,27 +50,34 @@ enum FleetUpdater {
         }
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            defaults.set(Date(), forKey: lastCheckKey)
             let http = response as? HTTPURLResponse
             if http?.statusCode == 304 {
+                defaults.set(Date(), forKey: lastCheckKey)
                 let pending = (try? Data(contentsOf: downloadedURL)).flatMap(FleetCatalog.validated)
                 return pending?.isNewer(than: Fleet.catalog) == true ? .downloaded(fetched: pending!.fetched!) : .upToDate
             }
             guard http?.statusCode == 200 else { return .failed(String(localized: "The server didn't answer.")) }
             guard let remote = FleetCatalog.validated(json: data) else { return .failed(String(localized: "The downloaded data was broken.")) }
-            // Remembered only once this copy is dealt with: not if saving it fails below.
-            func seen() {
+            // Remembered only once this copy is dealt with: not if saving it fails below. The tag
+            // goes with the catalog the next launch should run, so if the waiting download turns
+            // out unreadable then, the whole file comes down again.
+            func seen(next: FleetCatalog) {
+                defaults.set(Date(), forKey: lastCheckKey)
                 defaults.set(http?.value(forHTTPHeaderField: "ETag"), forKey: etagKey)
-                defaults.set(Fleet.catalog.fetched, forKey: etagForKey)
+                defaults.set(next.fetched, forKey: etagForKey)
             }
             // Beat both what's running and anything already waiting for the next launch.
             let pending = (try? Data(contentsOf: downloadedURL)).flatMap(FleetCatalog.validated)
             guard remote.isNewer(than: Fleet.catalog), remote.isNewer(than: pending) else {
-                seen()
-                return pending?.isNewer(than: Fleet.catalog) == true ? .downloaded(fetched: pending!.fetched!) : .upToDate
+                guard let pending, pending.isNewer(than: Fleet.catalog) else {
+                    seen(next: Fleet.catalog)
+                    return .upToDate
+                }
+                seen(next: pending)
+                return .downloaded(fetched: pending.fetched!)
             }
             try data.write(to: downloadedURL, options: .atomic)
-            seen()
+            seen(next: remote)
             return .downloaded(fetched: remote.fetched!)
         } catch {
             return .failed(error.localizedDescription)
