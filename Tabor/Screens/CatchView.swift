@@ -396,7 +396,12 @@ struct CatchView: View, Equatable {
             let pickerGone = ContinuousClock.now + .milliseconds(600)
             Task {
                 for item in items {
-                    if let data = try? await item.loadTransferable(type: Data.self) { addImport(data) }
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        addImport(data)
+                    } else {
+                        Haptics.shared.nope()
+                        DebugRecord.begin(source: "import", mode: mode)?.update { $0.error = "couldn't load the picked photo" }
+                    }
                 }
                 try? await Task.sleep(until: pickerGone)
                 router.finishing = false
@@ -1279,7 +1284,12 @@ struct CatchView: View, Equatable {
             return
         }
         pendingImport = false
-        if let data = ShareInbox.take() {
+        if !ShareInbox.isEmpty {
+            guard let data = ShareInbox.take() else {
+                Haptics.shared.nope()
+                DebugRecord.begin(source: "share", mode: mode)?.update { $0.error = "couldn't load the shared photo" }
+                return
+            }
             router.capturing = true
             Task {
                 defer { router.capturing = false }
@@ -1293,7 +1303,8 @@ struct CatchView: View, Equatable {
         router.finishing = true
         Task {
             defer { router.readingLockedFolders.subtract(folders) }
-            let shots = folders.flatMap { LockedShot.all(in: $0) }
+            // Off the main thread: full-size photos, as many as you shot.
+            let shots = await Task.detached(priority: .userInitiated) { folders.flatMap { LockedShot.all(in: $0) } }.value
             guard !shots.isEmpty else {
                 router.lockedFolders.removeAll { folders.contains($0) }
                 router.finishing = false

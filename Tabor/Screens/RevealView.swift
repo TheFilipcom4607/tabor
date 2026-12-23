@@ -47,6 +47,9 @@ struct RevealView: View {
     @State private var tilt: CGSize = .zero
     @State private var nudge = false
     @State private var revealRun = 0
+    /// Goes up when another photo takes over the reveal (a burst's other shot, a crop), so what
+    /// was still being worked out about the last one can tell it's late.
+    @State private var photoRun = 0
     @State private var pickingPartner = false
     /// Every number read in the photo, once the read is done; feeds the partner suggestions.
     @State private var photoNumbers: [Int] = []
@@ -271,13 +274,13 @@ struct RevealView: View {
             if ready, let step {
                 // Rapid fire: the same hold-to-stick slider as a single catch, with the burst's words.
                 HoldToStickButton(title: step.index + 1 == step.count ? "Stick it in and finish" : "Stick it in, next one",
-                                  landed: landed, stuck: stuck, sticking: sticking,
+                                  ready: landed && !rereading, stuck: stuck, sticking: sticking,
                                   holdDuration: holdDuration, holding: $holding,
                                   onShortCancel: nudgeCard) {
                     Task { await stick() }
                 }
             } else if ready {
-                HoldToStickButton(landed: landed, stuck: stuck, sticking: sticking,
+                HoldToStickButton(ready: landed && !rereading, stuck: stuck, sticking: sticking,
                                   holdDuration: holdDuration, holding: $holding,
                                   onShortCancel: nudgeCard) {
                     Task { await stick() }
@@ -306,7 +309,10 @@ struct RevealView: View {
                     .transition(.opacity)
                 }
             }
+            .opacity(rereading ? 0.4 : 1)
         }
+        // The crop being read would write over whatever's fixed here meanwhile.
+        .disabled(rereading || stuck)
         .padding(.horizontal, 26)
         .padding(.bottom, 20)
         .opacity(sticking ? 0 : 1)
@@ -337,7 +343,7 @@ struct RevealView: View {
                             .opacity(rereading ? 0.4 : 1)
                     }
                     .buttonStyle(StickerPressStyle())
-                    .disabled(rereading || sticking || switchingShot)
+                    .disabled(rereading || stuck || sticking || switchingShot)
                     Spacer()
                     if let step {
                         Mono("\(step.index + 1) / \(step.count)" as String, size: 12, weight: 600, color: Palette.sub)
@@ -492,12 +498,17 @@ struct RevealView: View {
 
     /// Every number in the photo sharpens the suggestions.
     private func loadReads() async {
+        let run = photoRun
         if let read = draft.photoNumbers {
-            photoNumbers = await read.value
+            let numbers = await read.value
+            guard run == photoRun else { return }
+            photoNumbers = numbers
             refreshPartner()
         }
         if let read = draft.photoRead {
-            photoReport = await read.value
+            let report = await read.value
+            guard run == photoRun else { return }
+            photoReport = report
             refreshAlso()
         }
     }
@@ -531,6 +542,7 @@ struct RevealView: View {
         draft.debug?.log("crop", note: "\(source == nil ? "frame " : "")\(DebugRecord.describe(region))")
         let fresh = await reread(draft, cropped)
         let before = editKey
+        photoRun += 1
         cut = nil
         stickerImage = nil
         stickerPNG = nil
@@ -673,12 +685,15 @@ struct RevealView: View {
             draft.wrap = nil
             return
         }
+        let run = photoRun, vehicle = editKey
         let report = await draft.photoRead?.value
         let texts = ((report?.full ?? []) + (report?.tiles ?? [])).map(\.text)
         let photo = draft.photo
         let colours = await Task.detached(priority: .userInitiated) {
             WrapColours.shares(sticker: sticker, photo: photo)
         }.value
+        // Another number or photo by now: it's checked on its own, and this one's wrap isn't its.
+        guard run == photoRun, vehicle == editKey else { return }
         let line = draft.line?.trimmingCharacters(in: .whitespaces).nonEmpty
         let findings = candidates.map { WrapFinding(wrap: $0, verdict: WrapCheck.verdict(wrap: $0, colours: colours, texts: texts, line: line)) }
         // Dressed beats unsure beats plain.
@@ -805,7 +820,7 @@ struct RevealView: View {
                                                catalog: catalog, nearby: draft.nearby, manual: manual.map)
         let offered = Set(draft.alsoInShot.map(\.number))
         draft.alsoAdded.removeAll { !offered.contains($0) }
-        let caught = number
+        let caught = number, run = photoRun
         for v in draft.alsoInShot where alsoStickers[v.number] == nil && !misreads.contains(v.number) {
             guard let task = draft.sticker else { continue }
             let avoid = cut?.label, box = v.box, n = v.number
@@ -831,8 +846,8 @@ struct RevealView: View {
                         return .none("\(other)")
                     }
                 }.value
-                // The number was fixed meanwhile: this was judged against the old one.
-                guard draft.number == caught else { return }
+                // The number was fixed meanwhile, or the photo changed: this was judged against the old one.
+                guard draft.number == caught, run == photoRun else { return }
                 let note: String
                 switch outcome {
                 case .sticker(let png, let thumb, let desc):
@@ -905,11 +920,13 @@ struct RevealView: View {
     private func recut() {
         guard let current = cut, !recutting else { return }
         recutting = true
+        let run = photoRun
         Haptics.shared.tick()
         Task {
             let next = await Task.detached(priority: .userInitiated) { current.next() }.value
             let image = await Self.decoded(next?.png)
             recutting = false
+            guard run == photoRun else { return }
             guard let next else { return Haptics.shared.nope() }
             recuts += 1
             let n = recuts
@@ -1068,6 +1085,7 @@ struct RevealView: View {
             draft.wrap = other.wrap
         }
         skipEdit = editKey != before
+        photoRun += 1
         draft.photo = other.photo
         draft.full = other.full
         draft.preview = other.preview
@@ -1234,6 +1252,7 @@ struct RevealView: View {
             // Nothing read: the screen offers typing it or cropping to it, side by side (#94).
             guard draft.number != nil else { return }
             try? await Task.sleep(for: .milliseconds(350))
+            guard run == revealRun, !cropping else { return }
             editing = true
             return
         }
@@ -1263,6 +1282,7 @@ struct RevealView: View {
         if wrapped { foilBurst += 1 }
         prepareCopies()
         try? await Task.sleep(for: .seconds(0.9))
+        guard run == revealRun else { return }
         withAnimation(.easeOut(duration: 0.8)) { charge = 0.35 }
     }
 
@@ -1579,7 +1599,8 @@ private struct BookCopy: Sendable {
 /// Isolated from `RevealView.body` so 60 Hz hold progress updates don't re-run the whole reveal.
 private struct HoldToStickButton: View {
     var title: LocalizedStringKey = "Hold to stick it in the book"
-    let landed: Bool
+    /// The sticker has landed, and no crop is being read.
+    let ready: Bool
     let stuck: Bool
     let sticking: Bool
     let holdDuration: Double
@@ -1610,8 +1631,14 @@ private struct HoldToStickButton: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .scaleEffect(holding ? 0.97 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.6), value: holding)
-        .opacity(landed ? 1 : 0.4)
-        .allowsHitTesting(landed)
+        .opacity(ready ? 1 : 0.4)
+        .allowsHitTesting(ready)
+        // It couldn't be saved: empty again, for another try.
+        .onChange(of: stuck) { _, now in
+            guard !now else { return }
+            completed = false
+            withAnimation(.easeOut(duration: 0.25)) { holdProgress = 0 }
+        }
         .onLongPressGesture(minimumDuration: holdDuration, maximumDistance: 40) {
             completed = true
             holdTask?.cancel()
