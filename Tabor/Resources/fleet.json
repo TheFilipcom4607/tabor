@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-23), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-23), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-23 10:55 UTC",
+ "fetched": "2026-12-23 14:29 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -11412,7 +11412,7 @@
    "kind": "TRAM",
    "number": 3193,
    "from": "2026-12-12",
-   "to": "2026-12-27",
+   "to": "2027-01-03",
    "name": "CHRISTMAS 2026",
    "namePl": "ŚWIĘTA 2026",
    "event": "christmas",
