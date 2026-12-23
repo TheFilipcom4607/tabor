@@ -127,6 +127,9 @@ struct CatchView: View, Equatable {
     /// On a phone: the header and brackets' area (screen coordinates), and the brackets in it
     /// as laid out before it's turned with the phone (`turn`). `bracketGlobal` comes from these.
     @State private var upperGlobal: CGRect = .zero
+    /// Which way iOS says the phone is held. It stays upright while the rotation lock is on, and
+    /// so do CATCH's pieces; the camera's own angle, which turns the photo, ignores the lock.
+    @State private var held = UIDeviceOrientation.portrait
     @State private var bracketUpright: CGRect = .zero
     /// The rapid toggle and modes' width, so SPOTTING beside them can shrink to fit.
     @State private var modesWidth: CGFloat = 0
@@ -261,6 +264,8 @@ struct CatchView: View, Equatable {
                 LaunchTiming.mark("catch")
                 CameraLog.note("CATCH on screen")
                 visible = true
+                UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+                followTurn()
                 Haptics.shared.warmUp()
                 // A share that came in during a reveal you left for BOOK waits for CATCH.
                 if pendingImport { takePending() }
@@ -281,6 +286,9 @@ struct CatchView: View, Equatable {
             rest.start()
         }
         .onDisappear { leaveCatch() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            if visible { followTurn() }
+        }
         .onChange(of: restBusy, initial: true) { _, busy in
             rest.busy = busy
             if !busy { rest.poke() }
@@ -518,6 +526,7 @@ struct CatchView: View, Equatable {
         CameraLog.note("CATCH off screen")
         camera.freezePreview()
         visible = false
+        UIDevice.current.endGeneratingDeviceOrientationNotifications()
         watchdog?.cancel()
         rest.stop()
         camera.rest(false)
@@ -803,11 +812,18 @@ struct CatchView: View, Equatable {
     /// below turns where it is. Foldables keep their own layouts.
     private var turn: Double {
         guard !wide, !tall else { return 0 }
-        switch camera.held {
-        case 0: return 90
-        case 180: return -90
+        switch held {
+        // The phone's top to the left, then to the right.
+        case .landscapeLeft: return 90
+        case .landscapeRight: return -90
         default: return 0
         }
+    }
+
+    /// Lying flat says nothing about which way up it is: the last one stays.
+    private func followTurn() {
+        let now = UIDevice.current.orientation
+        if now.isPortrait || now.isLandscape, now != held { held = now }
     }
 
     private static let upright = "catchUpright"
@@ -1208,7 +1224,7 @@ struct CatchView: View, Equatable {
         Haptics.shared.shutter()
         withAnimation(.easeOut(duration: 0.06)) { flash = true }
         // The brackets as they were at the shutter: they slide about if the phone turns now.
-        let bracketsAtShutter = bracketGlobal, finderAtShutter = finderFrame
+        let bracketsAtShutter = bracketGlobal, finderAtShutter = finderFrame, turnAtShutter = turn
         let isBurst = rapid
         let photo = await camera.capture()
         withAnimation(.easeOut(duration: 0.35)) { flash = false }
@@ -1232,9 +1248,10 @@ struct CatchView: View, Equatable {
         // Keep only what's inside the brackets (plus a little breathing room), turned with the
         // photo: on a phone, whichever way it's held (`Viewfinder.region` maps what the screen
         // showed onto the photo for each angle). A foldable held any way but upright keeps the
-        // whole frame, as before: its brackets don't turn.
+        // whole frame, as before: its brackets don't turn. So does a phone on its side with the
+        // rotation lock on.
         var wholeShot: FullShot?
-        let cropsTurned = !wide && !tall && (angle == 0 || angle == 180 || angle == 270)
+        let cropsTurned = !wide && !tall && (angle == 270 || turnAtShutter != 0 && (angle == 0 || angle == 180))
         if angle == 90 || cropsTurned, bracketsAtShutter.width > 0, finderAtShutter.width > 0 {
             let size = finderAtShutter.size
             let brackets = bracketsAtShutter.offsetBy(dx: -finderAtShutter.minX, dy: -finderAtShutter.minY)

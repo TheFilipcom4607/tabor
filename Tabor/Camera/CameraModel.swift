@@ -100,9 +100,6 @@ final class CameraModel: NSObject, @unchecked Sendable {
 
     /// Horizon-level rotation for captured frames, in degrees. Guarded by `lock`.
     var captureAngle: CGFloat { lock.withLock { _captureAngle } }
-    /// The same angle, for the screen to turn its pieces with the phone (main thread):
-    /// 90 upright, 0 with the top to the left, 180 to the right.
-    private(set) var held: CGFloat = 90
     /// Why the last `capture()` came back empty, if it did.
     var lastCaptureError: String? { lock.withLock { _lastCaptureError } }
     /// The camera's heat level (for debug mode).
@@ -161,8 +158,6 @@ final class CameraModel: NSObject, @unchecked Sendable {
         default: status = .denied; return 0
         }
         let turn = lock.withLock { _wantsRunning = true; _turn += 1; return _turn }
-        let angle = captureAngle
-        if held != angle { held = angle }
         // A stop that came in meanwhile (the phone locking as the camera starts) wins: starting
         // anyway, or writing this start's "running" over the stop, left a black viewfinder
         // with the shutter lit.
@@ -579,13 +574,6 @@ final class CameraModel: NSObject, @unchecked Sendable {
             guard let self else { return }
             let angle = c.videoRotationAngleForHorizonLevelCapture
             lock.withLock { self._captureAngle = angle }
-            // The latest angle once on the main thread, not this one: these tasks needn't run in
-            // order, and a quick turn there and back could leave the screen on the older one.
-            Task { @MainActor in
-                guard self.wantsRunning else { return }
-                let now = self.captureAngle
-                if self.held != now { self.held = now }
-            }
         }
         rotation = coordinator
         #endif
