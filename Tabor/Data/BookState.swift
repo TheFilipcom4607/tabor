@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -97,17 +98,18 @@ final class BookState {
             me.combine(r.stickerFile)
             me.combine(r.cover)
         }
-        let latest = rows.max { $0.date < $1.date }
-        let widget = [
-            String(rows.count),
-            String(Set(rows.map { "\($0.modelId)#\($0.number)" }).count),
-            latest?.id.uuidString,
-            latest?.modelId,
-            latest.map { String($0.number) },
-            latest?.stickerFile,
-            latest?.photoFile,
-            rows.filter { $0.cover == true }.map(\.id.uuidString).sorted().joined(),
-        ].map { $0 ?? "-" }.joined(separator: "|")
+        // Everything a widget can say about a catch, for all of them: any may be on a card, and
+        // an edited one kept its old line until the next catch. A digest that's the same next
+        // launch, unlike the hashes above: `WidgetBridge` keeps it.
+        var widgets = SHA256()
+        for line in rows.map({ r in
+            [r.id.uuidString, r.modelId, String(r.number), String(r.date.timeIntervalSinceReferenceDate), r.record.line,
+             r.record.street, r.record.district, r.record.wrap, r.stickerFile, r.photoFile, r.cover == true ? "cover" : nil]
+                .map { $0 ?? "-" }.joined(separator: "|")
+        }).sorted() {
+            widgets.update(data: Data(line.utf8))
+        }
+        let widget = widgets.finalize().map { String(format: "%02x", $0) }.joined()
         return (rows, Keys(hunt: hunt.finalize(), book: index.finalize(), me: me.finalize(),
                            pictures: pictures.finalize(), records: records.finalize(), widget: widget))
     }
