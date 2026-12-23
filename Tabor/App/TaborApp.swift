@@ -160,6 +160,9 @@ final class Router {
     /// back to CATCH while they're already in flight.
     var readingLockedFolders: Set<URL> = []
 
+    /// Shots from before iOS closed the app are waiting in `ShotFile.left`.
+    var shotsLeft = false
+
     /// Whatever's open over the tabs, out of the way of where a link, a control or a shared photo
     /// leads, which came up behind it. A reveal stays: its catch isn't in the book yet.
     func closeSheets() {
@@ -458,6 +461,12 @@ struct RootView: View {
             whatsNew = true
         }
         .sheet(isPresented: $whatsNew) { WhatsNewSheet() }
+        // The shots iOS closed the app on, back on their reveal, as they'd be had it stayed open.
+        .task {
+            guard await ShotFile.anyLeft() else { return }
+            router.shotsLeft = true
+            router.incomingPhotos += 1
+        }
         // Not while the camera is starting: none of these is in a hurry.
         .task {
             try? await Task.sleep(for: .seconds(1.5))

@@ -32,7 +32,8 @@ final class BurstQueue {
     /// Everything about the shot that was true at the shutter goes in with it: the place being
     /// worked out, the vehicles around, the date.
     func add(_ data: Data, fromCamera: Bool, date: Date, mode: CatchMode, nearby: [NearbyVehicle],
-             geotag: Task<Geotag?, Never>?, full: FullShot? = nil, record: DebugRecord?, manual: [Int: String]) {
+             geotag: Task<Geotag?, Never>?, full: FullShot? = nil, file: ShotFile? = nil, record: DebugRecord?,
+             manual: [Int: String]) {
         let shot = Shot()
         let id = shot.id
         shots.append(shot)
@@ -50,6 +51,7 @@ final class BurstQueue {
             d.date = date
             d.geotag = geotag
             d.full = full
+            d.file = file
             d.preview = await preview.value
             update(id) { $0.draft = d }
         }

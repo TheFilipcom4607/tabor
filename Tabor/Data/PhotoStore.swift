@@ -185,12 +185,13 @@ enum PhotoStore {
     /// keeping the EXIF/GPS metadata.
     /// `angle` is the capture's (`Viewfinder.region(…angle:)`): a shot held on its side is
     /// cut to brackets the screen turned with it.
-    static func crop(_ data: Data, viewSize: CGSize, frame: CGRect, angle: Double = 90) -> (Data, FullShot)? {
+    /// `file` is where the whole shot is kept.
+    static func crop(_ data: Data, viewSize: CGSize, frame: CGRect, angle: Double, file: ShotFile) -> (Data, FullShot)? {
         guard viewSize.width > 0, viewSize.height > 0 else { return nil }
         guard let (photo, region) = crop(data, region: { size in
             Viewfinder.region(of: frame, in: viewSize, imageSize: size, angle: angle)
         }) else { return nil }
-        return (photo, FullShot(file: ShotFile(data), region: region))
+        return (photo, FullShot(file: file, region: region))
     }
 
     /// Crops to `region`, in 0–1 of the upright image (top-left origin). Same encoding as above.
@@ -341,22 +342,78 @@ struct FullShot: Sendable {
     var region: CGRect
 }
 
+/// A camera shot as the sensor took it, on disk until it's in the book: for CROP, and because iOS
+/// closes TABOR in the background when it needs the memory. A shot still being read, in rapid
+/// fire's pile or on its reveal went with it, bus long gone. The file goes when the catch is stuck
+/// in or turned down, or with the last draft that holds it; one that outlives the app comes back at
+/// the next launch, the way the Lock Screen camera's shots do (`CatchView.takePending`).
 final class ShotFile: Sendable {
     // A read or discard queued immediately after capture must follow the write.
     private static let queue = DispatchQueue(label: "tabor.fullShots", qos: .utility)
-    private static let folder = FileManager.default.temporaryDirectory.appending(path: "FullShots")
-    private let url = folder.appending(path: UUID().uuidString)
+    private static let folder = URL.applicationSupportDirectory.appending(path: "Shots")
+    /// What the last launch left behind.
+    static let left = URL.applicationSupportDirectory.appending(path: "Shots left")
+    /// A shot that has come back this often and still isn't in the book may be what closes the app.
+    private static let mostReturns = 3
 
+    private let id: String
+    let shot: LockedShot
+    private var url: URL { Self.folder.appending(path: "\(id).jpg") }
+
+    /// At launch, before anything is shot.
     static func prepare() {
         queue.async {
-            // Drafts never survive a relaunch.
-            try? FileManager.default.removeItem(at: folder)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let fm = FileManager.default
+            guard let files = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil), !files.isEmpty else { return }
+            try? fm.createDirectory(at: left, withIntermediateDirectories: true)
+            for file in files {
+                // One that was brought back last time is in both: this copy counts how often.
+                let to = left.appending(path: file.lastPathComponent)
+                try? fm.removeItem(at: to)
+                try? fm.moveItem(at: file, to: to)
+            }
         }
     }
 
-    init(_ data: Data) {
-        Self.queue.async { [url] in try? data.write(to: url) }
+    /// Whether the last launch left any, once `prepare` is through.
+    static func anyLeft() async -> Bool {
+        await withCheckedContinuation { cont in
+            queue.async { cont.resume(returning: LockedShot.hasShots(in: left)) }
+        }
+    }
+
+    static func clearLeft() {
+        queue.async { try? FileManager.default.removeItem(at: left) }
+    }
+
+    init(_ data: Data, shot: LockedShot, id: String = UUID().uuidString) {
+        self.id = id
+        self.shot = shot
+        Self.queue.async { try? shot.save(data, in: Self.folder, id: id) }
+    }
+
+    /// Every shot in a Lock Screen session's folder or in `left`, kept as the app's own from here on.
+    static func all(in folder: URL) -> [(photo: Data, file: ShotFile)] {
+        LockedShot.all(in: folder).compactMap { id, photo, shot in
+            var shot = shot
+            if folder == left { shot.returns = (shot.returns ?? 0) + 1 }
+            guard shot.returns ?? 0 <= mostReturns else { return nil }
+            return (photo, ShotFile(photo, shot: shot, id: id))
+        }
+    }
+
+    /// Notes where it was taken, once that's worked out.
+    func placed(_ tag: Geotag) {
+        var shot = shot
+        shot.latitude = tag.coordinate?.latitude
+        shot.longitude = tag.coordinate?.longitude
+        shot.street = tag.street
+        shot.district = tag.district
+        Self.queue.async { [url, id] in
+            // Stuck in meanwhile: there's nothing to add to.
+            guard FileManager.default.fileExists(atPath: url.path) else { return }
+            try? shot.save(in: Self.folder, id: id)
+        }
     }
 
     var data: Data? {
@@ -364,7 +421,10 @@ final class ShotFile: Sendable {
     }
 
     func discard() {
-        Self.queue.async { [url] in try? FileManager.default.removeItem(at: url) }
+        Self.queue.async { [url] in
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: url.deletingPathExtension().appendingPathExtension("json"))
+        }
     }
 
     deinit { discard() }

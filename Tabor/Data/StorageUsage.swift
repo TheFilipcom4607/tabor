@@ -49,6 +49,8 @@ enum StorageUsage {
         where ["zip", "csv"].contains(url.pathExtension) && url.lastPathComponent.hasPrefix("TABOR ") {
             try? fm.removeItem(at: url)
         }
+        // Where the whole shots were kept up to build 66 (now `ShotFile`).
+        try? fm.removeItem(at: fm.temporaryDirectory.appendingPathComponent("FullShots"))
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? fm.removeItem(at: support.appendingPathComponent(".default_SUPPORT"))
         // Stickers of vehicles tracked before (`TrackService.writeSticker`): a Live Activity is

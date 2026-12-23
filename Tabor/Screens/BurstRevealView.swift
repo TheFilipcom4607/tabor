@@ -83,8 +83,8 @@ struct BurstRevealView: View {
     private func next(_ draft: CatchDraft?, from card: Int) {
         // A card moves the burst on once: a late save or a second tap mustn't skip the next one.
         guard card == cards.index, card < cards.current.count else { return }
-        // The summary holds the cards long after their last chance to reframe.
-        for shot in cards.cards[cards.index].shots { shot.full?.file.discard() }
+        // In the book or passed over, and the summary holds the cards long after either.
+        for shot in cards.cards[cards.index].shots { shot.file?.discard() }
         if let draft { cards.stuck.append(draft) }
         let n = cards.index + 1
         HangLog.mark("card \(n + 1)")

@@ -355,7 +355,12 @@ struct RevealView: View {
                     Button {
                         draft.geotag?.cancel()
                         draft.debug?.log(step == nil ? "retake" : "skip", number: draft.number, modelId: draft.modelId)
-                        if let step { step.done(nil) } else { dismiss() }
+                        if let step {
+                            step.done(nil)
+                        } else {
+                            draft.file?.discard()
+                            dismiss()
+                        }
                     } label: {
                         Text(step != nil ? String(localized: "SKIP").sentenceCased
                              : draft.fromCamera ? String(localized: "RETAKE").sentenceCased
@@ -1091,6 +1096,7 @@ struct RevealView: View {
         photoRun += 1
         draft.photo = other.photo
         draft.full = other.full
+        draft.file = other.file
         draft.preview = other.preview
         draft.sticker = other.sticker
         draft.photoNumbers = other.photoNumbers
@@ -1363,6 +1369,7 @@ struct RevealView: View {
         if let step {
             step.done(draft)
         } else {
+            draft.file?.discard()
             router.draft = nil
             router.openModel(model.id, landing: number)
             dismiss()
