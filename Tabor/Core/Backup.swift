@@ -23,6 +23,9 @@ public struct BackupManifest: Codable, Sendable {
         public var cover: Bool?
         /// The event wrap it wore (`Wrap.id`). Older backups don't have it.
         public var wrap: String?
+        /// The part of a second `date` loses in the file, where it's written to the second. In a
+        /// field of its own, so older builds still read the file.
+        var fraction: Double?
 
         public init(id: UUID, number: Int, modelId: String, date: Date, latitude: Double? = nil,
                     longitude: Double? = nil, street: String? = nil, district: String? = nil,
@@ -83,14 +86,26 @@ public struct BackupManifest: Codable, Sendable {
         let e = JSONEncoder()
         e.dateEncodingStrategy = .iso8601
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try e.encode(self)
+        var copy = self
+        for i in copy.sightings.indices {
+            let exact = copy.sightings[i].date.timeIntervalSinceReferenceDate
+            copy.sightings[i].date = Date(timeIntervalSinceReferenceDate: exact.rounded(.down))
+            copy.sightings[i].fraction = exact - exact.rounded(.down)
+        }
+        return try e.encode(copy)
     }
 
     public static func decode(_ data: Data) throws -> BackupManifest {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .iso8601
-        let m = try d.decode(BackupManifest.self, from: data)
+        var m = try d.decode(BackupManifest.self, from: data)
         guard m.version <= currentVersion else { throw BackupError.newerVersion(m.version) }
+        for i in m.sightings.indices {
+            // A coupled tram's second car goes in a millisecond before the one you shot, which
+            // keeps that one on top. Older backups lost it.
+            m.sightings[i].date += m.sightings[i].fraction ?? (m.sightings[i].pairedWith == nil ? 0 : -0.001)
+            m.sightings[i].fraction = nil
+        }
         return m
     }
 

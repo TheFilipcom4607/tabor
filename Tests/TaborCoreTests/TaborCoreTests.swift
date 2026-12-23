@@ -662,6 +662,20 @@ private func fleet(_ fetched: String?) -> FleetCatalog {
     #expect(manifest.files == ["a.jpg", "a.png"])
 }
 
+@Test func backupKeepsWhichCoupledCarIsOnTop() throws {
+    let shot = Date(timeIntervalSince1970: 1_790_000_000.25)
+    let a = BackupManifest.Sighting(id: UUID(), number: 1252, modelId: "t", date: shot)
+    let b = BackupManifest.Sighting(id: UUID(), number: 1251, modelId: "t", date: shot.addingTimeInterval(-0.001), pairedWith: 1252)
+    let data = try BackupManifest(sightings: [a, b], manual: []).encoded()
+    let back = try BackupManifest.decode(data)
+    #expect(back.sightings == [a, b])
+    // Backups made before this had whole seconds only.
+    let old = String(decoding: data, as: UTF8.self).replacing(/\ *"fraction" : [^\n]*\n/, with: "")
+    #expect(!old.contains("fraction"))
+    let restored = try BackupManifest.decode(Data(old.utf8)).sightings
+    #expect(restored[0].date > restored[1].date)
+}
+
 @Test func zipReaderRejectsGarbage() {
     #expect(throws: ZipError.notAZip) { try ZipReader(data: Data("not a zip at all, sorry".utf8)) }
 }
