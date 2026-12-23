@@ -50,8 +50,18 @@ enum StickerMaker {
             self.people = people
         }
 
+        /// Two vehicles of one photo can be cut at once, and share the handler.
+        private let lock = NSLock()
+
+        /// One object's mask, at the photo's size.
+        func mask(of instance: Int) throws -> CVPixelBuffer {
+            try lock.withLock { try observation.generateScaledMaskForImage(forInstances: [instance], from: handler) }
+        }
+
         /// Exactly which pixels are people, worked out the first time a cut needs it.
-        private(set) lazy var personMask: CVPixelBuffer? = {
+        var personMask: CVPixelBuffer? { lock.withLock { segmented } }
+
+        private lazy var segmented: CVPixelBuffer? = {
             let request = VNGeneratePersonSegmentationRequest()
             request.qualityLevel = .accurate
             request.outputPixelFormat = kCVPixelFormatType_OneComponent8
@@ -203,7 +213,7 @@ enum StickerMaker {
         let cg = lift.image
         var maskBuffer: CVPixelBuffer
         do {
-            maskBuffer = try lift.observation.generateScaledMaskForImage(forInstances: [instance], from: lift.handler)
+            maskBuffer = try lift.mask(of: instance)
         } catch {
             return .failure(.mask(error.localizedDescription))
         }

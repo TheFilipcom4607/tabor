@@ -40,8 +40,9 @@ final class CameraModel: NSObject, @unchecked Sendable {
     /// Camera Control's zoom slider is showing its full overlay; the on-screen zoom
     /// buttons step aside, as in the Camera app.
     private(set) var controlsFullscreen = false
+    /// Main thread only, as its action queue is.
     @ObservationIgnored private var zoomSlider: AVCaptureSlider?
-    /// The values Camera Control's zoom slider clicks through.
+    /// The values Camera Control's zoom slider clicks through. Main thread only.
     @ObservationIgnored private var zoomDetents: [Float] = []
 
     #if !CAPTURE_EXTENSION
@@ -68,8 +69,15 @@ final class CameraModel: NSObject, @unchecked Sendable {
     /// Goes up on every start and stop, so a start that a stop overtook can tell. Guarded by `lock`.
     @ObservationIgnored private var _turn = 0
     @ObservationIgnored private let log = Logger(subsystem: "com.filipmanikowski.tabor", category: "camera")
-    @ObservationIgnored private var device: AVCaptureDevice?
+    /// The camera in use. Set on sessionQueue, asked about from the main thread too.
+    private var device: AVCaptureDevice? {
+        get { lock.withLock { _device } }
+        set { lock.withLock { _device = newValue } }
+    }
+    @ObservationIgnored private var _device: AVCaptureDevice?
     @ObservationIgnored private var photoContinuation: CheckedContinuation<CapturedPhoto, Never>?
+    /// The shot in flight. Only touched on sessionQueue.
+    @ObservationIgnored private var photoID: Int64?
     /// The angle the shot in flight was turned to. Only touched on sessionQueue.
     @ObservationIgnored private var photoAngle: CGFloat = 90
     /// Tracks how the phone is held so stills stay upright even though the UI is portrait-only.
@@ -284,8 +292,10 @@ final class CameraModel: NSObject, @unchecked Sendable {
         session.outputs.forEach(session.removeOutput)
         session.controls.forEach(session.removeControl)
         session.commitConfiguration()
-        zoomSlider = nil
-        zoomDetents = []
+        DispatchQueue.main.async {
+            self.zoomSlider = nil
+            self.zoomDetents = []
+        }
         rotationObservation = nil
         rotation = nil
         pressureObservation = nil
@@ -293,9 +303,15 @@ final class CameraModel: NSObject, @unchecked Sendable {
         slowed = nil
         configured = false
         // A shot in flight won't finish now.
-        photoContinuation?.resume(returning: CapturedPhoto(data: nil, angle: photoAngle))
-        photoContinuation = nil
+        finishShot(nil)
         Task { @MainActor in self.torchOn = false }
+    }
+
+    /// Called on sessionQueue. Hands over the shot in flight, if there still is one.
+    private func finishShot(_ data: Data?) {
+        photoContinuation?.resume(returning: CapturedPhoto(data: data, angle: photoAngle))
+        photoContinuation = nil
+        photoID = nil
     }
 
     #if CAPTURE_EXTENSION
@@ -372,6 +388,8 @@ final class CameraModel: NSObject, @unchecked Sendable {
         if wantsRunning, started(since: posted) { return trace("already running after error") }
         // The media server restarted under us: the session may just need starting again.
         if error?.code == .mediaServicesWereReset, wantsRunning {
+            // It took the shot in flight with it.
+            finishShot(nil)
             session.startRunning()
             if session.isRunning {
                 didStart()
@@ -546,9 +564,10 @@ final class CameraModel: NSObject, @unchecked Sendable {
     private func use(_ cam: AVCaptureDevice) {
         // Buses are big and far: continuous focus. Not the smooth kind: Apple means that for
         // filming, and it's slower.
-        try? cam.lockForConfiguration()
-        if cam.isFocusModeSupported(.continuousAutoFocus) { cam.focusMode = .continuousAutoFocus }
-        cam.unlockForConfiguration()
+        if cam.isFocusModeSupported(.continuousAutoFocus), (try? cam.lockForConfiguration()) != nil {
+            cam.focusMode = .continuousAutoFocus
+            cam.unlockForConfiguration()
+        }
         setFactor(on: cam)
 
         #if CAPTURE_EXTENSION
@@ -627,14 +646,17 @@ final class CameraModel: NSObject, @unchecked Sendable {
     // MARK: - Controls
 
     func toggleTorch() {
-        guard let d = device, d.hasTorch else { return }
+        guard hasTorch else { return }
         let on = !torchOn
+        torchOn = on
         sessionQueue.async {
-            try? d.lockForConfiguration()
+            guard let d = self.device, d.isTorchModeSupported(on ? .on : .off), (try? d.lockForConfiguration()) != nil else {
+                Task { @MainActor in self.torchOn = !on }
+                return
+            }
             d.torchMode = on ? .on : .off
             d.unlockForConfiguration()
         }
-        torchOn = on
     }
 
     var hasTorch: Bool { device?.hasTorch ?? false }
@@ -680,24 +702,26 @@ final class CameraModel: NSObject, @unchecked Sendable {
         let detents = values.sorted()
         let slider = AVCaptureSlider(String(localized: "Zoom"), symbolName: "plus.magnifyingglass", values: detents)
         slider.prominentValues = stops.map { Float($0) }
-        slider.localizedValueFormat = "%.1f×"
+        // Only %@ is allowed in here; with anything else iOS shows the bare number.
+        slider.localizedValueFormat = "%@×"
         slider.value = 1
         slider.setActionQueue(.main) { [weak self] value in
             self?.setZoom(CGFloat(value), smooth: true, fromControl: true)
         }
-        zoomDetents = detents
         session.beginConfiguration()
         session.controls.forEach(session.removeControl)
         if session.canAddControl(slider) { session.addControl(slider) }
         session.commitConfiguration()
         session.setControlsDelegate(self, queue: sessionQueue)
-        zoomSlider = slider
+        DispatchQueue.main.async {
+            self.zoomDetents = detents
+            self.zoomSlider = slider
+        }
     }
 
     func focus(at devicePoint: CGPoint) {
-        guard let d = device else { return }
         sessionQueue.async {
-            try? d.lockForConfiguration()
+            guard let d = self.device, (try? d.lockForConfiguration()) != nil else { return }
             // Refocus around the tapped point but keep tracking: the next bus is never
             // at the same distance, so a one-shot focus lock would leave it blurry.
             if d.isFocusPointOfInterestSupported {
@@ -733,6 +757,7 @@ final class CameraModel: NSObject, @unchecked Sendable {
                 let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
                 settings.photoQualityPrioritization = .balanced
                 if let d = self.device, d.hasFlash { settings.flashMode = .off }
+                self.photoID = settings.uniqueID
                 self.photoOutput.capturePhoto(with: settings, delegate: self)
             }
         }
@@ -746,9 +771,20 @@ extension CameraModel: AVCapturePhotoCaptureDelegate {
             _lastCaptureError = error.map { $0.localizedDescription } ?? (data == nil ? "no file data in the photo" : nil)
         }
         sessionQueue.async {
-            self.photoContinuation?.resume(returning: CapturedPhoto(data: data, angle: self.photoAngle))
-            self.photoContinuation = nil
+            self.finishShot(data)
             // A lens the zoom asked for while the shot was being taken.
+            if self.wantsRunning { self.changeLens() }
+        }
+    }
+
+    /// Always the last word on a shot, photo or not: one that never became a photo would
+    /// otherwise leave the shutter waiting for ever.
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        let id = resolvedSettings.uniqueID
+        sessionQueue.async {
+            guard self.photoID == id else { return }
+            self.lock.withLock { self._lastCaptureError = error?.localizedDescription ?? "the shot came to nothing" }
+            self.finishShot(nil)
             if self.wantsRunning { self.changeLens() }
         }
     }
