@@ -57,5 +57,5 @@ export async function fetchFeed(type, env) {
 // Buses run all night, so an empty list of them is a fault, not the truth: phones would say
 // nothing runs near you instead of that the feed is down. Trams do stop for the night.
 function noBuses(type, text) {
-  return type === '1' && /\[\s*\]\s*\}?$/.test(text);
+  return type === '1' && /^(\{\s*"result"\s*:\s*)?\[\s*\]\s*\}?$/.test(text);
 }

@@ -97,6 +97,6 @@ async function dispatchAll(event, env, state) {
     }
     state.dispatch[workflow] = { at, status: res.status };
     if (res.ok) console.log(`bots: started ${workflow}`);
-    else console.error(`bots: ${workflow} → ${res.status} ${(await res.text()).slice(0, 200)}`);
+    else console.error(`bots: ${workflow} → ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
   }));
 }

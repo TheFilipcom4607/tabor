@@ -215,7 +215,7 @@ def special_vehicles(path, fleet, today, skip):
     out = []
     for s in json.loads(Path(path).read_text()):
         kind, _, number = s["id"].partition("/")
-        # A date can be missing: no start counts as out already, no end as still out.
+        # A date can be missing: no start counts as out today, no end as still out.
         kind, start, end = kinds.get(kind), (s.get("start_date") or "")[:10], (s.get("expiration_date") or "")[:10]
         text = " ".join((s.get("detailsText") or s.get("text") or "").replace("|", "/").split())
         if (not number.isdigit() or (end and end < today.isoformat()) or f"kod {code(s)}" in skip
@@ -226,7 +226,7 @@ def special_vehicles(path, fleet, today, skip):
             continue
         # A wrap row or a trial bus already in fleet.json: nothing left to do about it.
         if (kind, int(number)) in on_test or any(
-                (w["kind"], str(w["number"])) == (kind, number) and (not end or w["from"] <= end) and start <= w["to"]
+                (w["kind"], str(w["number"])) == (kind, number) and (not end or w["from"] <= end) and (start or today.isoformat()) <= w["to"]
                 for w in fleet.get("wraps", [])):
             continue
         dates = " → ".join(f"{d[8:10]}.{d[5:7]}.{d[:4]}" if d else "?" for d in (start, end))
@@ -241,7 +241,7 @@ def uncovered(posts, fleet):
     COVERED: "Najpiękniejszy autobus Warszawy" on the day #5913's Christmas wrap came out
     (2026-12-01) was all about it."""
     wraps = [w for w in fleet.get("wraps", []) if w["kind"] == "BUS"]
-    done, unnamed = set(), []
+    done, unnamed, used = set(), [], set()
     for posted, _, url in posts:
         try:
             numbers = mentions(post_text(url)[1])
@@ -249,11 +249,13 @@ def uncovered(posts, fleet):
             continue
         if not numbers:
             unnamed.append((posted, url))
-        elif all(any(str(w["number"]) == n and date.fromisoformat(w["from"]) - COVERED <= posted
-                     <= date.fromisoformat(w["to"]) for w in wraps) for n in numbers):
+            continue
+        named = {n: [i for i, w in enumerate(wraps) if str(w["number"]) == n
+                     and date.fromisoformat(w["from"]) - COVERED <= posted <= date.fromisoformat(w["to"])] for n in numbers}
+        if all(named.values()):
             done.add(url)
+            used.update(i for found in named.values() for i in found)
     # Nearest pairs first; a wrap explains one post, and a post needs one wrap.
-    used = set()
     for days, i, url in sorted((abs(posted - date.fromisoformat(w["from"])), i, url)
                                for i, w in enumerate(wraps) for posted, url in unnamed):
         if days <= COVERED and i not in used and url not in done:
