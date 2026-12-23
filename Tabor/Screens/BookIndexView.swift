@@ -154,7 +154,7 @@ private struct BookIndexList: View, Equatable {
         ScrollView {
             LazyVStack(spacing: 9) {
                 if !sections.wraps.isEmpty {
-                    WrapShelf(wraps: sections.wraps, caught: snapshot.latestByWrap)
+                    WrapShelf(wraps: sections.wraps, caught: snapshot.pictureByWrap)
                         .padding(.bottom, 6)
                 }
                 if !sections.hasVisibleModels {
@@ -269,13 +269,12 @@ private final class BookIndexCache {
         let modelId: String
         let sticker: String?
         let photo: String?
-        let date: Date
     }
 
     struct Snapshot {
         var version = 0
         var stats = CollectionStats(sightings: [])
-        var latestByWrap: [String: WrapPicture] = [:]
+        var pictureByWrap: [String: WrapPicture] = [:]
         var latestByModel: [String: LatestPicture] = [:]
         var fleetCaught = 0
     }
@@ -315,16 +314,12 @@ private final class BookIndexCache {
         let book = state.ready ? state.rows : ((try? context.fetch(FetchDescriptor<Sighting>())) ?? []).map(BookRow.init)
         let stats = CollectionStats(sightings: book.map(\.record))
         let pictures = PicturesByVehicle(book)
-        var latestByWrap: [String: WrapPicture] = [:]
-        for s in book {
-            guard let wrap = s.record.wrap else { continue }
-            if let existing = latestByWrap[wrap] {
-                if s.date > existing.date {
-                    latestByWrap[wrap] = WrapPicture(modelId: s.modelId, sticker: s.stickerFile, photo: s.photoFile, date: s.date)
-                }
-            } else {
-                latestByWrap[wrap] = WrapPicture(modelId: s.modelId, sticker: s.stickerFile, photo: s.photoFile, date: s.date)
-            }
+        // Of the catches in that wrap, the one the book would show: the picked one, else the newest.
+        var pictureByWrap: [String: WrapPicture] = [:]
+        for (wrap, worn) in Dictionary(grouping: book.filter { $0.record.wrap != nil }, by: { $0.record.wrap ?? "" }) {
+            guard let newest = worn.max(by: { $0.date < $1.date }) else { continue }
+            let s = worn.pictured(number: newest.number, modelId: newest.modelId) ?? newest
+            pictureByWrap[wrap] = WrapPicture(modelId: s.modelId, sticker: s.stickerFile, photo: s.photoFile)
         }
         var latestByModel: [String: LatestPicture] = [:]
         for model in catalog.models {
@@ -339,7 +334,7 @@ private final class BookIndexCache {
         last = Snapshot(
             version: snapshotVersion,
             stats: stats,
-            latestByWrap: latestByWrap,
+            pictureByWrap: pictureByWrap,
             latestByModel: latestByModel,
             fleetCaught: stats.fleetCaught(catalog: catalog)
         )
@@ -368,7 +363,7 @@ private final class BookIndexCache {
         let works = sorted.filter(\.works)
         let gone = sorted.filter { $0.retiredOut && stats.ownedCount(modelId: $0.id) > 0 }
         let wraps = catalog.wraps.filter { w in
-            guard snapshot.latestByWrap[w.id] != nil else { return false }
+            guard snapshot.pictureByWrap[w.id] != nil else { return false }
             return switch filter {
             case .all, .missing: true
             case .bus: w.kind == .bus

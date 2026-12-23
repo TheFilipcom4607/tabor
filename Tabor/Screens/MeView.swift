@@ -493,15 +493,11 @@ private final class MeFigures {
     }
 
     private static func wrappedPictures(for trophies: [OwnedVehicle], in sightings: [Sighting]) -> [String: (sticker: String?, photo: String?)] {
-        let wrapped = trophies.filter { !$0.wraps.isEmpty }
-        guard !wrapped.isEmpty else { return [:] }
-        var needed = Set(wrapped.map { "\($0.modelId)#\($0.number)" })
         var out: [String: (sticker: String?, photo: String?)] = [:]
-        for s in sightings where s.wrap != nil && s.hasPicture {
-            let key = "\(s.modelId)#\(s.number)"
-            guard needed.remove(key) != nil else { continue }
-            out[key] = (s.stickerFile, s.photoFile)
-            if needed.isEmpty { break }
+        for v in trophies where !v.wraps.isEmpty {
+            let worn = sightings.filter { $0.wrap != nil && $0.number == v.number && $0.modelId == v.modelId }
+            guard let s = worn.pictured(number: v.number, modelId: v.modelId) else { continue }
+            out["\(v.modelId)#\(v.number)"] = (s.stickerFile, s.photoFile)
         }
         return out
     }

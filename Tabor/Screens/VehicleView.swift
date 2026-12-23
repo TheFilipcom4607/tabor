@@ -258,7 +258,7 @@ struct VehicleView: View {
             // With more than one picture to choose from, each row shows its own, and the one the
             // book uses is tagged; another can be picked by swiping right or holding the row.
             let pictured = mine.filter(\.hasPicture)
-            let inBook = mine.cover(number: number, modelId: modelId) ?? pictured.first
+            let inBook = mine.pictured(number: number, modelId: modelId)
             ForEach(Array(mine.enumerated()), id: \.element.id) { i, s in
                 let choosable = pictured.count > 1 && s.hasPicture
                 HStack(alignment: .top, spacing: 12) {
@@ -811,6 +811,13 @@ private struct WrapForms: View {
     /// Shows that form's catch in the book.
     let pick: (Sighting) -> Void
 
+    /// The catch that shows the vehicle in `wrap` (nil: in its everyday paint), picked as the
+    /// book picks one: yours, else the newest with a sticker.
+    private func shown(in wrap: String?) -> Sighting? {
+        let worn = mine.filter { $0.wrap == wrap }
+        return worn.first.flatMap { worn.pictured(number: $0.number, modelId: $0.modelId) ?? $0 }
+    }
+
     private static let span: DateFormatter = {
         let f = DateFormatter()
         f.locale = .app
@@ -830,9 +837,9 @@ private struct WrapForms: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
                     form(title: String(localized: "EVERYDAY"), symbol: kind == .bus ? "bus.fill" : "tram.fill",
-                         caught: mine.first { $0.wrap == nil }, wrap: nil)
+                         caught: shown(in: nil), wrap: nil)
                     ForEach(wraps.reversed()) { w in
-                        form(title: w.nameDisplay, symbol: w.symbol, caught: mine.first { $0.wrap == w.id }, wrap: w)
+                        form(title: w.nameDisplay, symbol: w.symbol, caught: shown(in: w.id), wrap: w)
                     }
                 }
                 .padding(.vertical, 4)
