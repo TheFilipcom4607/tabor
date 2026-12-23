@@ -53,7 +53,7 @@ your stop on the Lock Screen. **ME** keeps the score.
 [CONTRIBUTING.md](CONTRIBUTING.md) says what makes a report or a pull request easy to act on.
 
 **Website:** [zlaptabor.app/en](https://zlaptabor.app/en). Pictures of catches are on Instagram,
-[@tabor.waw](https://www.instagram.com/tabor.waw/).
+[@zlaptabor](https://www.instagram.com/zlaptabor/).
 
 **Po polsku:** opis i instalacja na [zlaptabor.app](https://zlaptabor.app), a historie
 warszawskich autobusów i tramwajów na [blogu](https://zlaptabor.app/blog).
