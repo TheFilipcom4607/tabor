@@ -160,9 +160,18 @@ final class Router {
     /// back to CATCH while they're already in flight.
     var readingLockedFolders: Set<URL> = []
 
+    /// Whatever's open over the tabs, out of the way of where a link, a control or a shared photo
+    /// leads, which came up behind it. A reveal stays: its catch isn't in the book yet.
+    func closeSheets() {
+        guard !hasReveal else { return }
+        UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.compactMap(\.keyWindow).first?
+            .rootViewController?.dismiss(animated: false)
+    }
+
     /// Shots from the Lock Screen camera (#107), once the phone is unlocked.
     func catchLocked() {
         guard lockedFolders.contains(where: { !readingLockedFolders.contains($0) && LockedShot.hasShots(in: $0) }) else { return }
+        closeSheets()
         tab = .catchTab
         bookPath.removeAll()
         incomingPhotos += 1
@@ -171,6 +180,7 @@ final class Router {
     /// A photo shared to TABOR: catch it on CATCH, like one picked from the library.
     func catchShared() {
         guard !ShareInbox.isEmpty else { return }
+        closeSheets()
         tab = .catchTab
         bookPath.removeAll()
         incomingPhotos += 1
@@ -361,6 +371,7 @@ struct RootView: View {
         }
         // The Lock Screen / Control Center control lands here.
         .onReceive(NotificationCenter.default.publisher(for: .taborOpenCatch)) { _ in
+            router.closeSheets()
             router.tab = .catchTab
             // They've found the control on their own: no need to tip them off about it.
             UserDefaults.standard.set(true, forKey: CatchControlTip.seenKey)
@@ -383,6 +394,7 @@ struct RootView: View {
         .onContinueUserActivity(NSUserActivityTypeLockedCameraCapture) { _ in router.catchLocked() }
         .onReceive(NotificationCenter.default.publisher(for: .taborOpenHunt)) { _ in
             sent = true
+            router.closeSheets()
             router.tab = .hunt
             UserDefaults.standard.set(true, forKey: CatchControlTip.seenKey)
         }
@@ -390,7 +402,9 @@ struct RootView: View {
         .onOpenURL { url in
             sent = true
             if url == ShareInbox.url { return router.catchShared() }
-            switch WidgetLink.target(url) {
+            let target = WidgetLink.target(url)
+            if target != nil { router.closeSheets() }
+            switch target {
             case .book:
                 router.tab = .book
                 router.bookPath.removeAll()
