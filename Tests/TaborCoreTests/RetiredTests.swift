@@ -44,6 +44,16 @@ private func catch_(_ n: Int, _ id: String = "bus-going") -> SightingRecord {
     #expect(stats.ownedCount(modelId: m.id) == 2)
 }
 
+@Test func aNumberPutOnAModelByHandIsntPartOfItsFleet() {
+    let m = going()
+    #expect(!m.has(9999) && !m.counts(9999) && !m.countsApart(9999))
+    #expect(m.countsApart(9061) && !m.counts(9061) && m.counts(9065))
+    // Still in the book under the model, but not in "2 of 2", as in the fleet %.
+    let stats = CollectionStats(sightings: [catch_(9065), catch_(9999)])
+    #expect(stats.progress(model: m) == 1 && stats.ownedCount(modelId: m.id) == 2)
+    #expect(stats.fleetCaught(catalog: catalog([m])) == 1)
+}
+
 @Test func aModelThatHasAllLeftIsOffTheSetsButKeepsItsColour() {
     let m = going(retired: [9061, 9062, 9063, 9064, 9065, 9066])
     #expect(m.retiredOut && !m.regular && m.serviceStock)

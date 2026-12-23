@@ -43,7 +43,7 @@ struct VehicleView: View {
     /// it, or, for a retired vehicle, all the model had.
     private func ownedOf(_ model: VehicleModel) -> (have: Int, of: Int) {
         let modelRows = sightings.filter { $0.modelId == model.id }
-        if model.counts(number) {
+        if !model.countsApart(number) {
             let have = Set(modelRows.filter { model.counts($0.number) }.map(\.number)).count
             return (have, model.progressFleet)
         }

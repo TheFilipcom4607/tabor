@@ -900,6 +900,7 @@ private struct RecordsView: View {
                 // One that's left Warsaw isn't in the count: "0 OF 6", with it in your book.
                 wide(String(localized: "RAREST"), number: r.number, model: model,
                      detail: model.counts(r.number) ? String(localized: "\(model.tier.name) · \(rarestOwned) OF \(model.progressFleet)")
+                         : !model.has(r.number) ? model.tier.name
                          : "\(model.tier.name) · " + String(localized: "vehicle.retired", defaultValue: "RETIRED", comment: "Vehicle page tag: it has left Warsaw"),
                      detailColor: model.tier.bar)
             }

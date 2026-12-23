@@ -109,8 +109,10 @@ struct RevealView: View {
         let isNewVehicle = existing == nil
         // Counted as the model page does: today's fleet, so retired catches go apart. A
         // vehicle on its last runs, already off the city's list, is counted among those.
-        let countsHere = number.map { n in model?.counts(n) ?? true } ?? true
-        let counted = model.map { m in stats.owned(modelId: m.id).filter { m.counts($0.number) == countsHere }.count } ?? 0
+        let countsHere = number.map { n in !(model?.countsApart(n) ?? false) } ?? true
+        let counted = model.map { m in
+            stats.owned(modelId: m.id).filter { countsHere ? m.counts($0.number) : m.countsApart($0.number) }.count
+        } ?? 0
         let modelAll = model.map { stats.ownedCount(modelId: $0.id) } ?? 0
         // A coupled tram's other car goes in the book too, so the counts include it.
         let partner = secondCar(model: model, number: number)
@@ -178,7 +180,8 @@ struct RevealView: View {
             if ready, let model, let number {
                 HStack(spacing: 12) {
                     let total = countsHere ? model.progressFleet : model.retired.count
-                    let have = modelOwned + added
+                    // A number put on the model by hand isn't one of its fleet.
+                    let have = modelOwned + (model.has(number) ? added : 0)
                     ProgressBar(fraction: Double(have) / Double(max(total, 1)), color: tier.bar, height: 5)
                     if countsHere {
                         OwnedCount(owned: have, fleet: total, size: 15)

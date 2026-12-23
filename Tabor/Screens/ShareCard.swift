@@ -123,8 +123,9 @@ struct ShareCard: View {
                 .padding(.vertical, 14)
 
             HStack(spacing: 16) {
-                if let model {
-                    let total = model.counts(number) ? model.progressFleet : model.fleet
+                // Nothing to show off when the only one is a number put on the model by hand.
+                if let model, owned > 0 {
+                    let total = model.countsApart(number) ? model.fleet : model.progressFleet
                     VStack(alignment: .leading, spacing: 8) {
                         (Text("\(owned)").foregroundStyle(Palette.ink)
                             + Text(" / \(total) IN MY BOOK").foregroundStyle(Palette.routeInk))

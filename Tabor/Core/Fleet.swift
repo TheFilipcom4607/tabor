@@ -409,8 +409,12 @@ public struct VehicleModel: Codable, Hashable, Sendable, Identifiable {
         return numbers.filter { !retired.contains($0) || mine.contains($0) }
     }
 
-    /// Whether a catch of this vehicle counts toward `progressFleet`.
-    public func counts(_ number: Int) -> Bool { retiredOut || !retired.contains(number) }
+    /// A retired vehicle of a model still in service: counted on its own, not against today's fleet.
+    public func countsApart(_ number: Int) -> Bool { !retiredOut && retired.contains(number) }
+
+    /// Whether a catch of this vehicle counts toward `progressFleet`. One the city's list hasn't
+    /// got, put on this model by hand, isn't one of those, as in the fleet %.
+    public func counts(_ number: Int) -> Bool { has(number) && !countsApart(number) }
 
     /// The last day in Warsaw (ISO date) of a vehicle whose batch is leaving, if it is.
     public func leaving(of number: Int) -> String? { departure(of: number)?.until }
