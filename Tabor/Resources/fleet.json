@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-23), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-23), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-23 01:23 UTC",
+ "fetched": "2026-12-23 10:55 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -4776,6 +4776,14 @@
     "36140": "suburbanBlue",
     "36141": "suburbanBlue",
     "36142": "suburbanBlue"
+   },
+   "notes": {
+    "36142": {
+     "pl": "W lutym 2026 jeździł jeszcze jako #35142. Później zmieniono mu numer.",
+     "en": "In February 2026 it was still running as #35142. It was renumbered later.",
+     "source": "phototrans.eu",
+     "url": "https://phototrans.eu"
+    }
    }
   },
   {

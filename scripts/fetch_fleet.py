@@ -499,6 +499,11 @@ NOTES = {
         "Pierwszy egzemplarz, testowy. Przyjechał w maju 2022 jako #7800, numer zmieniono później.",
         "The first one built, a test bus. It arrived in May 2022 as #7800 and was renumbered later.",
         _WIKIA, "https://warszawa.fandom.com/wiki/Autosan_Sancity_18LF_LNG"),
+    # phototrans has one bus under both numbers, plate WL 7509X: the plate on #35142 in a photo of 2 Feb 2026 (#155).
+    ("BUS", 36142): _note(
+        "W lutym 2026 jeździł jeszcze jako #35142. Później zmieniono mu numer.",
+        "In February 2026 it was still running as #35142. It was renumbered later.",
+        "phototrans.eu", "https://phototrans.eu"),
     ("BUS", 8880): _note(
         "W 2020 dostał na próbę nowe białe wyświetlacze i ekrany LCD. W marcu 2025 wróciły stare.",
         "In 2020 it was fitted with new white displays and LCD screens as a trial. The old ones came back "

@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-133 notes on 828 vehicles.
+134 notes on 829 vehicles.
 
 ## Trams
 
@@ -1061,6 +1061,14 @@ Pierwszy z nowych MAN-ów ReloBusu, który wyjechał na miasto: 1 grudnia 2026 o
 *The first of ReloBus's new MANs to head out: on 1 December 2026 it left the Klaudyn depot at 3:34 and set off on its first run at 4:26, on line 719 from Leszno.*
 
 Source: [phototrans.eu](https://phototrans.eu/14,1411740,0.html)
+
+### #36142 Isuzu Citiport 12
+
+W lutym 2026 jeździł jeszcze jako #35142. Później zmieniono mu numer.
+
+*In February 2026 it was still running as #35142. It was renumbered later.*
+
+Source: [phototrans.eu](https://phototrans.eu)
 
 ### #70504 Ikarus Zemun IK-160P
 
