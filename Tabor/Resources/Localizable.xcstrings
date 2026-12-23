@@ -8664,6 +8664,24 @@
     },
     "%lld CATCHES · 1 DAY": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld CATCH · 1 DAY"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld CATCHES · 1 DAY"
+                }
+              }
+            }
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -9380,8 +9398,30 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "SINCE %1$@ · %2$lld DAYS OUT"
+            "state": "translated",
+            "value": "SINCE %1$@ · %#@days@"
+          },
+          "substitutions": {
+            "days": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg DAY OUT"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg DAYS OUT"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "pl": {
@@ -12142,6 +12182,24 @@
     },
     "%lld BUSES": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld BUS"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld BUSES"
+                }
+              }
+            }
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -12152,6 +12210,24 @@
     },
     "%lld TRAMS": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld TRAM"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld TRAMS"
+                }
+              }
+            }
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -12365,7 +12441,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Też chcesz coś dodać do TABOR-u? Kod jest na [GitHubie](https://github.com/TheFilipcom4607/tabor)."
+            "value": "Też chcesz coś dodać do TABORU? Kod jest na [GitHubie](https://github.com/TheFilipcom4607/tabor)."
           }
         }
       }
@@ -12416,6 +12492,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "1058 · SOLARIS URBINO 10"
+          }
+        }
+      }
+    },
+    "Previous month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poprzedni miesiąc"
+          }
+        }
+      }
+    },
+    "Next month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Następny miesiąc"
+          }
+        }
+      }
+    },
+    "Couldn't save it to your book": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać w albumie"
+          }
+        }
+      }
+    },
+    "Your phone may be out of storage. Free some up, then stick it in again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W telefonie może brakować miejsca. Zwolnij trochę i wklej jeszcze raz."
           }
         }
       }

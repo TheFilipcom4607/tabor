@@ -42,6 +42,8 @@ struct RevealView: View {
     /// Stuck in, though still on its way down: a second tap in that moment (easy on a burst's
     /// one-tap button) used to save the catch twice and deal the next card away unseen.
     @State private var stuck = false
+    /// It couldn't be written (a full phone): the catch is still here, to try again.
+    @State private var saveFailed = false
     @State private var tilt: CGSize = .zero
     @State private var nudge = false
     @State private var revealRun = 0
@@ -425,6 +427,11 @@ struct RevealView: View {
                     if fixed != missingInsets { missingInsets = fixed }
                 }
             }
+        }
+        .alert("Couldn't save it to your book", isPresented: $saveFailed) {
+            Button("OK") {}
+        } message: {
+            Text("Your phone may be out of storage. Free some up, then stick it in again.")
         }
         .sheet(isPresented: $editing) {
             CorrectionSheet(draft: $draft)
@@ -912,6 +919,8 @@ struct RevealView: View {
                 stickerPNG = next.png
                 stickerImage = image
             }
+            // Rapid fire's summary shows the draft's own.
+            draft.sticker = Task { next }
             prepareCopies()
         }
     }
@@ -1315,7 +1324,12 @@ struct RevealView: View {
         withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { sticking = true }
         // By 380 ms the sticker is out of sight, though the spring runs on a little.
         try? await Task.sleep(for: .milliseconds(380))
-        await save(model: model, number: number)
+        guard await save(model: model, number: number) else {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { sticking = false }
+            stuck = false
+            saveFailed = true
+            return Haptics.shared.nope()
+        }
 
         let owned = ownedBefore.union(cars)
         // As the badges count: what's in service, plus the retired ones you have.
@@ -1336,7 +1350,8 @@ struct RevealView: View {
         }
     }
 
-    private func save(model: VehicleModel, number: Int) async {
+    /// False when it couldn't be written, with nothing of it left in the book or on disk.
+    private func save(model: VehicleModel, number: Int) async -> Bool {
         HangLog.mark("save")
         // Snapshot the finished cuts after the flight. Each sighting owns its files.
         let partner = secondCar(model: model, number: number)
@@ -1358,6 +1373,12 @@ struct RevealView: View {
             // Lists only show the photo of a vehicle without a cut-out.
             stickerCopies.map { sticker in (photo: photoCopy.save(small: sticker == nil), sticker: sticker?.save()) }
         }.value
+        func failed(_ why: String) -> Bool {
+            files.flatMap { [$0.photo, $0.sticker] }.compactMap { $0 }.forEach(PhotoStore.delete)
+            draft.debug?.log("save-failed", number: number, modelId: model.id, note: why)
+            return false
+        }
+        guard files.allSatisfy({ $0.photo != nil }) else { return failed("photo") }
         HangLog.mark("save records")
         // Straight into the cache, so the book never opens them on the main thread.
         func seed(_ i: Int) {
@@ -1414,7 +1435,12 @@ struct RevealView: View {
         // The place was being worked out from the shutter on, so it's usually in by now: it
         // goes into the first save rather than making one of its own.
         if placeKnown { _ = place(cars, at: placed) }
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            return failed("\(error)")
+        }
         // A moment worth asking for a tip on; the sheet waits until the reveal has gone.
         let catches = (try? context.fetchCount(FetchDescriptor<Sighting>(predicate: #Predicate { $0.pairedWith == nil }))) ?? 0
         let added = cars.filter { $0.pairedWith == nil }.count
@@ -1459,6 +1485,7 @@ struct RevealView: View {
                 try? context.save()
             }
         }
+        return true
     }
 
     /// Puts the catch's cars where it was made; false when there's no place to give them.

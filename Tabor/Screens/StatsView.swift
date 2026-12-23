@@ -570,12 +570,14 @@ private struct CalendarCard: View {
             VStack(spacing: 12) {
                 HStack {
                     arrow("chevron.left", to: cal.date(byAdding: .month, value: -1, to: month))
+                        .accessibilityLabel("Previous month")
                     Spacer()
                     Text(StatsSheet.firstUppercased(month.formatted(.dateTime.month(.wide).year().locale(.app))))
                         .font(TaborFont.grotesk(15, 650))
                         .foregroundStyle(Palette.ink)
                     Spacer()
                     arrow("chevron.right", to: cal.date(byAdding: .month, value: 1, to: month))
+                        .accessibilityLabel("Next month")
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 5) {
                     ForEach(order, id: \.self) { i in
@@ -895,8 +897,11 @@ private struct RecordsView: View {
     var body: some View {
         VStack(spacing: 10) {
             if let r = records.rarest, let model = catalog.model(id: r.modelId) {
+                // One that's left Warsaw isn't in the count: "0 OF 6", with it in your book.
                 wide(String(localized: "RAREST"), number: r.number, model: model,
-                     detail: String(localized: "\(model.tier.name) · \(rarestOwned) OF \(model.progressFleet)"), detailColor: model.tier.bar)
+                     detail: model.counts(r.number) ? String(localized: "\(model.tier.name) · \(rarestOwned) OF \(model.progressFleet)")
+                         : "\(model.tier.name) · " + String(localized: "vehicle.retired", defaultValue: "RETIRED", comment: "Vehicle page tag: it has left Warsaw"),
+                     detailColor: model.tier.bar)
             }
             if let m = records.mostSeen, let model = catalog.model(id: m.modelId) {
                 wide(String(localized: "MOST SEEN"), number: m.number, model: model,

@@ -333,6 +333,8 @@ struct CorrectionSheet: View {
             // Picked: the keyboard would only hide the model it just matched.
             lineFocused = false
             numberFocused = false
+            // Always a number, even when a code was being typed.
+            codeMode = false
             numberText = String(v.number)
             kind = v.kind
             // The line comes along unless you typed one yourself.

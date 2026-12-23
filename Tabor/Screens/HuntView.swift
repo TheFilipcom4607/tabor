@@ -2121,7 +2121,9 @@ struct HuntView: View, Equatable {
                     if coordsChanged { nowCoordinates = result.coordinates }
                 }
             }
-            if let selectedId, !result.next.contains(where: { $0.id == selectedId }) { self.selectedId = nil }
+            // Gone, or out of this view (caught just now, in UNCAUGHT): with no card to close it,
+            // it kept the sharp GPS and its steps along the route going.
+            if let selectedId, shown(pins.filter({ $0.id == selectedId }), picked: targets).isEmpty { self.selectedId = nil }
             // The feed is in: open the vehicle waiting for it, or give up if it's not running.
             if let pendingFocus {
                 self.pendingFocus = nil

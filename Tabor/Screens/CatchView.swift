@@ -1124,6 +1124,7 @@ struct CatchView: View, Equatable {
         .opacity(camera.hasTorch ? 1 : 0.35)
         .disabled(!camera.hasTorch)
         .accessibilityLabel("Torch")
+        .accessibilityValue(camera.torchOn ? "On" : "Off")
     }
 
     /// "0.5", "1", "2.4", "5".
