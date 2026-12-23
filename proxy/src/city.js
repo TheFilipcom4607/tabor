@@ -49,7 +49,13 @@ async function oldText(type, key) {
 // answered: the new one's bare list is wrapped as text, the old one's reply already is it.
 export async function fetchFeed(type, env) {
   const dane = await daneText(type, env.DANE_TOKEN);
-  if (dane) return { body: `{"result":${dane}}`, source: 'dane' };
+  if (dane && !noBuses(type, dane)) return { body: `{"result":${dane}}`, source: 'dane' };
   const old = await oldText(type, env.UM_KEY);
-  return old ? { body: old, source: 'old' } : null;
+  return old && !noBuses(type, old) ? { body: old, source: 'old' } : null;
+}
+
+// Buses run all night, so an empty list of them is a fault, not the truth: phones would say
+// nothing runs near you instead of that the feed is down. Trams do stop for the night.
+function noBuses(type, text) {
+  return type === '1' && /\[\s*\]\s*\}?$/.test(text);
 }

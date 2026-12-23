@@ -77,7 +77,8 @@ def tabor_live():
     for wf, d in (bots.get("dispatch") or {}).items():
         if d.get("status") != 204:
             hint = " — token GH_DISPATCH_TOKEN wygasł albo nie ma uprawnień" if d.get("status") in (401, 403, 404) else ""
-            problems.append(f"- **Worker** nie może uruchomić {wf}: HTTP {d.get('status')}{hint}")
+            why = f"HTTP {d['status']}{hint}" if d.get("status") else "GitHub nie odpowiedział"
+            problems.append(f"- **Worker** nie może uruchomić {wf}: {why}")
     if not bots.get("dispatch"):
         problems.append("- **Worker** jeszcze nic nie uruchomił (brak tokenu GH_DISPATCH_TOKEN?)")
     seen = bots.get("seenAt")

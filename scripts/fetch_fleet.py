@@ -182,6 +182,13 @@ def fetch_city():
              for key, kind in (("markiBus", "BUS"), ("markiTramwaje", "TRAM"))}
     if len(vehicles) < 2000:
         raise RuntimeError(f"only {len(vehicles)} vehicles in the city's list: not a usable answer")
+    # Without its types (or with a field renamed) the list would still build, and take the specs
+    # off every model: the Action's checks only look at the vehicles. Trams never had a drive.
+    for kind, listed in types.items():
+        gone = [k for k in keep if all(t[k] is None for t in listed)
+                and not (listed and kind == "TRAM" and k in ("rodzajZasilania", "zasilanie"))]
+        if gone:
+            raise RuntimeError(f"no {', '.join(gone)} on any {kind} type in the city's list: not a usable answer")
     city = {"fetched": date.today().isoformat(), "source": DANE,
             "vehicles": sorted(vehicles, key=lambda v: (v["kind"], v["number"])), "types": types}
     CITY.write_text(json.dumps(city, ensure_ascii=False, indent=0))

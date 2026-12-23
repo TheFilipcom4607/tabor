@@ -15,6 +15,9 @@ const KEY = 'bots';
 // Through our own URL, like the Tracker: placement keeps the fetch handler in Warsaw, but a cron
 // run can land abroad, where ZTM drops the connection (it timed out all but once a day).
 const FEED = 'https://taborapi.thefilip.com/v1/vehicles';
+// A call that hangs, throws or brings one broken row must not take the rest of the hour's
+// results with it: the health check reads them, and without them it sees last hour's.
+const TIMEOUT_MS = 20_000;
 
 // The cron fires at :23 every hour (wrangler.toml). Hours are UTC, as in the workflows' cron.
 export function due(date) {
@@ -39,10 +42,12 @@ async function noteSeen(state) {
   for (const [kind, type] of [['BUS', 1], ['TRAM', 2]]) {
     let rows;
     try {
-      const res = await fetch(`${FEED}?type=${type}`, { headers: { 'User-Agent': 'tabor-bots/1' } });
+      const res = await fetch(`${FEED}?type=${type}`, { headers: { 'User-Agent': 'tabor-bots/1' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
       rows = res.ok ? (await res.json())?.result : null;
     } catch { rows = null; }
-    if (!Array.isArray(rows) || !rows.length) continue;
+    if (!Array.isArray(rows)) continue;
+    rows = rows.filter((r) => /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(r?.Time) && !Number.isNaN(Date.parse(`${r.Time.replace(' ', 'T')}Z`)));
+    if (!rows.length) continue;
     // Time is Warsaw wall-clock: fresh means within 10 minutes of the newest row.
     const newest = rows.reduce((a, r) => (r.Time > a ? r.Time : a), '');
     const cut = new Date(Date.parse(`${newest.replace(' ', 'T')}Z`) - 10 * 60e3).toISOString().slice(0, 19).replace('T', ' ');
@@ -71,16 +76,25 @@ async function dispatchAll(event, env, state) {
   }
   const at = new Date(event.scheduledTime).toISOString();
   await Promise.all(due(new Date(event.scheduledTime)).map(async (workflow) => {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'tabor-live',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      body: JSON.stringify({ ref: 'main' }),
-    });
+    let res;
+    try {
+      res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'tabor-live',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        body: JSON.stringify({ ref: 'main' }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (e) {
+      // 0: GitHub didn't answer at all.
+      state.dispatch[workflow] = { at, status: 0 };
+      console.error(`bots: ${workflow} → ${e}`);
+      return;
+    }
     state.dispatch[workflow] = { at, status: res.status };
     if (res.ok) console.log(`bots: started ${workflow}`);
     else console.error(`bots: ${workflow} → ${res.status} ${(await res.text()).slice(0, 200)}`);

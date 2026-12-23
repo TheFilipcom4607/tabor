@@ -71,9 +71,9 @@ ROUTES = "https://taborapi.thefilip.com/v1/routes"
 # The feed keeps each vehicle's last row after it stops; an event line runs a weekend or so.
 FEED_WINDOW = timedelta(days=3)
 POST_WINDOW = timedelta(days=21)
-# A post that names no bus this close to a known bus wrap's first day is about it. Not the whole
-# wrap: a second one mid-window (the "Prezentobus" of 15 Dec 2025, inside 1 Dec-6 Jan) must still
-# show.
+# A post that names no bus this close to a known bus wrap's first day is about it, but only the
+# nearest one: a second one (the "Prezentobus" of 15 Dec 2025, two weeks into another bus's wrap)
+# must still show. In December the wraps start days apart, so between them they hid every post.
 COVERED = timedelta(days=7)
 HEADERS = {"User-Agent": "Mozilla/5.0 (tabor-fleet-action)"}
 
@@ -215,9 +215,10 @@ def special_vehicles(path, fleet, today, skip):
     out = []
     for s in json.loads(Path(path).read_text()):
         kind, _, number = s["id"].partition("/")
-        kind, start, end = kinds.get(kind), s["start_date"][:10], s["expiration_date"][:10]
+        # A date can be missing: no start counts as out already, no end as still out.
+        kind, start, end = kinds.get(kind), (s.get("start_date") or "")[:10], (s.get("expiration_date") or "")[:10]
         text = " ".join((s.get("detailsText") or s.get("text") or "").replace("|", "/").split())
-        if (not number.isdigit() or end < today.isoformat() or f"kod {code(s)}" in skip
+        if (not number.isdigit() or (end and end < today.isoformat()) or f"kod {code(s)}" in skip
                 or f"{kind} #{number} | {text}" in skip):
             continue
         # Trial buses have their own issue, "Autobusy na testach", with his entry in it.
@@ -225,29 +226,40 @@ def special_vehicles(path, fleet, today, skip):
             continue
         # A wrap row or a trial bus already in fleet.json: nothing left to do about it.
         if (kind, int(number)) in on_test or any(
-                (w["kind"], str(w["number"])) == (kind, number) and w["from"] <= end and start <= w["to"]
+                (w["kind"], str(w["number"])) == (kind, number) and (not end or w["from"] <= end) and start <= w["to"]
                 for w in fleet.get("wraps", [])):
             continue
-        dates = " → ".join(f"{d[8:10]}.{d[5:7]}.{d[:4]}" for d in (start, end))
+        dates = " → ".join(f"{d[8:10]}.{d[5:7]}.{d[:4]}" if d else "?" for d in (start, end))
         out.append((kind, number, text, dates))
     return out
 
 
-def covered(post, fleet):
-    """A post about a wrap already in WRAPS, so nothing to do. It names fleet numbers and all are
-    buses wrapped around its date, or (MZA's wrap posts show the number only in the photo) it
-    names none and came out within COVERED of a bus wrap starting: "Najpiękniejszy autobus
-    Warszawy" on the day #5913's Christmas wrap came out (2026-12-01) was all about it."""
-    posted, _, url = post
+def uncovered(posts, fleet):
+    """The posts that aren't about a wrap already in WRAPS. One is when it names fleet numbers and
+    all are buses wrapped around its date, or (MZA's wrap posts show the number only in the
+    photo) when it names none and is the nearest such post to a bus wrap starting within
+    COVERED: "Najpiękniejszy autobus Warszawy" on the day #5913's Christmas wrap came out
+    (2026-12-01) was all about it."""
     wraps = [w for w in fleet.get("wraps", []) if w["kind"] == "BUS"]
-    try:
-        numbers = mentions(post_text(url)[1])
-    except Exception:
-        return False
-    if numbers:
-        return all(any(str(w["number"]) == n and date.fromisoformat(w["from"]) - COVERED <= posted
-                       <= date.fromisoformat(w["to"]) for w in wraps) for n in numbers)
-    return any(abs(posted - date.fromisoformat(w["from"])) <= COVERED for w in wraps)
+    done, unnamed = set(), []
+    for posted, _, url in posts:
+        try:
+            numbers = mentions(post_text(url)[1])
+        except Exception:
+            continue
+        if not numbers:
+            unnamed.append((posted, url))
+        elif all(any(str(w["number"]) == n and date.fromisoformat(w["from"]) - COVERED <= posted
+                     <= date.fromisoformat(w["to"]) for w in wraps) for n in numbers):
+            done.add(url)
+    # Nearest pairs first; a wrap explains one post, and a post needs one wrap.
+    used = set()
+    for days, i, url in sorted((abs(posted - date.fromisoformat(w["from"])), i, url)
+                               for i, w in enumerate(wraps) for posted, url in unnamed):
+        if days <= COVERED and i not in used and url not in done:
+            used.add(i)
+            done.add(url)
+    return [p for p in posts if p[2] not in done]
 
 
 def main():
@@ -286,9 +298,9 @@ def main():
         posts = [p for p in mza_posts(today) if p[2] not in skip]
     except Exception as e:
         failed.append(f"MZA's news ({e})")
-    posts = [p for p in posts if not covered(p, fleet)]
+    # The model first: a post about something else mustn't be the one a wrap explains.
     odds = wrap_odds([u for _, _, u in posts])
-    posts = [p for p in posts if odds.get(p[2], 1) >= WRAP_ODDS]
+    posts = uncovered([p for p in posts if odds.get(p[2], 1) >= WRAP_ODDS], fleet)
     for f in failed:
         print(f"couldn't read {f}", file=sys.stderr)
     if len(failed) == 2:
