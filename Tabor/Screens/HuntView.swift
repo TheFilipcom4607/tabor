@@ -1776,6 +1776,13 @@ struct HuntView: View, Equatable {
         .geometryGroup()
     }
 
+    /// Still where HUNT opens without a position.
+    private var mapUntouched: Bool {
+        guard let mapCenter else { return true }
+        let center = Self.warsaw.center
+        return Geo.km((mapCenter.latitude, mapCenter.longitude), (center.latitude, center.longitude)) < 0.1
+    }
+
     /// Why there's nothing to hunt, when there isn't.
     private func emptyState(shown: [WantedPin]) -> MessageCard? {
         switch live.status {
@@ -1795,7 +1802,8 @@ struct HuntView: View, Equatable {
         if !computedOnce || live.snapshot == nil {
             return MessageCard(icon: "dot.radiowaves.left.and.right", title: String(localized: "Finding what's running…"), text: nil)
         }
-        if fix.isDenied, mapCenter == nil {
+        // Until you move the map: from then on the list is about wherever you took it.
+        if fix.isDenied, !cityWideHunt, mapUntouched {
             return MessageCard(icon: "location.slash.fill", title: String(localized: "Location is off"),
                                text: String(localized: "Turn it on to see what's running around you — or pan the map to look anywhere."),
                                action: (String(localized: "Open Settings"), {
