@@ -103,7 +103,7 @@ def main():
     if not problems:
         print("all bots fine")
         return
-    text = "\n".join(problems) + "\n\n<sub>[Nie wiesz, co to?](https://thefilip.com/tabor/boty#boty)</sub>\n"
+    text = "\n".join(problems) + "\n\n<sub>[Nie wiesz, co to?](https://zlaptabor.app/boty#boty)</sub>\n"
     print(text)
     Path(sys.argv[1]).write_text(text)
 

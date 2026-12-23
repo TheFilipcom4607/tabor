@@ -52,7 +52,7 @@ your stop on the Lock Screen. **ME** keeps the score.
 [discussions](https://github.com/TheFilipcom4607/tabor/discussions).
 [CONTRIBUTING.md](CONTRIBUTING.md) says what makes a report or a pull request easy to act on.
 
-**Po polsku:** opis i instalacja na [thefilip.com/tabor](https://thefilip.com/tabor).
+**Po polsku:** opis i instalacja na [zlaptabor.app](https://zlaptabor.app).
 
 Or build it yourself. Open the project in Xcode 27 and run it on your phone:
 
@@ -359,7 +359,7 @@ Each note is in our own words and links the tramwar.pl page it comes from.
 It lives on the phone and nowhere else: there's no account, nothing of yours
 goes to a server, and no iCloud sync for now. What the app does send (the live
 feed, the weather, Lock Screen tracking) is listed in the
-[privacy policy](https://thefilip.com/tabor/privacy). Settings › Backup exports the whole book as a ZIP: every
+[privacy policy](https://zlaptabor.app/privacy). Settings › Backup exports the whole book as a ZIP: every
 sighting, photo, sticker and hand-picked model. Importing a backup only adds
 what's missing, so importing the same file twice changes nothing.
 

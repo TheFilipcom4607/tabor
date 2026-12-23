@@ -59,7 +59,7 @@ env:
   BRANCH: fleet-refresh
   FILES: Tabor/Resources/fleet.json data/ztm-pojazdy.json data/fleet-models.csv data/vehicle-notes.md data/retired.json
   REVIEW_ABOVE: 20
-  # The issues carry only their hints; what they mean is explained on thefilip.com/tabor/boty,
+  # The issues carry only their hints; what they mean is explained on zlaptabor.app/boty,
   # one section per issue, linked at the bottom of each.
   ISSUE_TITLE: "Pojazdy bez modelu"
   WRAPS_TITLE: "Możliwe oklejone pojazdy"
@@ -187,7 +187,7 @@ jobs:
                         s/ · city list: / · wykaz miasta: /; s/no depot/bez zajezdni/g' \
               | python3 scripts/czynaczas.py annotate "$RUNNER_TEMP/czynaczas.json"
             echo
-            echo "<sub>[Nie wiesz, co to?](https://thefilip.com/tabor/boty#bez-modelu)</sub>"
+            echo "<sub>[Nie wiesz, co to?](https://zlaptabor.app/boty#bez-modelu)</sub>"
           } > waiting.md
           grep -q '^?' "$RUNNER_TEMP/build.txt" || rm waiting.md
 

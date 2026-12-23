@@ -138,10 +138,10 @@ rows |= {n: f"| #{n} | {model(n)} | – | – | {entry(n)} | {photo.link('BUS', 
 lines = [rows[n] for n in sorted(rows)]
 print("\n".join(lines))
 credit = "Model i opis: [czynaczas.pl](https://czynaczas.pl) · " if cars or special else ""
-# Only the hints: thefilip.com/tabor/boty#testy explains them.
+# Only the hints: zlaptabor.app/boty#testy explains them.
 Path(args[0]).write_text(
     "| Numer | Model | Linia | Ostatnio | czynaczas.pl | Sprawdź |\n"
     "|---|---|---|---|---|---|\n" + "\n".join(lines) + "\n"
     "\n"
-    f"<sub>{credit}[Nie wiesz, co to?](https://thefilip.com/tabor/boty#testy)</sub>\n"
+    f"<sub>{credit}[Nie wiesz, co to?](https://zlaptabor.app/boty#testy)</sub>\n"
 )

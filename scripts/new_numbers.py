@@ -116,5 +116,5 @@ Path(args[0]).write_text(
     "| Pojazd | czynaczas.pl | Linia | Ostatnio | Sprawdź |\n"
     "|---|---|---|---|---|\n" + "\n".join(lines) + "\n"
     "\n"
-    f"<sub>{credit}[Nie wiesz, co to?](https://thefilip.com/tabor/boty#nowe-numery)</sub>\n"
+    f"<sub>{credit}[Nie wiesz, co to?](https://zlaptabor.app/boty#nowe-numery)</sub>\n"
 )

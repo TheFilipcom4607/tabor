@@ -185,7 +185,7 @@ def main():
     if not out:
         print("nothing to check")
         return
-    out.append("<sub>[Nie wiesz, co to?](https://thefilip.com/tabor/boty#do-sprawdzenia)</sub>")
+    out.append("<sub>[Nie wiesz, co to?](https://zlaptabor.app/boty#do-sprawdzenia)</sub>")
     text = "\n".join(out) + "\n"
     print(text)
     Path(args.body).write_text(text)

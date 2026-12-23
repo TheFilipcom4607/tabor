@@ -297,7 +297,7 @@ def main():
         print("no signs of an event wrap")
         return
 
-    # Only the hints: thefilip.com/tabor/boty#oklejone explains them. A row goes in fetch_fleet.py's
+    # Only the hints: zlaptabor.app/boty#oklejone explains them. A row goes in fetch_fleet.py's
     # WRAPS once a source (Radio Kolor, MZA, the city) names the fleet number and dates.
     out = []
     if posts:
@@ -329,7 +329,7 @@ def main():
         out.append("")
     if failed:
         out += ["Nie udało się odczytać: " + "; ".join(failed) + ".", ""]
-    out.append("<sub>[Nie wiesz, co to?](https://thefilip.com/tabor/boty#oklejone)</sub>")
+    out.append("<sub>[Nie wiesz, co to?](https://zlaptabor.app/boty#oklejone)</sub>")
     text = "\n".join(out) + "\n"
     print(text)
     Path(args.body).write_text(text)
