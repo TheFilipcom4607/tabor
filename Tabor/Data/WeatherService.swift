@@ -6,6 +6,8 @@ import SwiftData
 @MainActor
 enum WeatherService {
     static let enabledKey = "weatherLookup"
+    /// The middle of Warsaw, for a catch with a district but no pin (approximate location).
+    private static let centre = (52.23, 21.01)
 
     static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
 
@@ -13,14 +15,14 @@ enum WeatherService {
         guard isEnabled else { return }
         // Newest first, a bounded batch per run. A fresh catch qualifies once its geotag lands.
         let due = sightings
-            .filter { $0.weatherCode == nil && $0.latitude != nil && $0.longitude != nil }
+            .filter { $0.weatherCode == nil && position(of: $0) != nil }
             .sorted { $0.date > $1.date }
             .prefix(40)
         // One reply covers the whole day at this rounded position, often a whole burst.
         var groups: [URL: [Sighting]] = [:]
         var urls: [URL] = []
         for s in due {
-            guard let lat = s.latitude, let lon = s.longitude else { continue }
+            guard let (lat, lon) = position(of: s) else { continue }
             let url = OpenMeteo.url(latitude: lat, longitude: lon, date: s.date)
             if groups[url] == nil { urls.append(url) }
             groups[url, default: []].append(s)
@@ -40,5 +42,10 @@ enum WeatherService {
             }
         }
         if changed { try? context.save() }
+    }
+
+    private static func position(of s: Sighting) -> (Double, Double)? {
+        if let lat = s.latitude, let lon = s.longitude { return (lat, lon) }
+        return s.district == nil ? nil : centre
     }
 }

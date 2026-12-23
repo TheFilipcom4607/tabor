@@ -536,7 +536,7 @@ private struct BookChores: View, Equatable {
                 guard !Task.isCancelled else { return }
                 BookState.shared.storeBadges(earned, for: records)
                 if badges.update(earned) { router.badgeEarned() }
-                let unweathered = FetchDescriptor<Sighting>(predicate: #Predicate { $0.weatherCode == nil && $0.latitude != nil })
+                let unweathered = FetchDescriptor<Sighting>(predicate: #Predicate { $0.weatherCode == nil && ($0.latitude != nil || $0.district != nil) })
                 await WeatherService.backfill((try? context.fetch(unweathered)) ?? [], context: context)
             }
             // Refresh the Home / Lock Screen widgets whenever what they show could have changed.

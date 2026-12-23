@@ -1,7 +1,8 @@
 import CoreLocation
 
 struct Geotag {
-    let coordinate: CLLocationCoordinate2D
+    /// Nil from an approximate location: a pin kilometres off would be a lie.
+    let coordinate: CLLocationCoordinate2D?
     let street: String?
     let district: String?
 }
@@ -46,8 +47,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     static let preciseEnough: CLLocationAccuracy = 25
     /// How long a shutter waits for a precise fix before taking the best one so far.
     static let preciseWait: Duration = .seconds(10)
-    /// Too rough to tell one street from the next: a phone that only gives TABOR its approximate
-    /// location is off by kilometres, and the catch got whatever street that landed on.
+    /// Rougher than this can't tell one street from the next.
     static let streetReach: CLLocationAccuracy = 100
     @ObservationIgnored private var headingWatchers: Set<String> = []
 
@@ -128,12 +128,18 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     func geotag() async -> Geotag? {
         requestPermission()
         guard let loc = await currentLocation() else { return nil }
-        return await geotag(loc)
+        return await geotag(loc, approximate: manager.accuracyAuthorization == .reducedAccuracy)
     }
 
-    /// Reverse-geocodes a known position (e.g. from an imported photo's EXIF).
-    func geotag(_ loc: CLLocation) async -> Geotag? {
+    /// Reverse-geocodes a known position (e.g. from an imported photo's EXIF). An `approximate`
+    /// one (all a phone may be set to give TABOR) is off by kilometres: it names the district only.
+    func geotag(_ loc: CLLocation, approximate: Bool = false) async -> Geotag? {
         let mark = try? await CLGeocoder().reverseGeocodeLocation(loc, preferredLocale: Locale(identifier: "pl_PL")).first
+        if approximate {
+            // By the outlines first, as "Every district" has no pin to go by.
+            let district = Districts.at(loc.coordinate.latitude, loc.coordinate.longitude) ?? mark?.subLocality
+            return district.map { Geotag(coordinate: nil, street: nil, district: $0) }
+        }
         return Geotag(coordinate: loc.coordinate, street: loc.horizontalAccuracy <= Self.streetReach ? mark?.thoroughfare : nil,
                       district: mark?.subLocality)
     }

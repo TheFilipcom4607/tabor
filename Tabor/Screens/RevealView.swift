@@ -1513,12 +1513,14 @@ struct RevealView: View {
 
     /// Puts the catch's cars where it was made; false when there's no place to give them.
     private func place(_ cars: [Sighting], at tag: Geotag?) -> Bool {
-        let place = tag.map { "\($0.coordinate.latitude), \($0.coordinate.longitude) · \($0.street ?? "?"), \($0.district ?? "?")" }
+        let place = tag.map { t in
+            "\(t.coordinate.map { "\($0.latitude), \($0.longitude)" } ?? "approximate") · \(t.street ?? "?"), \(t.district ?? "?")"
+        }
         draft.debug?.update { $0.geotag = place ?? "no location" }
         guard let tag else { return false }
         for car in cars where !car.isDeleted && car.modelContext != nil {
-            car.latitude = tag.coordinate.latitude
-            car.longitude = tag.coordinate.longitude
+            car.latitude = tag.coordinate?.latitude
+            car.longitude = tag.coordinate?.longitude
             car.street = tag.street
             car.district = tag.district
         }

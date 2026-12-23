@@ -386,7 +386,8 @@ struct CaptureView: View {
         guard let data = photo.data else { return }
         let here = place.current
         var shot = LockedShot(date: Date(), latitude: here?.coordinate.latitude,
-                              longitude: here?.coordinate.longitude, angle: Double(photo.angle))
+                              longitude: here?.coordinate.longitude,
+                              approximate: here == nil ? nil : place.approximate, angle: Double(photo.angle))
         // Held upright, the app crops to the brackets as CATCH does; sideways it keeps it all.
         if photo.angle == 90, bracketGlobal.width > 0, finderFrame.width > 0 {
             let brackets = bracketGlobal.offsetBy(dx: -finderFrame.minX, dy: -finderFrame.minY)
@@ -447,6 +448,8 @@ final class ShotPlace: NSObject, CLLocationManagerDelegate {
         guard let latest, latest.timestamp.timeIntervalSinceNow > -120 else { return nil }
         return latest
     }
+
+    var approximate: Bool { manager.accuracyAuthorization == .reducedAccuracy }
 
     func start() {
         manager.delegate = self

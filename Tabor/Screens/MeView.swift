@@ -440,8 +440,8 @@ private final class MeFigures {
             }
             var pinCount = 0
             var districtCounts: [String: Int] = [:]
-            for r in recs where r.latitude != nil && r.pairedWith == nil {
-                pinCount += 1
+            for r in recs where r.pairedWith == nil {
+                if r.latitude != nil { pinCount += 1 }
                 if let d = r.district { districtCounts[d, default: 0] += 1 }
             }
             let badges = bookState.cachedBadges(for: recs) ?? Achievements.evaluate(recs, catalog: catalog)

@@ -11,6 +11,8 @@ struct LockedShot: Codable {
     var viewSize: CGSize?
     var latitude: Double?
     var longitude: Double?
+    /// The phone only gives TABOR its approximate location.
+    var approximate: Bool?
     /// The camera's rotation for the shot, in degrees (90 upright), for debug mode.
     var angle: Double?
 

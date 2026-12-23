@@ -1389,7 +1389,9 @@ struct CatchView: View, Equatable {
         let tag: Task<Geotag?, Never>? = if !geotag {
             nil
         } else if let lat = shot.latitude, let lon = shot.longitude {
-            Task { await LocationService.shared.geotag(CLLocation(latitude: lat, longitude: lon)) }
+            Task {
+                await LocationService.shared.geotag(CLLocation(latitude: lat, longitude: lon), approximate: shot.approximate == true)
+            }
         } else if age < 600 {
             Task { await LocationService.shared.geotag() }
         } else { nil }
