@@ -104,7 +104,8 @@ final class BookState {
         var widgets = SHA256()
         for line in rows.map({ r in
             [r.id.uuidString, r.modelId, String(r.number), String(r.date.timeIntervalSinceReferenceDate), r.record.line,
-             r.record.street, r.record.district, r.record.wrap, r.stickerFile, r.photoFile, r.cover == true ? "cover" : nil]
+             r.record.street, r.record.district, r.record.wrap, r.stickerFile, r.photoFile, r.cover == true ? "cover" : nil,
+             r.record.weatherCode.map { String($0) }, r.record.temperature.map { String($0) }]
                 .map { $0 ?? "-" }.joined(separator: "|")
         }).sorted() {
             widgets.update(data: Data(line.utf8))

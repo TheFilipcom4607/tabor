@@ -118,7 +118,7 @@ final class TrackService {
                         if let plan {
                             // Only the Worker moves it on: without it, it would sit on the Lock
                             // Screen saying the same thing for hours.
-                            if await !Self.register(activity, token: token, request: plan) {
+                            if await !Self.register(activity, token: token, request: plan), Self.isRunning(activity) {
                                 await self?.end(activity, phase: .ended)
                             }
                         } else {

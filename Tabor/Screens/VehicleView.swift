@@ -764,7 +764,8 @@ struct EditSightingSheet: View {
         let moved = number != sighting.number || modelId != sighting.modelId
         // Another vehicle doesn't wear this one's wrap.
         let wrap = moved ? nil : draft.wrap?.id
-        guard moved || line != sighting.line || wrap != sighting.wrap else { return }
+        // A wrong model saved for the number can be all there is to put right.
+        guard moved || line != sighting.line || wrap != sighting.wrap || draft.modelPickedByHand else { return }
         if moved { relink(to: number, modelId: modelId) }
         sighting.number = number
         sighting.modelId = modelId
