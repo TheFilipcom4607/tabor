@@ -64,10 +64,10 @@ const follow = {
   target: { n: 'Vogla', lat: 52.23, lon: 21.02 },
 };
 const call = (tracker, body, method = 'POST') => tracker.fetch(new Request('https://x/v1/track', { method, body: JSON.stringify(body) }));
-const fresh = async () => {
+const fresh = async (body = follow) => {
   Object.assign(state, { lon: 21.001, pushes: [], status: 200, meanwhile: null });
   const store = storage(), tracker = new Tracker({ storage: store }, env);
-  assert.equal((await call(tracker, follow)).status, 200);
+  assert.equal((await call(tracker, body)).status, 200);
   return { store, tracker };
 };
 
@@ -89,6 +89,14 @@ const fresh = async () => {
   await tracker.alarm();
   assert.equal(state.pushes.at(-1).token, B);
   assert.equal(store.rows.get('f:abc').sent.phase, 'coming');
+}
+
+// No stop near you: the app sends an empty name, and the alert still says where.
+{
+  const { tracker } = await fresh({ ...follow, target: { ...follow.target, n: '' }, lang: 'pl' });
+  state.lon = 21.0199;
+  await tracker.alarm();
+  assert.equal(state.pushes.at(-1).aps.alert.body, 'twój przystanek · aparat w dłoń');
 }
 
 // Apple turning a push down doesn't count as sent: the arrival, alert and all, goes again.

@@ -25,7 +25,7 @@ final class TrackService {
 
     private init() {
         // Activities outlive the app: pick up one already running after a relaunch.
-        for activity in Activity<TrackAttributes>.activities where activity.activityState == .active {
+        for activity in Activity<TrackAttributes>.activities where Self.isRunning(activity) {
             trackedId = Self.id(activity.attributes)
             trackedStop = activity.attributes.stop
             trackedActivity = activity.id
@@ -34,6 +34,12 @@ final class TrackService {
     }
 
     var enabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+
+    /// Still being followed. Not only `.active`: a vehicle standing at your stop sends no news,
+    /// so its activity is `.stale` after a minute and a half, right when you catch it.
+    private nonisolated static func isRunning(_ activity: Activity<TrackAttributes>) -> Bool {
+        activity.activityState != .ended && activity.activityState != .dismissed
+    }
 
     static func id(_ a: TrackAttributes) -> String { "\(a.tram ? "TRAM" : "BUS")#\(a.number)" }
 
@@ -76,7 +82,7 @@ final class TrackService {
 
     /// Ends a track whose vehicle has just gone into the book.
     func endCaught(_ sightings: [some PicturedCatch]) {
-        for activity in Activity<TrackAttributes>.activities where activity.activityState == .active {
+        for activity in Activity<TrackAttributes>.activities where Self.isRunning(activity) {
             let a = activity.attributes
             guard sightings.contains(where: { $0.number == a.number && $0.modelId == a.modelId && $0.date >= a.started })
             else { continue }
@@ -110,7 +116,11 @@ final class TrackService {
                 group.addTask {
                     for await token in activity.pushTokenUpdates {
                         if let plan {
-                            await Self.register(activity.id, token: token, request: plan)
+                            // Only the Worker moves it on: without it, it would sit on the Lock
+                            // Screen saying the same thing for hours.
+                            if await !Self.register(activity, token: token, request: plan) {
+                                await self?.end(activity, phase: .ended)
+                            }
                         } else {
                             // Picked up after a relaunch: the Worker still has the follow, and
                             // only needs the new address, or its pushes go on to the old one.
@@ -135,10 +145,11 @@ final class TrackService {
         }
     }
 
-    private static func register(_ id: String, token: Data, request r: Request) async {
+    /// Tries for over a minute (you may be in an underpass); false when it never got through.
+    private static func register(_ activity: Activity<TrackAttributes>, token: Data, request r: Request) async -> Bool {
         let p = r.plan
         let body: [String: Any] = [
-            "id": id,
+            "id": activity.id,
             "token": hex(token),
             // Xcode installs talk to Apple's sandbox push servers; TestFlight to the real ones.
             "sandbox": isSandbox,
@@ -150,7 +161,13 @@ final class TrackService {
             "target": ["n": p.stop ?? "", "lat": p.target.latitude, "lon": p.target.longitude],
             "distance": p.distance,
         ]
-        await send(method: "POST", body: body)
+        for wait in [3, 10, 20, 40] {
+            if await send(method: "POST", body: body) { return true }
+            try? await Task.sleep(for: .seconds(wait))
+            // Stopped or caught meanwhile: nothing to sign up any more.
+            guard isRunning(activity) else { return true }
+        }
+        return await send(method: "POST", body: body)
     }
 
     private nonisolated static func hex(_ token: Data) -> String {

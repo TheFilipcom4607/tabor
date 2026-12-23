@@ -260,7 +260,8 @@ function content(f, along) {
 }
 
 function arrivalAlert(f) {
-  const where = f.target ?? (f.lang === 'pl' ? 'twój przystanek' : 'your stop');
+  // Empty, not missing, when there's no stop near you: the app sends the name either way.
+  const where = f.target || (f.lang === 'pl' ? 'twój przystanek' : 'your stop');
   return f.lang === 'pl'
     ? { title: `#${f.number} jest przy Tobie`, body: `${where} · aparat w dłoń` }
     : { title: `#${f.number} is at your stop`, body: `${where} · get the camera out` };
