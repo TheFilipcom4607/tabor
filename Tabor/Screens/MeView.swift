@@ -1252,7 +1252,7 @@ extension SettingsSheet {
                 .font(TaborFont.grotesk(15, 600))
                 .foregroundStyle(Palette.ink)
             // GitHub first (#127): an issue form asks for what a fix needs, and others can see it.
-            Text("Something broken, or a bus it got wrong? Open an issue on GitHub, or write to me:")
+            Text("Something broken, a bus it got wrong, or an idea? Open an issue on GitHub, or write to me:")
                 .multilineTextAlignment(.center)
             Link("GitHub issues", destination: URL(string: "https://github.com/TheFilipcom4607/tabor/issues/new/choose")!)
                 .font(TaborFont.grotesk(14, 600))

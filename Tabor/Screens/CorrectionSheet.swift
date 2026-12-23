@@ -189,6 +189,11 @@ struct CorrectionSheet: View {
                     SectionHeading((candidates.isEmpty ? String(localized: "PICK THE MODEL") : String(localized: "SOMETHING ELSE")).sentenceCased)
                         .padding(.top, 22)
                         .padding(.bottom, 8)
+                    // Under four digits it's most likely still being typed.
+                    if let number, number >= 1000, !catalog.isKnown(number: number) {
+                        reportLink(number)
+                            .padding(.bottom, 12)
+                    }
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 13, weight: .semibold))
@@ -410,10 +415,10 @@ struct CorrectionSheet: View {
         .buttonStyle(RowPressStyle())
     }
 
-    private func modelRow(_ m: VehicleModel, number: Int?) -> some View {
+    @ViewBuilder private func modelRow(_ m: VehicleModel, number: Int?) -> some View {
         let on = m.id == modelId
         let inDatabase = number.map { m.numbers.contains($0) } ?? false
-        return Button {
+        Button {
             Haptics.shared.detent()
             modelId = m.id
             // Only remember it as a manual override when it disagrees with ZTM.
@@ -445,6 +450,27 @@ struct CorrectionSheet: View {
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(RowPressStyle())
+        // Under the row, so nothing above your finger moves.
+        if on, !inDatabase, let number, catalog.isKnown(number: number) {
+            reportLink(number)
+                .padding(.vertical, 6)
+        }
+    }
+
+    /// The vehicle form on GitHub with the number filled in: for one the database lacks, or has
+    /// under another model than the one you picked.
+    private func reportLink(_ number: Int) -> some View {
+        let form = URL(string: "https://github.com/TheFilipcom4607/tabor/issues/new?template=3-vehicle.yml")!
+        return Link(destination: form.appending(queryItems: [URLQueryItem(name: "numbers", value: FleetNumber.label(number))])) {
+            (Text("Vehicle missing, or its model wrong?").foregroundStyle(Palette.sub)
+                + Text(verbatim: " ")
+                + Text("Report it on GitHub and I'll check.").foregroundStyle(Palette.yellow))
+                .font(TaborFont.grotesk(12.5))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .hitArea(top: 6, bottom: 6, sides: 0)
+        }
     }
 
     /// Nothing was read, which is all the camera gets off a works car with a code painted on
