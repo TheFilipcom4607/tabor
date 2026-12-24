@@ -18,8 +18,9 @@ func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
 
 enum Variant { case normal, dark, tinted }
 
-/// What the sticker sits on. Only the light icon changes: the dark one is transparent (iOS
-/// gives it its own backdrop) and the tinted one is greyscale anyway.
+/// What the sticker sits on. Black's dark icon is transparent (iOS gives it its own backdrop),
+/// but white and blue keep theirs there, or in dark mode both would look just like black. The
+/// tinted one is greyscale anyway.
 enum Backdrop {
     case black, white, blue
 
@@ -810,8 +811,13 @@ func iconSet(_ name: String, on backdrop: Backdrop = .black, vehicle: Vehicle = 
     try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let light = render(.normal, on: backdrop, vehicle: vehicle, foil: foil)
     write(light, dir.appendingPathComponent("\(name).png"), opaque: true)
-    // The dark icon is meant to be transparent: iOS puts it on its own dark backdrop.
-    write(render(.dark, vehicle: vehicle, foil: foil), dir.appendingPathComponent("\(name)-Dark.png"))
+    // The dark icon is meant to be transparent: iOS puts it on its own dark backdrop. A colour
+    // someone picked has to stay, though, so white and blue use the light icon there too.
+    if backdrop == .black {
+        write(render(.dark, vehicle: vehicle, foil: foil), dir.appendingPathComponent("\(name)-Dark.png"))
+    } else {
+        write(light, dir.appendingPathComponent("\(name)-Dark.png"), opaque: true)
+    }
     write(render(.tinted, vehicle: vehicle, foil: foil), dir.appendingPathComponent("\(name)-Tinted.png"), opaque: true)
     try! iconContents(name).write(to: dir.appendingPathComponent("Contents.json"), atomically: true, encoding: .utf8)
     // Alternate icons can't be loaded as images, so Settings shows a small copy of each.
