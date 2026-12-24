@@ -159,13 +159,14 @@ struct TabBar: View {
         .background(alignment: .leading) {
             if floating, let x = dragX, rowSize.width > 0 {
                 // The pill, loose under the finger; the same matched pill as a tab's, so it
-                // springs from the tab and back onto the one let go on.
-                let w = rowSize.width / CGFloat(AppTab.allCases.count) - 4
+                // springs from the tab and back onto the one let go on. The same size too: any
+                // smaller and it closes in on the icon as the slide starts (#157).
+                let w = rowSize.width / CGFloat(AppTab.allCases.count)
                 Capsule()
                     .fill(Color.white.opacity(0.16))
-                    .frame(width: w, height: max(rowSize.height - 8, 0))
+                    .frame(width: w, height: rowSize.height)
                     .matchedGeometryEffect(id: "tabPill", in: pill)
-                    .padding(.leading, min(max(x - w / 2, 4), rowSize.width - w - 4))
+                    .padding(.leading, min(max(x - w / 2, 0), rowSize.width - w))
                     .allowsHitTesting(false)
             }
         }
