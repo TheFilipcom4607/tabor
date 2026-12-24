@@ -5,7 +5,7 @@
 #   npx wrangler secret put ROUTES_UPLOAD_TOKEN  # what the routes Action sends to PUT /v1/routes
 #   npx wrangler secret put APNS_KEY   # the .p8 APNs auth key, for Live Activity pushes (track.js)
 #   npx wrangler secret put STATS_SECRET  # any long random string, kept nowhere else (stats.js)
-#   npx wrangler secret put GH_DISPATCH_TOKEN  # fine-grained, tabor only, Actions read/write (bots.js)
+#   npx wrangler secret put GH_DISPATCH_TOKEN  # fine-grained, tabor and site only, Actions read/write (bots.js)
 #   npx wrangler secret put CZYNACZAS_API_KEY  # czynaczas.pl partner API key (czynaczas.js)
 #   npx --package=wrangler -- node deploy.mjs  # updates to an existing deployment, with live feed checks
 name = "tabor-live"

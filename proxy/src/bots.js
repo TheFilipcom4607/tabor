@@ -4,13 +4,18 @@
 // with workflow_dispatch instead. Their own GitHub schedules stay as a backup: a second run
 // finds nothing new, and each workflow's concurrency group keeps them from overlapping.
 //
-// Needs the secret GH_DISPATCH_TOKEN: a fine-grained token for TheFilipcom4607/tabor with
-// Actions read and write, nothing else. It expires: a 401 in the logs means it's time for a
-// new one (npx wrangler secret put GH_DISPATCH_TOKEN).
+// It also starts the website's publish.yml, which puts a finished blog post up on its day (on
+// 24 December 2026 GitHub had started neither of its two morning runs by 11:47). A post that's
+// already up has no open pull request left, so starting it twice does nothing.
+//
+// Needs the secret GH_DISPATCH_TOKEN: a fine-grained token for TheFilipcom4607/tabor and
+// TheFilipcom4607/site with Actions read and write, nothing else. It expires: a 401 in the
+// logs means it's time for a new one (npx wrangler secret put GH_DISPATCH_TOKEN).
 
 import { authorized } from './czynaczas.js';
 
 const REPO = 'TheFilipcom4607/tabor';
+const SITE = 'TheFilipcom4607/site';
 const KEY = 'bots';
 // Through our own URL, like the Tracker: placement keeps the fetch handler in Warsaw, but a cron
 // run can land abroad, where ZTM drops the connection (it timed out all but once a day).
@@ -27,6 +32,7 @@ export function due(date) {
   if (h === 1) runs.push('fleet.yml'); // 02:23 in Warsaw in winter
   if (h === 6) runs.push('routes.yml'); // after ZTM's morning GTFS
   if (h >= 4 && h <= 22) runs.push('trials.yml'); // trial buses run in service hours
+  if (h === 7 || h === 10) runs.push('publish.yml'); // the site's blog, 08:23 in Warsaw in winter; 10 is a second try
   if (h === 9) runs.push('health.yml'); // after the night's and the morning's runs
   return runs;
 }
@@ -82,9 +88,10 @@ async function dispatchAll(event, env, state) {
   }
   const at = new Date(event.scheduledTime).toISOString();
   await Promise.all(due(new Date(event.scheduledTime)).map(async (workflow) => {
+    const repo = workflow === 'publish.yml' ? SITE : REPO;
     let res;
     try {
-      res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`, {
+      res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`,
