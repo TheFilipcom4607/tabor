@@ -416,17 +416,17 @@ struct ShareHeader<Label: View>: View {
 }
 
 /// A QR code on every share card, for when the caption gets dropped (Instagram stories, a
-/// forwarded picture). It opens thefilip.com/q, which sends iPhones to the App Store and
+/// forwarded picture). It opens zlaptabor.app/qr, which sends iPhones to the App Store and
 /// everyone else to TABOR's page. The short link keeps the code coarse, so a camera reads it
-/// off a small card on someone else's screen.
+/// off a small card on someone else's screen. More than 26 characters would need a finer grid.
 struct ShareQR: View {
-    static let link = "https://thefilip.com/q"
+    static let link = "https://zlaptabor.app/qr"
 
     var body: some View {
         HStack(spacing: 9) {
             VStack(alignment: .trailing, spacing: 3) {
                 Mono("GET TABOR", size: 9, weight: 700, spacing: 0.12, color: Palette.sub)
-                Mono("THEFILIP.COM/Q", size: 8.5, spacing: 0.08, color: Palette.sub)
+                Mono("ZLAPTABOR.APP/QR", size: 8.5, spacing: 0.08, color: Palette.sub)
             }
             if let code = Self.code {
                 Image(uiImage: code)
