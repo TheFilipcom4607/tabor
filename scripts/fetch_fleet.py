@@ -511,7 +511,15 @@ NOTES = {
     ("BUS", 1001): _FIRST_U10,
     ("BUS", 1002): _FIRST_U10,
     ("BUS", 2045): _LAST_SM18,
-    ("BUS", 2046): _LAST_SM18,
+    ("BUS", 2046): _note(
+        "Jeden z dwóch ostatnich nowych Solbusów SM18, jakie wyjechały z fabryki w Solcu Kujawskim. "
+        "Oba dotarły do Warszawy 11 kwietnia 2014. W kwietniu 2019 jako pierwszy klasyczny spalinowy Solbus "
+        "SM18 dostał wyświetlacze i system R&G.",
+        "One of the last two new Solbus SM18s to leave the factory in Solec Kujawski. Both reached Warsaw on "
+        "11 April 2014. In April 2019 it became the first regular diesel Solbus SM18 to get R&G displays and "
+        "onboard electronics.",
+        "htp.org.pl, wawkom.waw.pl",
+        "https://www.htp.org.pl/warszawa-10-lat-od-zakonczenia-dostaw-autobusow-solbus-sm18-do-mza/"),
     ("BUS", 7890): _note(
         "Pierwszy egzemplarz, testowy. Przyjechał w maju 2022 jako #7800, numer zmieniono później.",
         "The first one built, a test bus. It arrived in May 2022 as #7800 and was renumbered later.",
@@ -568,10 +576,12 @@ NOTES = {
         _KMKM, "https://kmkm.waw.pl/13n-503/2/"),
     ("TRAM", 43): _note(
         "Najstarszy wagon w kolekcji: z pierwszej serii 130 tramwajów elektrycznych dla Warszawy, "
-        "zamówionej w 1905 i zbudowanej latem 1906.",
+        "zamówionej w 1905 i zbudowanej latem 1906. Zagrał w „Pianiście” Polańskiego oraz w „Mieście 44”, "
+        "gdzie wypatrzono, że miał współczesny pantograf zamiast przedwojennego pałąka.",
         "The oldest car in the collection: from Warsaw's first series of 130 electric trams, ordered in "
-        "1905 and built in the summer of 1906.",
-        _KMKM, "https://kmkm.waw.pl/a-43/"),
+        "1905 and built in the summer of 1906. It appeared in Polański's “The Pianist” and in “Warsaw 44” "
+        "(“Miasto 44”), where spotters noticed its modern pantograph in place of a pre-war trolley pole.",
+        "kmkm.waw.pl, Interia, wawkom.waw.pl", "https://kmkm.waw.pl/a-43/"),
     ("TRAM", 838): _note(
         "Jedyny zbudowany 4Nj, fabrycznie jednokierunkowa wersja 4N z 1957. Zaczynał na Mokotowie, w 1966 "
         "pojechał do Szczecina jako #295 i przejechał tam ponad 2 mln km, a szczecińskie „eNki” przerabiano "
@@ -613,11 +623,13 @@ NOTES = {
         _KMKM, "https://kmkm.waw.pl/ikarus-405-6454/3/"),
     ("BUS", 395): _note(
         "Zbudowany w 1950 dla armii belgijskiej. Klub kupił wrak w Belgii i przywiózł go na lawecie 27 lipca "
-        "2007, równo 60 lat i 5 dni po tym, jak pierwsze Chaussony wyjechały na ulice Warszawy.",
+        "2007, równo 60 lat i 5 dni po tym, jak pierwsze Chaussony wyjechały na ulice Warszawy. Zagrał m.in. "
+        "w „Sztuce kochania” i „Człowieku z magicznym pudełkiem”.",
         "Built in 1950 for the Belgian army. The club bought the wreck in Belgium and it arrived on a "
         "flatbed on 27 July 2007, exactly 60 years and 5 days after the first Chaussons took to Warsaw's "
-        "streets.",
-        _KMKM, "https://kmkm.waw.pl/chausson-ah-48-395/3/"),
+        "streets. It appeared in “The Art of Loving” (“Sztuka kochania”) and “The Man with the Magic Box” "
+        "(“Człowiek z magicznym pudełkiem”).",
+        "kmkm.waw.pl, wawkom.waw.pl", "https://kmkm.waw.pl/chausson-ah-48-395/3/"),
     ("TRAM", 607): _note(
         "Jeden z pierwszych warszawskich wagonów N (1949). W 1967 pojechał do Szczecina jako #117, potem był "
         "tam wagonem nauki jazdy, a krakowskie MPK odkupiło go i odnowiło w swoich kremowo-niebieskich "
@@ -731,6 +743,75 @@ NOTES = {
         "One of the first four Swings, which came with a black roof above the cab (later ones had red). It "
         "lost it in its NG overhaul in July 2025, leaving #3117 and #3119 as the black ones.",
         _WAWKOM, _WK + "1165428#p1165428"),
+    **{("TRAM", _n): _note(
+        "Razem ze składem #1388+#1389 to pierwsze tramwaje oficjalnie wpisane na stan nowej zajezdni R-5 "
+        "Annopol, 17 marca 2025.",
+        "Together with #1388+#1389, the first trams officially assigned to the new R-5 Annopol depot, on "
+        "17 March 2025.",
+        _WAWKOM, _WK + "1159707#p1159707") for _n in (1397, 1398)},
+    **{("TRAM", _n): _note(
+        "Zagrał na linii 18 w zwiastunie bollywoodzkiego hitu „Kick” z 2014 (ok. 1:27).",
+        "Appeared on line 18 in the trailer for the 2014 Bollywood hit “Kick” (around 1:27).",
+        "wawkom.waw.pl, YouTube", "https://www.youtube.com/watch?v=u-j1nx_HY5o") for _n in (1339, 1340)},
+    ("TRAM", 2046): _note(
+        "Tramwaje Warszawskie planowały przerobić go na następcę wagonu pomiarowego sieci #388, ale pudło "
+        "okazało się zbyt skorodowane i w 2026 wrócił na stan zajezdni do ruchu liniowego.",
+        "Tramwaje Warszawskie planned to rebuild it as the successor to overhead-wire measuring car #388, "
+        "but its body turned out too corroded and in 2026 it went back onto the depot's books for passenger "
+        "service.",
+        _WAWKOM, _WK + "1175630#p1175630"),
+    ("TRAM", 3129): _note(
+        "W październiku 2025 wyjechał na linię 24 w okolicznościowej okleinie XIX Konkursu Chopinowskiego.",
+        "In October 2025 it entered service on line 24 in a special wrap for the 19th Chopin Competition.",
+        _WAWKOM, _WK + "1167900#p1167900"),
+    ("TRAM", 3158): _note(
+        "W 2026 nosił okolicznościową okleinę Mistrzostw Świata w koszykówce 3×3.",
+        "In 2026 it wore a special wrap for the 3×3 Basketball World Cup.",
+        _WAWKOM, _WK + "1175716#p1175716"),
+    ("BUS", 2201): _note(
+        "Zagrał w filmie „Król Życia” (2015): na planie na Bukowińskiej udawał fikcyjną linię 144 z Wilanowa "
+        "na Dworzec Centralny.",
+        "Appeared in the 2015 film “Król Życia”: during filming on Bukowińska it played a fictional line 144 "
+        "between Wilanów and Dworzec Centralny.",
+        _WAWKOM, _WK + "934969#p934969"),
+    ("BUS", 5955): _note(
+        "Po naprawie w zewnętrznym serwisie jeździł w 2025 z inną czcionką numeru taborowego na przodzie.",
+        "After a repair at an outside shop, in 2025 it was running with a different fleet-number font on "
+        "the front.",
+        _WAWKOM, _WK + "1161550#p1161550"),
+    ("BUS", 8895): _note(
+        "Drugi człon tego wozu mignął pod sądem przy al. Solidarności w 13. odcinku serialu „Misja Afganistan”.",
+        "Its rear section appeared outside the courthouse on al. Solidarności in episode 13 of “Misja "
+        "Afganistan”.",
+        _WAWKOM, _WK + "1139118#p1139118"),
+    ("BUS", 1078): _note(
+        "We wrześniu 2014 grał linię 151 na planie zdjęciowym przy Bukowińskiej.",
+        "Filmed on Bukowińska dressed as line 151 in September 2014.",
+        _WAWKOM, _WK + "935032#p935032"),
+    ("BUS", 289): _note(
+        "W 2015 pojawił się jeszcze w trakcie remontu w serialu TVP „Prokurator”.",
+        "Appeared mid-restoration in the 2015 TVP series “Prokurator”.",
+        _WAWKOM, _WK + "982784#p982784"),
+    ("TRAM", 3502): _note(
+        "Jeden z sześciu dwukierunkowych Swingów, zamówionych na „kryzysową” trasę na Tarchomin przez most "
+        "Północny. Pierwszy wyjechał 15 października 2012. Falowniki ustawiono tak, żeby ruszanie i "
+        "hamowanie brzmiały przyjemniej niż w zwykłym Swingu. Kabinę przełącza się osobistą kartą "
+        "motorniczego, a przełącznikiem na pulpicie wybiera się, które drzwi otworzyć: lewe, prawe czy z obu "
+        "stron. Zimą 2024/2025 jeździł jako tramwaj świąteczny.",
+        "One of six two-way Swings, ordered for the stopgap route to Tarchomin over the Północny bridge. "
+        "The first entered service on 15 October 2012. Its inverters were tuned so starting and braking "
+        "sound nicer than on a plain Swing. The driver switches cabs with a personal card, and a switch on "
+        "the desk picks which doors open: left, right or both sides. In winter 2024/2025 it ran as Warsaw's "
+        "Christmas tram.",
+        "Warszawikia, tramwar.pl, wawkom.waw.pl", "https://www.tramwar.pl/tw120naduo.html"),
+    ("TRAM", 3101): _note(
+        "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. "
+        "Pierwszy kurs z pasażerami: 20 sierpnia 2007. " + _TRAMICUS_SEATS[0] + " W dawnym malowaniu pojawił "
+        "się w teledysku „E-samba” zespołu Wet Fingers.",
+        "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. "
+        "First run with passengers: 20 August 2007. " + _TRAMICUS_SEATS[1] + " In its old livery it appeared "
+        "in Wet Fingers' “E-samba” music video.",
+        "Warszawikia, dane.um.warszawa.pl, wawkom.waw.pl", "https://warszawa.fandom.com/wiki/PESA_120N"),
     ("TRAM", 1006): _note(
         "Tramwaj turystyczny z szafą w kształcie pianina, na którym można grać w czasie jazdy. Gdy wyjechał "
         "w maju 2012, miał też Wi-Fi dla pasażerów. W październiku 2025, w czasie XIX Konkursu "
@@ -780,10 +861,13 @@ NOTES = {
                             (8847, 8831, "https://phototrans.eu/15,195353,0.html"))},
     ("BUS", 8731): _note(
         "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał "
-        "rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM.",
+        "rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM. W 2025 pojawił się w 2. odcinku "
+        "2. sezonu serialu „Krucjata”.",
         "It arrived in 2001 as #8102 and became #8731 around 2005. After it was withdrawn in 2019 it stood "
-        "for two years, stripped of its equipment and waiting for the scrapyard. KMKM got it in May 2021.",
-        _HTP, "https://www.htp.org.pl/solaris-urbino-15-8731-zabytkowa-deskorolka-w-warszawie/"),
+        "for two years, stripped of its equipment and waiting for the scrapyard. KMKM got it in May 2021. "
+        "In 2025 it appeared in season 2, episode 2 of the series “Krucjata”.",
+        "htp.org.pl, wawkom.waw.pl",
+        "https://www.htp.org.pl/solaris-urbino-15-8731-zabytkowa-deskorolka-w-warszawie/"),
     ("BUS", 646): _POGOT,
     ("BUS", 691): _POGOT,
     ("BUS", 3873): _note(
@@ -1263,16 +1347,20 @@ NOTES |= {
     # KMKM's 1000+1001 are the 1975 cars: his answer.
     ("TRAM", 1000): _note(
         "Razem z 1001 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same "
-        "wagony, które dziś jeżdżą jako zabytki KMKM.",
+        "wagony, które dziś jeżdżą jako zabytki KMKM. Razem z #1001 wystąpił w kremowo-czerwonej "
+        "charakteryzacji w filmie „Jack Strong”.",
         "With #1001, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very "
-        "cars KMKM runs as heritage trams today.",
-        _TRAMWAR, _TW + "twpiost.html"),
+        "cars KMKM runs as heritage trams today. Together with #1001 it ran disguised in cream-and-red livery "
+        "in “Jack Strong”.",
+        "tramwar.pl, wawkom.waw.pl", _TW + "twpiost.html"),
     ("TRAM", 1001): _note(
         "Razem z 1000 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same "
-        "wagony, które dziś jeżdżą jako zabytki KMKM.",
+        "wagony, które dziś jeżdżą jako zabytki KMKM. Zagrał w filmie Netfliksa „Napad” (2024, zdjęcia na "
+        "Kawęczyńskiej), a razem z #1000 wystąpił w kremowo-czerwonej charakteryzacji w „Jacku Strongu”.",
         "With #1000, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very "
-        "cars KMKM runs as heritage trams today.",
-        _TRAMWAR, _TW + "twpiost.html"),
+        "cars KMKM runs as heritage trams today. It appeared in Netflix's “Justice” (“Napad”, 2024, filmed on "
+        "Kawęczyńska), and together with #1000 ran disguised in cream-and-red livery in “Jack Strong”.",
+        "tramwar.pl, wawkom.waw.pl", _TW + "twpiost.html"),
 }
 BATCH_NOTED -= {("TRAM", 3103), ("TRAM", 3501)}
 # Tech notes, the user's picks from build/drafts/tech-note-picks.md (2026-12-03). A vehicle has one note,
@@ -1328,11 +1416,13 @@ _SAME_SET_1388 = _note(
     # The grey interior on twstopiatki was the first #1388 and #1389's, not today's (built 1994).
     "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako "
     "nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w "
-    "starych czerwono-żółtych barwach.",
+    "starych czerwono-żółtych barwach. 17 marca 2025, razem ze składem #1398+#1397, jako pierwszy został "
+    "oficjalnie wpisany na stan nowej zajezdni R-5 Annopol.",
     "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to "
     "Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's "
-    "the last set in regular service still in the old red and yellow.",
-    _TRAMWAR, _TW + "twzpz.html")
+    "the last set in regular service still in the old red and yellow. On 17 March 2025, together with "
+    "#1398+#1397, it became the first tram officially assigned to the new R-5 Annopol depot.",
+    "tramwar.pl, wawkom.waw.pl", _TW + "twzpz.html")
 _SAME_SET_2008 = _note(
     "Pierwszy tramwaj z napędem na prąd przemienny w zajezdni Wola: przebudowany w latach 2000–03 w "
     "zakładach T-3, jeździ stamtąd od marca 2003.",
@@ -1347,6 +1437,12 @@ NOTES |= {
         "It came from Korea with #4201: the AAL Bangkok sailed from Masan on 19 April 2021 and reached Gdynia "
         "on 20 June. Like #4201, it has an extra instructor's seat in the cab. " + _FACE[1] + " " + _140N[1],
         _TRAMWAR, _TW + "tw140n.html"),
+    ("TRAM", 4209): _note(
+        _FACE[0] + " " + _140N[0] + " Około 2024–25 przez rok jeździł z jednego czoła z prowizorycznym "
+        "numerem taborowym złożonym ze starych cyfr.",
+        _FACE[1] + " " + _140N[1] + " Around 2024–25 it ran for about a year with a makeshift fleet number "
+        "pieced together from the old font on one end.",
+        "tramwar.pl, wawkom.waw.pl", _TW + "tw140n.html"),
     ("TRAM", 2082): _SAME_SET_2082,
     ("TRAM", 2083): _SAME_SET_2082,
     ("TRAM", 1388): _SAME_SET_1388,
@@ -1832,6 +1928,24 @@ NOTES |= {
         "rebuilt it as it looked in post-war Szczecin and showed it at Podgórze depot in May 2024. It has no "
         "motor: in Warsaw a 4Nj pulls it.",
         "psmkms.krakow.pl", "https://psmkms.krakow.pl/tramwaje/tramwaje-historyczne-w-krakowie/4397-wismar-506"),
+    ("TRAM", 2558): _note(
+        "Granatowa stopiątka z MPK Wrocław: w sierpniu 2026 przyjechała na Wolę w ramach wymiany za "
+        "warszawskiego Hyundaia #4107. Wcześniej zagrała w serialu Netfliksa „Wielka woda” (2022), z "
+        "historyczną wpadką, bo w 1997 wrocławskie tramwaje były jasnoniebieskie, nie granatowe.",
+        "A dark-blue 105Na from MPK Wrocław: in August 2026 it came to Wola depot on loan in exchange for "
+        "Warsaw's Hyundai #4107. Earlier it appeared in Netflix's “High Water” (“Wielka woda”, 2022), an "
+        "anachronism since Wrocław's trams in 1997 were light blue, not dark blue.",
+        _WAWKOM, _WK + "1178531#p1178531"),
+}
+# Vintage vehicles whose number collides with a regular batch (#1983 is also a Yutong U12).
+VINTAGE_NOTES = {
+    ("BUS", 1983): _note(
+        "Najbardziej filmowy „ogórek” w Polsce: zagrał m.in. w „Jacku Strongu”, „Sztuce kochania” i jako "
+        "główny pojazd w „Czerwonym Pająku”, mimo że akcja tego ostatniego nie toczy się w Warszawie.",
+        "Poland's most ubiquitous film “ogórek”: it appeared in “Jack Strong”, “The Art of Loving” (“Sztuka "
+        "kochania”), and as the main bus in “The Red Spider” (“Czerwony Pająk”), even though that film isn't "
+        "set in Warsaw.",
+        _WAWKOM, _WK + "1030421#p1030421"),
 }
 
 # Ids for guests whose make doesn't slug well ("Düwag" would be "d-wag").
@@ -2303,6 +2417,9 @@ def build(vehicles, city=None):
                  and not ((vintage or works) and (kind, int(v["number"])) in BATCH_NOTED)}
         notes |= {v["number"]: YEAR_NOTES[(model_id, v["year"])] for v in vs
                   if (model_id, v["year"]) in YEAR_NOTES and v["number"] not in notes}
+        if vintage:
+            notes |= {v["number"]: VINTAGE_NOTES[(kind, int(v["number"]))] for v in vs
+                      if str(v["number"]).isdigit() and (kind, int(v["number"])) in VINTAGE_NOTES}
         guests = {v["number"]: guest(int(v["number"])) for v in vs
                   if kind == "TRAM" and int(v["number"]) in GUESTS}
         generations = defaultdict(list)

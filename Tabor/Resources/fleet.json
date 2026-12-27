@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-23), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-23), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-23 21:37 UTC",
+ "fetched": "2026-12-27 16:10 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -746,6 +746,12 @@
      "en": "In 2020 it was fitted with new white displays and LCD screens as a trial. The old ones came back in March 2025.",
      "source": "Warszawikia",
      "url": "https://warszawa.fandom.com/wiki/Solaris_Urbino_18"
+    },
+    "8895": {
+     "pl": "Drugi człon tego wozu mignął pod sądem przy al. Solidarności w 13. odcinku serialu „Misja Afganistan”.",
+     "en": "Its rear section appeared outside the courthouse on al. Solidarności in episode 13 of “Misja Afganistan”.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1139118#p1139118"
     }
    },
    "retiredBatches": [
@@ -1295,6 +1301,12 @@
      "en": "The Christmas bus of winter 2024/25.",
      "source": "mza.waw.pl",
      "url": "https://www.mza.waw.pl"
+    },
+    "5955": {
+     "pl": "Po naprawie w zewnętrznym serwisie jeździł w 2025 z inną czcionką numeru taborowego na przodzie.",
+     "en": "After a repair at an outside shop, in 2025 it was running with a different fleet-number font on the front.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1161550#p1161550"
     },
     "5999": {
      "pl": "Dwudziestotysięczny pojazd w historii Solarisa i zarazem ostatni ze 130 elektrycznych przegubowców dla Warszawy. Wyjechał na ulice 15 grudnia 2020, na linię 503.",
@@ -2831,9 +2843,9 @@
      "url": "https://www.htp.org.pl/warszawa-10-lat-od-zakonczenia-dostaw-autobusow-solbus-sm18-do-mza/"
     },
     "2046": {
-     "pl": "Jeden z dwóch ostatnich nowych Solbusów SM18, jakie wyjechały z fabryki w Solcu Kujawskim. Oba dotarły do Warszawy 11 kwietnia 2014.",
-     "en": "One of the last two new Solbus SM18s to leave the factory in Solec Kujawski. Both reached Warsaw on 11 April 2014.",
-     "source": "htp.org.pl",
+     "pl": "Jeden z dwóch ostatnich nowych Solbusów SM18, jakie wyjechały z fabryki w Solcu Kujawskim. Oba dotarły do Warszawy 11 kwietnia 2014. W kwietniu 2019 jako pierwszy klasyczny spalinowy Solbus SM18 dostał wyświetlacze i system R&G.",
+     "en": "One of the last two new Solbus SM18s to leave the factory in Solec Kujawski. Both reached Warsaw on 11 April 2014. In April 2019 it became the first regular diesel Solbus SM18 to get R&G displays and onboard electronics.",
+     "source": "htp.org.pl, wawkom.waw.pl",
      "url": "https://www.htp.org.pl/warszawa-10-lat-od-zakonczenia-dostaw-autobusow-solbus-sm18-do-mza/"
     }
    },
@@ -3429,6 +3441,14 @@
      ]
     }
    ],
+   "notes": {
+    "1078": {
+     "pl": "We wrześniu 2014 grał linię 151 na planie zdjęciowym przy Bukowińskiej.",
+     "en": "Filmed on Bukowińska dressed as line 151 in September 2014.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=935032#p935032"
+    }
+   },
    "retiredBatches": [
     {
      "year": 2011,
@@ -3474,6 +3494,14 @@
     "places": 146,
     "airCon": true,
     "floor": "LF"
+   },
+   "notes": {
+    "2201": {
+     "pl": "Zagrał w filmie „Król Życia” (2015): na planie na Bukowińskiej udawał fikcyjną linię 144 z Wilanowa na Dworzec Centralny.",
+     "en": "Appeared in the 2015 film “Król Życia”: during filming on Bukowińska it played a fictional line 144 between Wilanów and Dworzec Centralny.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=934969#p934969"
+    }
    }
   },
   {
@@ -5349,6 +5377,14 @@
     "places": 87,
     "airCon": false,
     "floor": "HF"
+   },
+   "notes": {
+    "289": {
+     "pl": "W 2015 pojawił się jeszcze w trakcie remontu w serialu TVP „Prokurator”.",
+     "en": "Appeared mid-restoration in the 2015 TVP series “Prokurator”.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=982784#p982784"
+    }
    }
   },
   {
@@ -5415,7 +5451,15 @@
     }
    ],
    "vintage": true,
-   "onTest": false
+   "onTest": false,
+   "notes": {
+    "1983": {
+     "pl": "Najbardziej filmowy „ogórek” w Polsce: zagrał m.in. w „Jacku Strongu”, „Sztuce kochania” i jako główny pojazd w „Czerwonym Pająku”, mimo że akcja tego ostatniego nie toczy się w Warszawie.",
+     "en": "Poland's most ubiquitous film “ogórek”: it appeared in “Jack Strong”, “The Art of Loving” (“Sztuka kochania”), and as the main bus in “The Red Spider” (“Czerwony Pająk”), even though that film isn't set in Warsaw.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1030421#p1030421"
+    }
+   }
   },
   {
    "id": "bus-solaris-urbino-15",
@@ -5467,9 +5511,9 @@
      "url": "https://warszawa.fandom.com/wiki/Solaris_Urbino_15"
     },
     "8731": {
-     "pl": "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM.",
-     "en": "It arrived in 2001 as #8102 and became #8731 around 2005. After it was withdrawn in 2019 it stood for two years, stripped of its equipment and waiting for the scrapyard. KMKM got it in May 2021.",
-     "source": "htp.org.pl",
+     "pl": "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM. W 2025 pojawił się w 2. odcinku 2. sezonu serialu „Krucjata”.",
+     "en": "It arrived in 2001 as #8102 and became #8731 around 2005. After it was withdrawn in 2019 it stood for two years, stripped of its equipment and waiting for the scrapyard. KMKM got it in May 2021. In 2025 it appeared in season 2, episode 2 of the series “Krucjata”.",
+     "source": "htp.org.pl, wawkom.waw.pl",
      "url": "https://www.htp.org.pl/solaris-urbino-15-8731-zabytkowa-deskorolka-w-warszawie/"
     }
    }
@@ -5527,9 +5571,9 @@
    "onTest": false,
    "notes": {
     "395": {
-     "pl": "Zbudowany w 1950 dla armii belgijskiej. Klub kupił wrak w Belgii i przywiózł go na lawecie 27 lipca 2007, równo 60 lat i 5 dni po tym, jak pierwsze Chaussony wyjechały na ulice Warszawy.",
-     "en": "Built in 1950 for the Belgian army. The club bought the wreck in Belgium and it arrived on a flatbed on 27 July 2007, exactly 60 years and 5 days after the first Chaussons took to Warsaw's streets.",
-     "source": "kmkm.waw.pl",
+     "pl": "Zbudowany w 1950 dla armii belgijskiej. Klub kupił wrak w Belgii i przywiózł go na lawecie 27 lipca 2007, równo 60 lat i 5 dni po tym, jak pierwsze Chaussony wyjechały na ulice Warszawy. Zagrał m.in. w „Sztuce kochania” i „Człowieku z magicznym pudełkiem”.",
+     "en": "Built in 1950 for the Belgian army. The club bought the wreck in Belgium and it arrived on a flatbed on 27 July 2007, exactly 60 years and 5 days after the first Chaussons took to Warsaw's streets. It appeared in “The Art of Loving” (“Sztuka kochania”) and “The Man with the Magic Box” (“Człowiek z magicznym pudełkiem”).",
+     "source": "kmkm.waw.pl, wawkom.waw.pl",
      "url": "https://kmkm.waw.pl/chausson-ah-48-395/3/"
     }
    }
@@ -6451,6 +6495,12 @@
      "url": "https://transphoto.org/vehicle/139927/",
      "coversRemark": true
     },
+    "3129": {
+     "pl": "W październiku 2025 wyjechał na linię 24 w okolicznościowej okleinie XIX Konkursu Chopinowskiego.",
+     "en": "In October 2025 it entered service on line 24 in a special wrap for the 19th Chopin Competition.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1167900#p1167900"
+    },
     "3131": {
      "pl": "W październiku 2019 wyjechał po remoncie NG z lusterkiem składanym elektrycznie, wtedy nowością w Swingach.",
      "en": "In October 2019 it came out of its NG overhaul with a mirror that folds electrically, then new on Swings.",
@@ -6462,6 +6512,12 @@
      "en": "The Christmas tram of winter 2025/26.",
      "source": "um.warszawa.pl",
      "url": "https://um.warszawa.pl"
+    },
+    "3158": {
+     "pl": "W 2026 nosił okolicznościową okleinę Mistrzostw Świata w koszykówce 3×3.",
+     "en": "In 2026 it wore a special wrap for the 3×3 Basketball World Cup.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1175716#p1175716"
     },
     "3234": {
      "pl": "Ma dwie pary piasecznic: pierwsze Swingi ślizgały się jesienią, zwłaszcza na początku deszczu, więc od sierpnia 2012 przychodziły już z drugą parą.",
@@ -7150,6 +7206,18 @@
      "source": "tramwar.pl",
      "url": "https://www.tramwar.pl/twpodm.html"
     },
+    "1339": {
+     "pl": "Zagrał na linii 18 w zwiastunie bollywoodzkiego hitu „Kick” z 2014 (ok. 1:27).",
+     "en": "Appeared on line 18 in the trailer for the 2014 Bollywood hit “Kick” (around 1:27).",
+     "source": "wawkom.waw.pl, YouTube",
+     "url": "https://www.youtube.com/watch?v=u-j1nx_HY5o"
+    },
+    "1340": {
+     "pl": "Zagrał na linii 18 w zwiastunie bollywoodzkiego hitu „Kick” z 2014 (ok. 1:27).",
+     "en": "Appeared on line 18 in the trailer for the 2014 Bollywood hit “Kick” (around 1:27).",
+     "source": "wawkom.waw.pl, YouTube",
+     "url": "https://www.youtube.com/watch?v=u-j1nx_HY5o"
+    },
     "1374": {
      "pl": "To dawny tramwaj z Gorzowa Wielkopolskiego, gdzie miał numer 136. W 2009 podczas remontu przejął numer #1374 po warszawskim wagonie, który miał wypadek.",
      "en": "It used to be a tram in Gorzów Wielkopolski, where its number was 136. In 2009, during an overhaul, it took the number #1374 from a Warsaw tram that had been in an accident.",
@@ -7163,17 +7231,29 @@
      "url": "https://www.tramwar.pl/twstopiatki.html"
     },
     "1388": {
-     "pl": "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
-     "en": "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's the last set in regular service still in the old red and yellow.",
-     "source": "tramwar.pl",
+     "pl": "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach. 17 marca 2025, razem ze składem #1398+#1397, jako pierwszy został oficjalnie wpisany na stan nowej zajezdni R-5 Annopol.",
+     "en": "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's the last set in regular service still in the old red and yellow. On 17 March 2025, together with #1398+#1397, it became the first tram officially assigned to the new R-5 Annopol depot.",
+     "source": "tramwar.pl, wawkom.waw.pl",
      "url": "https://www.tramwar.pl/twzpz.html",
      "coversRemark": true
     },
     "1389": {
-     "pl": "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach.",
-     "en": "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's the last set in regular service still in the old red and yellow.",
-     "source": "tramwar.pl",
+     "pl": "Ma numer po tramwaju tak awaryjnym, że w 1993 wrócił do fabryki, a ta sprzedała go do Grudziądza jako nowy. Wydało się, gdy spod farby zaczęły przebijać warszawskie numery. Dziś to ostatni liniowy skład w starych czerwono-żółtych barwach. 17 marca 2025, razem ze składem #1398+#1397, jako pierwszy został oficjalnie wpisany na stan nowej zajezdni R-5 Annopol.",
+     "en": "It has the number of a tram so unreliable that it went back to the factory in 1993, which sold it to Grudziądz as new. It came out when Warsaw's fleet numbers started showing through the paint. Today it's the last set in regular service still in the old red and yellow. On 17 March 2025, together with #1398+#1397, it became the first tram officially assigned to the new R-5 Annopol depot.",
+     "source": "tramwar.pl, wawkom.waw.pl",
      "url": "https://www.tramwar.pl/twzpz.html"
+    },
+    "1397": {
+     "pl": "Razem ze składem #1388+#1389 to pierwsze tramwaje oficjalnie wpisane na stan nowej zajezdni R-5 Annopol, 17 marca 2025.",
+     "en": "Together with #1388+#1389, the first trams officially assigned to the new R-5 Annopol depot, on 17 March 2025.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1159707#p1159707"
+    },
+    "1398": {
+     "pl": "Razem ze składem #1388+#1389 to pierwsze tramwaje oficjalnie wpisane na stan nowej zajezdni R-5 Annopol, 17 marca 2025.",
+     "en": "Together with #1388+#1389, the first trams officially assigned to the new R-5 Annopol depot, on 17 March 2025.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1159707#p1159707"
     },
     "1405": {
      "pl": "Po remoncie NG III przygotowano go do jazdy solo, ale nigdy tak nie wyjechał. Dlatego, choć jest drugim wagonem składu 1406+1405, od 2010 ma własne piasecznice.",
@@ -7631,9 +7711,9 @@
      "url": "https://www.tramwar.pl/tw140n.html"
     },
     "4209": {
-     "pl": "Wygląd przodu wybrali warszawiacy: w ankiecie Tramwajów Warszawskich z 25–30 października 2019 wygrała trzecia z trzech propozycji, ta z „uśmiechem”. 140N to też pierwszy tramwaj w Warszawie z siedzeniami po dwa z każdej strony przejścia (w członach skrajnych). Drzwi w środkowym członie są przesunięte względem siebie, żeby naprzeciw każdych było miejsce do stania, a motorniczy ma dodatkowe lusterka, w których widzi to, co tuż przed czołem.",
-     "en": "Warsaw chose its face: in Tramwaje Warszawskie's survey of 25–30 October 2019, the third of three designs won, the one with a “smile”. The 140N was also the first Warsaw tram with seats two by two across the aisle (in the end sections). The middle section's doors are staggered, so there's standing room facing each pair, and the driver has extra mirrors to see right in front of the cab.",
-     "source": "tramwar.pl",
+     "pl": "Wygląd przodu wybrali warszawiacy: w ankiecie Tramwajów Warszawskich z 25–30 października 2019 wygrała trzecia z trzech propozycji, ta z „uśmiechem”. 140N to też pierwszy tramwaj w Warszawie z siedzeniami po dwa z każdej strony przejścia (w członach skrajnych). Drzwi w środkowym członie są przesunięte względem siebie, żeby naprzeciw każdych było miejsce do stania, a motorniczy ma dodatkowe lusterka, w których widzi to, co tuż przed czołem. Około 2024–25 przez rok jeździł z jednego czoła z prowizorycznym numerem taborowym złożonym ze starych cyfr.",
+     "en": "Warsaw chose its face: in Tramwaje Warszawskie's survey of 25–30 October 2019, the third of three designs won, the one with a “smile”. The 140N was also the first Warsaw tram with seats two by two across the aisle (in the end sections). The middle section's doors are staggered, so there's standing room facing each pair, and the driver has extra mirrors to see right in front of the cab. Around 2024–25 it ran for about a year with a makeshift fleet number pieced together from the old font on one end.",
+     "source": "tramwar.pl, wawkom.waw.pl",
      "url": "https://www.tramwar.pl/tw140n.html"
     },
     "4210": {
@@ -9019,6 +9099,12 @@
     }
    ],
    "notes": {
+    "2046": {
+     "pl": "Tramwaje Warszawskie planowały przerobić go na następcę wagonu pomiarowego sieci #388, ale pudło okazało się zbyt skorodowane i w 2026 wrócił na stan zajezdni do ruchu liniowego.",
+     "en": "Tramwaje Warszawskie planned to rebuild it as the successor to overhead-wire measuring car #388, but its body turned out too corroded and in 2026 it went back onto the depot's books for passenger service.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1175630#p1175630"
+    },
     "2062": {
      "pl": "Pierwsza stopiątka z piasecznicami, choć długo uważano, że w stopiątkach nie da się ich zamontować. Czeskie piasecznice Di-Elcomu dostała próbnie w październiku 2006, a 2066 w grudniu takie od Knorra.",
      "en": "The first 105 with sanders, though it was long thought they couldn't be fitted to 105s. It got Czech Di-Elcom sanders on trial in October 2006, and #2066 got Knorr ones in December.",
@@ -10078,9 +10164,9 @@
    ],
    "notes": {
     "3101": {
-     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów.",
-     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram.",
-     "source": "Warszawikia, dane.um.warszawa.pl",
+     "pl": "Jeden z piętnastu wagonów kupionych dla linii 9 po remoncie torów w Alejach Jerozolimskich. Pierwszy kurs z pasażerami: 20 sierpnia 2007. Ma 63 miejsca siedzące, zdecydowanie najwięcej ze wszystkich warszawskich tramwajów. W dawnym malowaniu pojawił się w teledysku „E-samba” zespołu Wet Fingers.",
+     "en": "One of fifteen cars bought for line 9 after the tracks on Aleje Jerozolimskie were rebuilt. First run with passengers: 20 August 2007. With 63 seats it has by far the most of any Warsaw tram. In its old livery it appeared in Wet Fingers' “E-samba” music video.",
+     "source": "Warszawikia, dane.um.warszawa.pl, wawkom.waw.pl",
      "url": "https://warszawa.fandom.com/wiki/PESA_120N"
     },
     "3102": {
@@ -10253,15 +10339,15 @@
    ],
    "notes": {
     "1000": {
-     "pl": "Razem z 1001 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM.",
-     "en": "With #1001, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today.",
-     "source": "tramwar.pl",
+     "pl": "Razem z 1001 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM. Razem z #1001 wystąpił w kremowo-czerwonej charakteryzacji w filmie „Jack Strong”.",
+     "en": "With #1001, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today. Together with #1001 it ran disguised in cream-and-red livery in “Jack Strong”.",
+     "source": "tramwar.pl, wawkom.waw.pl",
      "url": "https://www.tramwar.pl/twpiost.html"
     },
     "1001": {
-     "pl": "Razem z 1000 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM.",
-     "en": "With #1000, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today.",
-     "source": "tramwar.pl",
+     "pl": "Razem z 1000 pierwsze 105N w Warszawie: na trasę wyjechały z Woli 13 października 1975. To te same wagony, które dziś jeżdżą jako zabytki KMKM. Zagrał w filmie Netfliksa „Napad” (2024, zdjęcia na Kawęczyńskiej), a razem z #1000 wystąpił w kremowo-czerwonej charakteryzacji w „Jacku Strongu”.",
+     "en": "With #1000, Warsaw's first 105Ns: they set out from Wola depot on 13 October 1975. They're the very cars KMKM runs as heritage trams today. It appeared in Netflix's “Justice” (“Napad”, 2024, filmed on Kawęczyńska), and together with #1000 ran disguised in cream-and-red livery in “Jack Strong”.",
+     "source": "tramwar.pl, wawkom.waw.pl",
      "url": "https://www.tramwar.pl/twpiost.html"
     },
     "1006": {
@@ -10269,6 +10355,12 @@
      "en": "A tourist tram with a piano-shaped cabinet that can be played during the ride. When it was launched in May 2012 it also had Wi-Fi for passengers. In October 2025, during the 19th Chopin Competition, it ran as the free “Chopin tram”, with young pianists playing Chopin live on board. It isn't the original #1006: that car went to Wrocław in 1990, and Konstal sent a new one that took over the number. It was also Warsaw's first tram with a high-speed circuit breaker on the roof: a trial one went on in 1995, just right of the pantograph's base.",
      "source": "Warszawikia, tramwar.pl, wawkom.waw.pl, ZTM",
      "url": "https://www.tramwar.pl/twws.html"
+    },
+    "2558": {
+     "pl": "Granatowa stopiątka z MPK Wrocław: w sierpniu 2026 przyjechała na Wolę w ramach wymiany za warszawskiego Hyundaia #4107. Wcześniej zagrała w serialu Netfliksa „Wielka woda” (2022), z historyczną wpadką, bo w 1997 wrocławskie tramwaje były jasnoniebieskie, nie granatowe.",
+     "en": "A dark-blue 105Na from MPK Wrocław: in August 2026 it came to Wola depot on loan in exchange for Warsaw's Hyundai #4107. Earlier it appeared in Netflix's “High Water” (“Wielka woda”, 2022), an anachronism since Wrocław's trams in 1997 were light blue, not dark blue.",
+     "source": "wawkom.waw.pl",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1178531#p1178531"
     }
    },
    "guests": {
@@ -10386,9 +10478,9 @@
      "url": "https://www.tramwar.pl/tw120naduo.html"
     },
     "3502": {
-     "pl": "Jeden z sześciu dwukierunkowych Swingów, zamówionych na „kryzysową” trasę na Tarchomin przez most Północny. Pierwszy wyjechał 15 października 2012. Falowniki ustawiono tak, żeby ruszanie i hamowanie brzmiały przyjemniej niż w zwykłym Swingu. Kabinę przełącza się osobistą kartą motorniczego, a przełącznikiem na pulpicie wybiera się, które drzwi otworzyć: lewe, prawe czy z obu stron.",
-     "en": "One of six two-way Swings, ordered for the stopgap route to Tarchomin over the Północny bridge. The first entered service on 15 October 2012. Its inverters were tuned so starting and braking sound nicer than on a plain Swing. The driver switches cabs with a personal card, and a switch on the desk picks which doors open: left, right or both sides.",
-     "source": "Warszawikia, tramwar.pl",
+     "pl": "Jeden z sześciu dwukierunkowych Swingów, zamówionych na „kryzysową” trasę na Tarchomin przez most Północny. Pierwszy wyjechał 15 października 2012. Falowniki ustawiono tak, żeby ruszanie i hamowanie brzmiały przyjemniej niż w zwykłym Swingu. Kabinę przełącza się osobistą kartą motorniczego, a przełącznikiem na pulpicie wybiera się, które drzwi otworzyć: lewe, prawe czy z obu stron. Zimą 2024/2025 jeździł jako tramwaj świąteczny.",
+     "en": "One of six two-way Swings, ordered for the stopgap route to Tarchomin over the Północny bridge. The first entered service on 15 October 2012. Its inverters were tuned so starting and braking sound nicer than on a plain Swing. The driver switches cabs with a personal card, and a switch on the desk picks which doors open: left, right or both sides. In winter 2024/2025 it ran as Warsaw's Christmas tram.",
+     "source": "Warszawikia, tramwar.pl, wawkom.waw.pl",
      "url": "https://www.tramwar.pl/tw120naduo.html"
     },
     "3503": {
@@ -10703,9 +10795,9 @@
    },
    "notes": {
     "43": {
-     "pl": "Najstarszy wagon w kolekcji: z pierwszej serii 130 tramwajów elektrycznych dla Warszawy, zamówionej w 1905 i zbudowanej latem 1906.",
-     "en": "The oldest car in the collection: from Warsaw's first series of 130 electric trams, ordered in 1905 and built in the summer of 1906.",
-     "source": "kmkm.waw.pl",
+     "pl": "Najstarszy wagon w kolekcji: z pierwszej serii 130 tramwajów elektrycznych dla Warszawy, zamówionej w 1905 i zbudowanej latem 1906. Zagrał w „Pianiście” Polańskiego oraz w „Mieście 44”, gdzie wypatrzono, że miał współczesny pantograf zamiast przedwojennego pałąka.",
+     "en": "The oldest car in the collection: from Warsaw's first series of 130 electric trams, ordered in 1905 and built in the summer of 1906. It appeared in Polański's “The Pianist” and in “Warsaw 44” (“Miasto 44”), where spotters noticed its modern pantograph in place of a pre-war trolley pole.",
+     "source": "kmkm.waw.pl, Interia, wawkom.waw.pl",
      "url": "https://kmkm.waw.pl/a-43/"
     }
    }
