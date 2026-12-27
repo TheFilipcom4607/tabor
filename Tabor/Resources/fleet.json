@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-23), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-23), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-27 16:10 UTC",
+ "fetched": "2026-12-27 16:20 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -6496,7 +6496,7 @@
      "coversRemark": true
     },
     "3129": {
-     "pl": "W październiku 2025 wyjechał na linię 24 w okolicznościowej okleinie XIX Konkursu Chopinowskiego.",
+     "pl": "W październiku 2025 wyjechał na linię 24 w okolicznościowym oklejeniu XIX Konkursu Chopinowskiego.",
      "en": "In October 2025 it entered service on line 24 in a special wrap for the 19th Chopin Competition.",
      "source": "wawkom.waw.pl",
      "url": "https://wawkom.waw.pl/viewtopic.php?p=1167900#p1167900"
@@ -6514,7 +6514,7 @@
      "url": "https://um.warszawa.pl"
     },
     "3158": {
-     "pl": "W 2026 nosił okolicznościową okleinę Mistrzostw Świata w koszykówce 3×3.",
+     "pl": "W 2026 jeździł w okolicznościowym oklejeniu Mistrzostw Świata w koszykówce 3×3.",
      "en": "In 2026 it wore a special wrap for the 3×3 Basketball World Cup.",
      "source": "wawkom.waw.pl",
      "url": "https://wawkom.waw.pl/viewtopic.php?p=1175716#p1175716"

@@ -761,11 +761,11 @@ NOTES = {
         "service.",
         _WAWKOM, _WK + "1175630#p1175630"),
     ("TRAM", 3129): _note(
-        "W październiku 2025 wyjechał na linię 24 w okolicznościowej okleinie XIX Konkursu Chopinowskiego.",
+        "W październiku 2025 wyjechał na linię 24 w okolicznościowym oklejeniu XIX Konkursu Chopinowskiego.",
         "In October 2025 it entered service on line 24 in a special wrap for the 19th Chopin Competition.",
         _WAWKOM, _WK + "1167900#p1167900"),
     ("TRAM", 3158): _note(
-        "W 2026 nosił okolicznościową okleinę Mistrzostw Świata w koszykówce 3×3.",
+        "W 2026 jeździł w okolicznościowym oklejeniu Mistrzostw Świata w koszykówce 3×3.",
         "In 2026 it wore a special wrap for the 3×3 Basketball World Cup.",
         _WAWKOM, _WK + "1175716#p1175716"),
     ("BUS", 2201): _note(

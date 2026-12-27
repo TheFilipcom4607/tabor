@@ -520,7 +520,7 @@ Source: [transphoto.org](https://transphoto.org/vehicle/139927/)
 
 ### #3129 Pesa 120Na Swing
 
-W październiku 2025 wyjechał na linię 24 w okolicznościowej okleinie XIX Konkursu Chopinowskiego.
+W październiku 2025 wyjechał na linię 24 w okolicznościowym oklejeniu XIX Konkursu Chopinowskiego.
 
 *In October 2025 it entered service on line 24 in a special wrap for the 19th Chopin Competition.*
 
@@ -544,7 +544,7 @@ Source: [um.warszawa.pl](https://um.warszawa.pl)
 
 ### #3158 Pesa 120Na Swing
 
-W 2026 nosił okolicznościową okleinę Mistrzostw Świata w koszykówce 3×3.
+W 2026 jeździł w okolicznościowym oklejeniu Mistrzostw Świata w koszykówce 3×3.
 
 *In 2026 it wore a special wrap for the 3×3 Basketball World Cup.*
 
