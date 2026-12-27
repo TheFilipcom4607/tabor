@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "late": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opóźnienia"
+          }
+        }
+      }
+    },
+    "early": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "przed czasem"
+          }
+        }
+      }
+    },
+    "%@ late": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opóźnienie %@"
+          }
+        }
+      }
+    },
+    "%@ early": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ przed czasem"
+          }
+        }
+      }
+    },
+    "Towards %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kierunek %@"
+          }
+        }
+      }
+    },
+    "Next: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalej: %@"
+          }
+        }
+      }
+    },
+    "Catch a new model": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Złap nowy model"
+          }
+        }
+      }
+    },
+    "Open the camera to catch a new model": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz aparat, żeby złapać nowy model"
+          }
+        }
+      }
+    },
     "Data: zbiorkom.live": {
       "localizations": {
         "pl": {
@@ -4960,16 +5040,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "NOWOŚĆ: WIDŻETY"
-          }
-        }
-      }
-    },
-    "NEXT": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DALEJ"
           }
         }
       }

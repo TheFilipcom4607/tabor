@@ -822,13 +822,14 @@ struct HuntView: View, Equatable {
         Haptics.shared.tick()
         withAnimation(.snappy) { routeOpen.toggle() }
         guard routeOpen else { return follow(pin) }
-        following = false
         // Once the card has grown, so the open part is measured with it.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(80))
             guard routeOpen, let now = creeping(pin),
                   let region = region(fitting: [now.coordinate] + now.shape.path(from: now.along, to: now.shape.length),
                                       minSpan: Self.stopSpan) else { return }
+            // A list of names alone doesn't move the map away from the vehicle.
+            following = false
             withAnimation(.easeInOut(duration: 0.7)) { position = .region(region) }
         }
     }
@@ -2796,26 +2797,9 @@ private struct StopList: View {
     private func line(_ row: Row, first: Bool, last: Bool) -> some View {
         let yours = row.stop == route.yours
         let terminus = last && route.end != nil
-        return HStack(spacing: 10) {
-            // The line through the stops, the bead on it.
-            ZStack {
-                VStack(spacing: 0) {
-                    Rectangle().fill(first ? .clear : accent.opacity(row.passed ? 0.25 : 0.5))
-                    Rectangle().fill(last ? .clear : accent.opacity(0.5))
-                }
-                .frame(width: 2)
-                RoundedRectangle(cornerRadius: terminus ? 2 : 4.5, style: .continuous)
-                    .fill(yours ? Palette.yellow : row.passed ? Palette.faint : Palette.ink)
-                    .overlay(RoundedRectangle(cornerRadius: terminus ? 2 : 4.5, style: .continuous)
-                        .strokeBorder(Palette.card, lineWidth: 2))
-                    .frame(width: yours || terminus ? 11 : 9, height: yours || terminus ? 11 : 9)
-            }
-            .frame(width: 14)
-            Text(row.stop.label)
-                .font(TaborFont.grotesk(13.5, yours ? 600 : 500))
-                .foregroundStyle(yours ? Palette.yellow : row.passed ? Palette.faint : Palette.routeInk)
-                .lineLimit(1)
-            Spacer(minLength: 6)
+        return HStack(spacing: 0) {
+            Self.line(row.stop.label, accent: accent, first: first, last: last,
+                      passed: row.passed, yours: yours, terminus: terminus)
             if row.passed {
                 if route.atLast { Mono("NOW", size: 9.5, weight: 700, spacing: 0.12, color: accent) }
             } else if yours {
@@ -2826,10 +2810,36 @@ private struct StopList: View {
                     .foregroundStyle(Palette.sub)
             }
         }
-        .frame(height: Self.rowHeight)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Shows the stop on the map")
+    }
+
+    /// The same line before a route match, when we have names but no stops to tap yet.
+    static func line(_ name: String, accent: Color, first: Bool, last: Bool,
+                     passed: Bool = false, yours: Bool = false, terminus: Bool = false) -> some View {
+        HStack(spacing: 10) {
+            // The line through the stops, the bead on it.
+            ZStack {
+                VStack(spacing: 0) {
+                    Rectangle().fill(first ? .clear : accent.opacity(passed ? 0.25 : 0.5))
+                    Rectangle().fill(last ? .clear : accent.opacity(0.5))
+                }
+                .frame(width: 2)
+                RoundedRectangle(cornerRadius: terminus ? 2 : 4.5, style: .continuous)
+                    .fill(yours ? Palette.yellow : passed ? Palette.faint : Palette.ink)
+                    .overlay(RoundedRectangle(cornerRadius: terminus ? 2 : 4.5, style: .continuous)
+                        .strokeBorder(Palette.card, lineWidth: 2))
+                    .frame(width: yours || terminus ? 11 : 9, height: yours || terminus ? 11 : 9)
+            }
+            .frame(width: 14)
+            Text(verbatim: name)
+                .font(TaborFont.grotesk(13.5, yours ? 600 : 500))
+                .foregroundStyle(yours ? Palette.yellow : passed ? Palette.faint : Palette.routeInk)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+        }
+        .frame(height: Self.rowHeight)
     }
 }
 
@@ -2926,7 +2936,8 @@ private struct PinCard: View {
                 if let wrap = pin.wrap {
                     WrapTag(wrap: wrap, size: 9)
                 } else {
-                    Mono(pin.model.tier.name, size: 10.5, weight: 700, spacing: 0.08, color: pin.accent)
+                    Mono(pin.model.tier.name, size: 10.5, weight: 700, spacing: 0.08,
+                         color: pin.model.tier == .legendary ? Color(hex: 0xFF6778) : pin.accent)
                 }
                 let number = "#\(pin.vehicle.number)"
                 Mono(showDistance ? "\(number) · \(HuntDistance.text(pin.distance))" : number,
@@ -2958,6 +2969,27 @@ private struct PinCard: View {
         return route?.ahead.first?.name
     }
 
+    @ViewBuilder
+    private func delay(_ minutes: Int) -> some View {
+        if minutes == 0 {
+            Text("On time")
+                .font(TaborFont.mono(11.5, 600))
+                .foregroundStyle(Palette.greenInk)
+        } else {
+            let duration = Duration.seconds(abs(minutes) * 60)
+                .formatted(.units(allowed: [.minutes], width: .wide).locale(.app))
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(verbatim: String(format: "%+d min", minutes))
+                    .font(TaborFont.mono(12, 600))
+                (minutes > 0 ? Text("late") : Text("early"))
+                    .font(TaborFont.grotesk(11, 500))
+            }
+            .foregroundStyle(Palette.routeInk)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(minutes > 0 ? Text("\(duration) late") : Text("\(duration) early"))
+        }
+    }
+
     private var journey: some View {
         let hasRoute = route?.ahead.isEmpty == false
         let opens = hasRoute || (trip?.stops.count ?? 0) > 1
@@ -2967,7 +2999,9 @@ private struct PinCard: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         if let destination {
-                            Text(verbatim: destination)
+                            let name = destination.replacingOccurrences(of: " - ", with: "\u{00a0}- ")
+                            Text("→ \(name)")
+                                .accessibilityLabel("Towards \(destination)")
                                 .font(TaborFont.grotesk(16, 600))
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.8)
@@ -2976,26 +3010,17 @@ private struct PinCard: View {
                             Text("ROUTE").font(TaborFont.grotesk(14, 600))
                         }
                         if !expanded, let next, next != destination {
-                            HStack(spacing: 5) {
-                                if ending == nil || trip?.stops.isEmpty == false {
-                                    Image(systemName: "arrow.turn.down.right")
-                                        .font(.system(size: 10, weight: .semibold))
-                                        .accessibilityLabel("NEXT")
-                                }
-                                Text(verbatim: next)
-                                    .font(TaborFont.grotesk(13, 500))
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.9)
-                            }
-                            .foregroundStyle(Palette.routeInk)
+                            let isStop = ending == nil || trip?.stops.isEmpty == false
+                            (isStop ? Text("Next: \(next)") : Text(verbatim: next))
+                                .font(TaborFont.grotesk(13, 500))
+                                .foregroundStyle(Palette.routeInk)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.9)
                         }
                     }
                     Spacer(minLength: 0)
                     if let minutes = trip?.delayMinutes {
-                        Text(minutes == 0 ? String(localized: "On time") : String(format: "%+d min", minutes))
-                            .font(TaborFont.mono(11.5, 600))
-                            .foregroundStyle(minutes > 0 ? Palette.yellow : minutes < 0 ? Palette.routeInk : Palette.greenInk)
-                            .fixedSize()
+                        delay(minutes).fixedSize()
                     }
                     if opens {
                         Image(systemName: "chevron.down")
@@ -3016,18 +3041,17 @@ private struct PinCard: View {
                     StopList(route: route, accent: pin.accent, onStop: onStop, tracked: trackedStop,
                              onTrack: trackStop, onScrolling: onScrolling)
                 } else if let trip {
-                    ForEach(trip.stops.indices, id: \.self) { i in
-                        HStack(spacing: 10) {
-                            Circle().fill(pin.accent).frame(width: 5, height: 5)
-                            Text(verbatim: trip.stops[i]).font(TaborFont.grotesk(14, 500))
+                    VStack(spacing: 0) {
+                        ForEach(trip.stops.indices, id: \.self) { i in
+                            StopList.line(trip.stops[i], accent: pin.accent, first: i == 0, last: i == trip.stops.count - 1)
                         }
-                        .padding(.leading, 5)
-                        .foregroundStyle(Palette.routeInk)
                     }
                 }
             }
         }
     }
+
+    private let actionShape = RoundedRectangle(cornerRadius: 13, style: .continuous)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
@@ -3049,17 +3073,19 @@ private struct PinCard: View {
                             }
                         }
                         .frame(width: 48, height: 44)
-                        .background(Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .background(Palette.chip, in: actionShape)
+                        .overlay(actionShape.strokeBorder(.white.opacity(0.22)))
                 }
                 .buttonStyle(StickerPressStyle())
                 .accessibilityLabel("Open \(pin.model.name) in the book")
                 trackButton
                 let catchInk = pin.wrap != nil ? Palette.foilDeep : pin.model.tier.onMapColor
+                let newModel = pin.kind == .newModel
                 Button(action: onCatch) {
                     HStack(spacing: 6) {
                         Image(systemName: AppTab.catchTab.symbol)
                             .font(.system(size: 13, weight: .bold))
-                        Text(String(localized: "CATCH IT").sentenceCased)
+                        Text(newModel ? String(localized: "Catch a new model") : String(localized: "CATCH IT").sentenceCased)
                             .font(TaborFont.grotesk(13.5, 700))
                             .lineLimit(1)
                             .minimumScaleFactor(0.78)
@@ -3068,10 +3094,10 @@ private struct PinCard: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
                     .padding(.horizontal, 10)
-                    .background(pin.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(pin.accent, in: actionShape)
                 }
                 .buttonStyle(StickerPressStyle())
-                .accessibilityLabel("Open the camera to catch it")
+                .accessibilityLabel(newModel ? Text("Open the camera to catch a new model") : Text("Open the camera to catch it"))
             }
             .padding(.top, 2)
             if let trackHint {
@@ -3110,7 +3136,7 @@ private struct PinCard: View {
     private var trackButton: some View {
         let on = track.state == .on
         let off: String? = if case .off(let why) = track.state { why } else { nil }
-        let ink = on ? Palette.bg : off != nil ? Palette.faint : Palette.radar
+        let ink = on ? Palette.bg : off != nil ? Palette.sub : Palette.radar
         return Button {
             if let off {
                 Haptics.shared.nope()
@@ -3124,7 +3150,8 @@ private struct PinCard: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(ink)
                 .frame(width: 48, height: 44)
-                .background(on ? Palette.radar : Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(on ? Palette.radar : Palette.chip, in: actionShape)
+                .overlay(actionShape.strokeBorder(off != nil ? .white.opacity(0.22) : Palette.radar.opacity(0.65)))
         }
         .buttonStyle(StickerPressStyle())
         .accessibilityLabel(on ? String(localized: "Stop tracking it on the Lock Screen")
