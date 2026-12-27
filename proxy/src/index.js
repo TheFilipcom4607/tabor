@@ -16,6 +16,7 @@
 //   GET /v1/czynaczas/partner czynaczas.pl's partner API, passed through for the fleet Action
 //   GET/PUT /v1/czynaczas/vehicles  his brand, model and year per vehicle, for the Actions only
 //   GET /v1/bots                the cron's dispatches and each vehicle's last day on the feed (token-gated)
+//   POST /v1/site-bots          AI bot visits to zlaptabor.app / thefilip.com, from site's proxy.ts (token-gated)
 //   cron at :23 every hour      starts the repo's GitHub Actions on time, notes who ran (bots.js)
 //
 // The vehicles body is the old service's shape, {"result": [...]}, whichever service
@@ -27,7 +28,7 @@ import { getMaster } from './master.js';
 import { getGtfs, getPojazdy, getRoutes, putRoutes } from './routes.js';
 import { czynaczasVehicles, getCzynaczasMeta, getCzynaczasPartner, getRemark, putCzynaczas } from './czynaczas.js';
 import { getBots, startBots } from './bots.js';
-import { count } from './stats.js';
+import { count, logBot } from './stats.js';
 import { handleTrack } from './track.js';
 
 export { Tracker } from './track.js';
@@ -77,6 +78,9 @@ export default {
 };
 
 async function handle(request, env, ctx, url) {
+  // Token-gated server-to-server log from Vercel: checked before the phone per-IP limit so
+  // shared Vercel edge IPs can't trip it.
+  if (url.pathname === '/v1/site-bots') return logBot(request, env);
   const remarks = url.pathname.startsWith('/v1/remarks/');
   if (!remarks && !['/v1/vehicles', '/v1/routes', '/v1/gtfs', '/v1/pojazdy', '/v1/track', '/v1/czynaczas', '/v1/czynaczas/meta', '/v1/czynaczas/partner', '/v1/czynaczas/vehicles', '/v1/master', '/v1/bots'].includes(url.pathname)) return json({ result: 'Not found' }, 404);
 

@@ -37,3 +37,39 @@ async function tag(secret, date, text) {
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', daily.key, enc.encode(text)));
   return [...mac.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+// AI bot hits on zlaptabor.app and thefilip.com, forwarded from site's proxy.ts.
+export async function logBot(request, env) {
+  if (request.method !== 'POST') return json({ result: 'POST only' }, 405);
+  if (!env.BOT_LOG_TOKEN || !(await sameText(request.headers.get('Authorization') ?? '', `Bearer ${env.BOT_LOG_TOKEN}`))) {
+    return json({ result: 'Unauthorized' }, 401);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ result: 'Invalid JSON' }, 400);
+  }
+  const bot = clean(body?.bot, 64);
+  if (!bot) return json({ result: 'bot is required' }, 400);
+  const day = warsaw.format(new Date());
+  env.BOT_STATS?.writeDataPoint({
+    indexes: [bot],
+    blobs: [bot, clean(body.host, 64), clean(body.path, 200), day, clean(body.country, 8), clean(body.ua, 200)],
+    doubles: [1],
+  });
+  return new Response(null, { status: 204 });
+}
+
+function clean(value, max) {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
+async function sameText(a, b) {
+  const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest('SHA-256', enc.encode(s))));
+  return crypto.subtle.timingSafeEqual(x, y);
+}
+
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+}
