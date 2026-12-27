@@ -4,7 +4,7 @@ import SwiftUI
 /// gets the intro instead, which marks this seen (`OnboardingView.finish`).
 enum WhatsNew {
     /// Bump with a release worth a popup, and change the sheet's list to match.
-    static let version = "1.10"
+    static let version = "1.11"
     private static let key = "whatsNewSeen"
 
     static var due: Bool { UserDefaults.standard.string(forKey: key) != version }
@@ -19,20 +19,18 @@ struct WhatsNewSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("What's new in 1.10")
+                Text("What's new in 1.11")
                     .font(TaborFont.grotesk(24, 700))
                     .em(-0.02, size: 24)
                     .foregroundStyle(Palette.ink)
 
                 VStack(alignment: .leading, spacing: 16) {
-                    item("bolt.fill", "Fast as heck boiiiii", "Take a photo and the sticker's there.")
-                    item("book.fill", "Straight into the book", "Stick it in and the book opens right away.")
-                    item("map.fill", "Fresher map", "Vehicles in HUNT are closer to where they really are.")
-                    item("camera.fill", "Lighter camera", "It uses less battery, and zooming is smoother.")
+                    item("location.north.fill", "See where it's heading right away", "No more waiting for it to move first.")
+                    item("clock.fill", "Stops and delays", "Tap a vehicle in HUNT to see where it stops next and if it's late.")
                 }
                 .padding(.top, 20)
 
-                Text("Want to add something to TABOR too? It's on [GitHub](https://github.com/TheFilipcom4607/tabor).")
+                Text("This data comes from [zbiorkom.live](https://zbiorkom.live).")
                     .font(TaborFont.grotesk(13.5))
                     .foregroundStyle(Palette.sub)
                     .tint(Palette.yellow)

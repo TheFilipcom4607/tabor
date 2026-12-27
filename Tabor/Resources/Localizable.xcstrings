@@ -12364,102 +12364,62 @@
         }
       }
     },
-    "What's new in 1.10": {
+    "What's new in 1.11": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Co nowego w 1.10"
+            "value": "Co nowego w 1.11"
           }
         }
       }
     },
-    "Fast as heck boiiiii": {
+    "See where it's heading right away": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zasuwa aż miło"
+            "value": "Od razu widać, dokąd jedzie"
           }
         }
       }
     },
-    "Take a photo and the sticker's there.": {
+    "No more waiting for it to move first.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Robisz zdjęcie i zaraz masz naklejkę."
+            "value": "Nie musisz już czekać, aż pojazd kawałek przejedzie."
           }
         }
       }
     },
-    "Straight into the book": {
+    "Stops and delays": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosto do albumu"
+            "value": "Przystanki i opóźnienia"
           }
         }
       }
     },
-    "Stick it in and the book opens right away.": {
+    "Tap a vehicle in HUNT to see where it stops next and if it's late.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wklejasz i album otwiera się od razu."
+            "value": "Stuknij pojazd w HUNT i sprawdź, gdzie zaraz będzie i czy się spóźnia."
           }
         }
       }
     },
-    "Fresher map": {
+    "This data comes from [zbiorkom.live](https://zbiorkom.live).": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mapa na bieżąco"
-          }
-        }
-      }
-    },
-    "Vehicles in HUNT are closer to where they really are.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nowe pozycje pojazdów widać w HUNT prawie od razu."
-          }
-        }
-      }
-    },
-    "Lighter camera": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aparat zużywa mniej baterii"
-          }
-        }
-      }
-    },
-    "It uses less battery, and zooming is smoother.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No i zoom działa płynniej."
-          }
-        }
-      }
-    },
-    "Want to add something to TABOR too? It's on [GitHub](https://github.com/TheFilipcom4607/tabor).": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Też chcesz coś dodać do TABORU? Kod jest na [GitHubie](https://github.com/TheFilipcom4607/tabor)."
+            "value": "Te dane mamy dzięki [zbiorkom.live](https://zbiorkom.live)."
           }
         }
       }
