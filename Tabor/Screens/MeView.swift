@@ -1131,6 +1131,7 @@ struct SettingsSheet: View {
                             Text(Fleet.catalog.sourceDisplay)
                             Text("New deliveries show up without an app update: TABOR checks GitHub for a fresher ZTM snapshot once a day.")
                             Text("District outlines for the badges: © OpenStreetMap contributors.")
+                            Link("Data: zbiorkom.live", destination: URL(string: "https://zbiorkom.live")!)
                             Text("Notes on vehicles: [czynaczas.pl](https://czynaczas.pl), with thanks.")
                             Text("Coupled sets, works cars, tram types and notes on trams: [tramwar.pl](https://tramwar.pl), with thanks.")
                         }

@@ -987,6 +987,23 @@ private func nearby(_ vehicles: [LiveVehicle]) -> [NearbyVehicle] {
     LiveSnapshot(vehicles: vehicles, fetched: fixtureNow).nearby(lat: here.lat, lon: here.lon, within: 1000)
 }
 
+@Test func huntTripNeedsTheSameVehicleAndRunAndRecentFixes() throws {
+    let now = Date(timeIntervalSince1970: 100)
+    let data = Data(#"{"BUS#2013":{"line":"523","brigade":"","time":100000,"bearing":0,"delay":-81000,"destination":"Metro","stops":["Most","Metro"]}}"#.utf8)
+    let trips = try HuntTrips(data: data)
+    let bus = live(2013, at: now - 20)
+    let trip = try #require(trips.trip(for: bus, now: now))
+    #expect(trip.delayMinutes == -1)
+    #expect(trip.bearing == 0)
+    #expect(trip.stops == ["Most", "Metro"])
+    #expect(trips.trip(for: live(2013, .tram, at: now), now: now) == nil)
+    #expect(trips.trip(for: live(2013, line: "175", at: now), now: now) == nil)
+    let other = LiveVehicle(number: 2013, kind: .bus, line: "523", brigade: "2", latitude: 52, longitude: 21, time: now)
+    #expect(trips.trip(for: other, now: now) == nil)
+    #expect(trips.trip(for: live(2013, at: now - 31), now: now) == nil)
+    #expect(trips.trip(for: bus, now: now + 61) == nil)
+}
+
 @Test func liveFeedParsesTheRealReply() throws {
     let buses = try LiveFeed.parse(fixture("live-buses.json"), kind: .bus, now: fixtureNow)
     let trams = try LiveFeed.parse(fixture("live-trams.json"), kind: .tram, now: fixtureNow)

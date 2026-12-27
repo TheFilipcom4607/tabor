@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Data: zbiorkom.live": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dane: zbiorkom.live"
+          }
+        }
+      }
+    },
+    "Show stops": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż przystanki"
+          }
+        }
+      }
+    },
+    "On time": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planowo"
+          }
+        }
+      }
+    },
     "FIND IT IN HUNT": {
       "localizations": {
         "pl": {
@@ -4402,16 +4432,6 @@
         }
       }
     },
-    "In your book since %@ · seen %lld×": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "W albumie od %1$@ · widziany %2$lld×"
-          }
-        }
-      }
-    },
     "Its photos and sticker go too; the rest of your book stays. Shots saved to Photos stay. This can't be undone.": {
       "localizations": {
         "pl": {
@@ -5243,16 +5263,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Żaden z nich nie jest modelem, którego ci brakuje. Przełącz na NIEZŁAPANE albo poszerz filtr."
-          }
-        }
-      }
-    },
-    "Not in your book yet — catching it opens a new page.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeszcze go nie masz — złapanie otworzy nową stronę albumu."
           }
         }
       }
@@ -6376,16 +6386,6 @@
         }
       }
     },
-    "Shows every stop to the end of its run": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pokazuje wszystkie przystanki do końca kursu"
-          }
-        }
-      }
-    },
     "Shows the stop on the map": {
       "localizations": {
         "pl": {
@@ -7305,16 +7305,6 @@
         }
       }
     },
-    "WATCHING WHICH WAY IT GOES…": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SPRAWDZAM, DOKĄD JEDZIE…"
-          }
-        }
-      }
-    },
     "Where you spot": {
       "localizations": {
         "pl": {
@@ -7576,22 +7566,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "TWÓJ PRZYSTANEK"
-          }
-        }
-      }
-    },
-    "You have %lld of %lld. This one isn't among them.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "You have %1$lld of %2$lld. This one isn't among them."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masz %lld z %lld. Tego jeszcze nie."
           }
         }
       }
@@ -9806,16 +9780,6 @@
         }
       }
     },
-    "TRACK": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OBSERWUJ"
-          }
-        }
-      }
-    },
     "Track it on the Lock Screen until it reaches you": {
       "localizations": {
         "pl": {
@@ -10548,22 +10512,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Świąteczny kurs"
-          }
-        }
-      }
-    },
-    "Due out in its %@ wrap until %@. Catch it in it for an edition of its own.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ma jeździć w oklejeniu %1$@ do %2$@. Złap go w nim, a trafi do albumu jako osobna wersja."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Due out in its %1$@ wrap until %2$@. Catch it in it for an edition of its own."
           }
         }
       }
@@ -11527,26 +11475,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "DO %@"
-          }
-        }
-      }
-    },
-    "On its last runs before it leaves Warsaw for good. Catch it while you can.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ostatnie kursy przed końcem kursowania w Warszawie. Łap, póki możesz."
-          }
-        }
-      }
-    },
-    "Its batch leaves Warsaw on %@. Catch it while you can.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta dostawa kończy kursowanie w Warszawie %@. Łap, póki możesz."
           }
         }
       }

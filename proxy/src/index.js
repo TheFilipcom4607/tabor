@@ -4,6 +4,7 @@
 //
 //   GET /v1/vehicles?type=1   buses
 //   GET /v1/vehicles?type=2   trams
+//   GET /v1/trips             Warsaw trip details for HUNT (trips.js)
 //   GET /v1/routes            every line's street shapes and stops (routes.js)
 //   PUT /v1/routes            the daily upload of those, from the GitHub Action
 //   GET /v1/gtfs              ZTM's GTFS zip, passed through for that Action
@@ -82,10 +83,10 @@ async function handle(request, env, ctx, url) {
   // shared Vercel edge IPs can't trip it.
   if (url.pathname === '/v1/site-bots') return logBot(request, env);
   const remarks = url.pathname.startsWith('/v1/remarks/');
-  if (!remarks && !['/v1/vehicles', '/v1/routes', '/v1/gtfs', '/v1/pojazdy', '/v1/track', '/v1/czynaczas', '/v1/czynaczas/meta', '/v1/czynaczas/partner', '/v1/czynaczas/vehicles', '/v1/master', '/v1/bots'].includes(url.pathname)) return json({ result: 'Not found' }, 404);
+  if (!remarks && !['/v1/vehicles', '/v1/trips', '/v1/routes', '/v1/gtfs', '/v1/pojazdy', '/v1/track', '/v1/czynaczas', '/v1/czynaczas/meta', '/v1/czynaczas/partner', '/v1/czynaczas/vehicles', '/v1/master', '/v1/bots'].includes(url.pathname)) return json({ result: 'Not found' }, 404);
 
-  // A phone polls twice (buses, trams) every 10 s, 12 calls a minute. The limit leaves room
-  // for several phones behind one carrier NAT, and stops a script hammering the key.
+  // HUNT polls both feeds about every 10 s and trip details every 20 s. Leave room for
+  // several phones behind one carrier NAT.
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   const { success } = await env.PER_IP.limit({ key: ip });
   if (!success) return json({ result: 'Too many requests' }, 429);
@@ -110,6 +111,8 @@ async function handle(request, env, ctx, url) {
     return json({ result: 'GET or PUT only' }, 405);
   }
   if (request.method !== 'GET') return json({ result: 'GET only' }, 405);
+  // A separate instance from Live Activities. A trip refresh never blocks their alarms.
+  if (url.pathname === '/v1/trips') return env.TRACKER.getByName('warsaw-trips').trips();
   const type = url.searchParams.get('type');
   if (type !== '1' && type !== '2') return json({ result: 'type must be 1 (buses) or 2 (trams)' }, 400);
 

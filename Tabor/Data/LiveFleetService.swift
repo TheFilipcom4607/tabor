@@ -290,3 +290,14 @@ final class LiveFleetService {
         }
     }
 }
+
+extension HuntTrips {
+    /// HUNT alone asks for these. Neither a slow reply nor a failure delays the city feed.
+    nonisolated static func fetch(from proxy: URL) async -> HuntTrips? {
+        let url = proxy.deletingLastPathComponent().appendingPathComponent("trips")
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? HuntTrips(data: data)
+    }
+}

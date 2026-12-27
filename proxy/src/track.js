@@ -9,6 +9,7 @@
 // tick is find the vehicle in the feed and place it on that stretch: no routes.json here.
 // One Durable Object holds every follow and polls the city once a tick for all of them.
 
+import { TripCache } from './trips.js';
 import { DurableObject } from 'cloudflare:workers';
 import { decodePolyline, findVehicle, geometry, project } from './trackgeo.js';
 
@@ -56,6 +57,11 @@ export async function handleTrack(request, env) {
 }
 
 export class Tracker extends DurableObject {
+  trips() {
+    this.tripCache ??= new TripCache();
+    return this.tripCache.get(this.ctx.storage);
+  }
+
   async fetch(request) {
     let body;
     try {

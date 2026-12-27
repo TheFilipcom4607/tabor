@@ -242,6 +242,7 @@ struct HuntView: View, Equatable {
     /// The feed as HUNT last took it. Not the service itself: read here, every poll redrew
     /// the map behind whatever tab was up. `FeedTap` keeps it current while HUNT is on screen.
     @State private var live = HuntFeed()
+    @State private var trips: HuntTrips?
     private let location = LocationService.shared
     /// Your position as HUNT last took it. `FixTap` keeps it current while HUNT is on screen.
     @State private var fix = HuntFix()
@@ -414,6 +415,19 @@ struct HuntView: View, Equatable {
             if phase == .active, onScreen { service.start("hunt", precise: needsPreciseFix) }
             if phase == .background { service.stop("hunt") }
         }
+        .task(id: onScreen && scenePhase == .active) {
+            guard onScreen, scenePhase == .active else { return }
+            guard case .proxy(let proxy) = LiveFleetService.source else {
+                trips = nil
+                return
+            }
+            while !Task.isCancelled {
+                let latest = await HuntTrips.fetch(from: proxy)
+                guard !Task.isCancelled else { return }
+                if latest != nil || trips != nil { trips = latest }
+                try? await Task.sleep(for: .seconds(20))
+            }
+        }
         .onChange(of: needsPreciseFix) { _, precise in
             service.setHuntPrecision(precise)
         }
@@ -500,6 +514,7 @@ struct HuntView: View, Equatable {
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 8) {
                 Spacer()
+                tripCredit
                 if let tracked = track.trackedId, tracked != selectedId {
                     trackedButton(tracked)
                         .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
@@ -560,11 +575,31 @@ struct HuntView: View, Equatable {
         }
     }
 
+    @ViewBuilder
+    private var tripCredit: some View {
+        if trips != nil {
+            Link(destination: URL(string: "https://zbiorkom.live")!) {
+                Text("Data: zbiorkom.live")
+                    .font(TaborFont.grotesk(10, 500))
+                    .foregroundStyle(.white)
+                    .fixedSize()
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Palette.bg.opacity(0.82), in: RoundedRectangle(cornerRadius: 4))
+                    .hitArea(top: 14, bottom: 14, sides: 4)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private func mapButtons(selected: WantedPin?) -> some View {
         HStack(spacing: 6) {
-            if let tracked = track.trackedId, tracked != selectedId {
-                trackedButton(tracked)
-                    .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
+            VStack(alignment: .leading, spacing: 8) {
+                if let tracked = track.trackedId, tracked != selectedId {
+                    trackedButton(tracked)
+                        .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
+                }
+                tripCredit
             }
             Spacer(minLength: 0)
             if let selected, !following {
@@ -663,6 +698,7 @@ struct HuntView: View, Equatable {
             selectedTick: selectedId == nil ? nil : tick,
             liveFetched: live.snapshot?.fetched,
             trails: live.trails,
+            trips: trips,
             nowCoordinates: nowCoordinates,
             starred: starred,
             routeOpen: routeOpen,
@@ -1393,12 +1429,11 @@ struct HuntView: View, Equatable {
                 searchCard(HuntSearch.results(for: query, snapshot: live.snapshot, catalog: catalog))
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if let selected {
-                PinCard(pin: selected, owned: caught.progress(model: selected.model),
-                        mine: caught.vehicle(number: selected.vehicle.number, modelId: selected.model.id),
-                        showDistance: hasFix, motion: motion(of: selected),
-                        nextStops: creeping(selected)?.upcoming(stops: 3).stops.map(\.name) ?? [],
-                        ending: creeping(selected)?.ending(within: 3),
-                        route: creeping(selected).map { PinCard.Route(match: $0, yours: yourStop($0)) },
+                let trip = trips?.trip(for: selected.vehicle)
+                let match = creeping(selected)
+                PinCard(pin: selected, showDistance: hasFix, motion: motion(of: selected),
+                        trip: trip, ending: match?.ending(within: 1),
+                        route: match.map { PinCard.Route(match: $0, yours: yourStop($0)) },
                         routeOpen: routeOpen,
                         onRoute: { toggleRoute(selected) },
                         onStop: show(stop:),
@@ -2295,6 +2330,9 @@ private struct HuntMapView: View, Equatable {
             && a.selectedPin == b.selectedPin
             && a.selectedTick == b.selectedTick
             && a.liveFetched == b.liveFetched
+            // Show the first arrows immediately. Later bearings ride with the GPS refresh
+            // so the separate trip poll doesn't send every annotation through MapKit again.
+            && (a.trips == nil) == (b.trips == nil)
             && a.nowCoordinates == b.nowCoordinates
             && a.starred == b.starred
             && a.routeOpen == b.routeOpen
@@ -2313,6 +2351,7 @@ private struct HuntMapView: View, Equatable {
     let selectedTick: Date?
     let liveFetched: Date?
     let trails: LiveTrails
+    let trips: HuntTrips?
     let nowCoordinates: [String: MapCoord]
     let starred: StarredModels
     let routeOpen: Bool
@@ -2383,7 +2422,8 @@ private struct HuntMapView: View, Equatable {
                 if g.pins.count == 1 {
                     Annotation(g.lead.model.name(of: g.lead.vehicle.number), coordinate: mapCoordinate(g.lead), anchor: .bottom) {
                         WantedPinView(pin: g.lead, selected: g.id == selectedId, starred: starred.contains(g.lead.model.id),
-                                      travel: trails.heading(g.lead.id), turn: turn)
+                                      travel: trails.heading(g.lead.id) ?? trips?.trip(for: g.lead.vehicle)?.bearing,
+                                      turn: turn)
                     }
                     .tag(g.id)
                     .annotationTitles(.hidden)
@@ -2811,15 +2851,10 @@ private struct StopName: View {
 
 private struct PinCard: View {
     let pin: WantedPin
-    let owned: Int
-    /// This very vehicle in your book, in the ALL view.
-    let mine: OwnedVehicle?
     let showDistance: Bool
     /// Which way it's going relative to you; nil until it's been seen moving.
     let motion: Motion?
-    /// Its next stops, when it's been placed on its route.
-    let nextStops: [String]
-    /// Its route ends within those stops, or it's at the last one.
+    let trip: HuntTrips.Trip?
     let ending: (end: RouteEnd, arrived: Bool)?
     /// Its whole run from here, for the stop list.
     let route: Route?
@@ -2874,180 +2909,147 @@ private struct PinCard: View {
     let onCatch: () -> Void
     let onClose: () -> Void
 
-    /// Where it goes next, in one line: its next stops, and how its route ends once that's
-    /// among them. The last stop coming up next, or reached, is said in words.
-    private var routeLine: (label: String?, symbol: String?, text: Text)? {
-        if let ending, ending.arrived {
-            return (nil, ending.end.symbol, Text(ending.end.arrivedText))
-        }
-        guard !nextStops.isEmpty else { return nil }
-        let next = String(localized: "NEXT")
-        if let ending, nextStops.count == 1 {
-            return (next, nil, Text(ending.end.comingText))
-        }
-        var text = Text(nextStops.joined(separator: " · "))
-        if let ending {
-            text = text + Text(" ") + Text(Image(systemName: ending.end.symbol)).foregroundStyle(Palette.sub)
-        }
-        return (next, nil, text)
-    }
-
-    private var motionLine: (text: String, color: Color) {
-        motion.map { (text: $0.text, color: $0.color) } ?? (text: String(localized: "WATCHING WHICH WAY IT GOES…"), color: Palette.faint)
-    }
-
-    /// The kind, the tier (or the wrap) and, for a vehicle leaving Warsaw, LEAVING or LAST RUNS.
-    private func tags(compact: Bool) -> some View {
-        HStack(spacing: 7) {
-            KindTag(kind: pin.vehicle.kind)
-            if let wrap = pin.wrap {
-                WrapTag(wrap: wrap, animated: true)
-            } else {
-                TierPill(tier: pin.model.tier, fleet: pin.model.fleet)
-            }
-            if let going = pin.departureTag, let info = DepartureInfo.vehicle(pin.model, number: pin.vehicle.number) {
-                DepartureInfoButton(info: info) { departureCapsule(going, compact: compact) }
-            }
-        }
-    }
-
-    /// LEAVING 30 NOV or LAST RUNS, or just its hourglass where there's no room.
-    private func departureCapsule(_ going: String, compact: Bool) -> some View {
-        Group {
-            if compact {
-                Image(systemName: "hourglass")
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(Palette.bg)
-                    .padding(.horizontal, 2)
-            } else {
-                Mono(going, size: 10.5, weight: 700, spacing: 0.1, color: Palette.bg)
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 10) {
+                Text(pin.model.name(of: pin.vehicle.number))
+                    .font(TaborFont.grotesk(21, 700))
+                    .em(-0.03, size: 21)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                    .accessibilityValue(pin.subtitle(showDistance: false))
+                Spacer(minLength: 0)
+                StarButton(modelId: pin.model.id, chip: false)
+                CloseButton(action: onClose)
+            }
+            HStack(spacing: 9) {
+                if let wrap = pin.wrap {
+                    WrapTag(wrap: wrap, size: 9)
+                } else {
+                    Mono(pin.model.tier.name, size: 10.5, weight: 700, spacing: 0.08, color: pin.accent)
+                }
+                let number = "#\(pin.vehicle.number)"
+                Mono(showDistance ? "\(number) · \(HuntDistance.text(pin.distance))" : number,
+                     size: 11, weight: 600, color: Palette.routeInk)
+                if let going = pin.departureTag, let info = DepartureInfo.vehicle(pin.model, number: pin.vehicle.number) {
+                    DepartureInfoButton(info: info) {
+                        Image(systemName: "hourglass")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Palette.hiVis)
+                            .accessibilityLabel(Text(verbatim: going))
+                            .hitArea(top: 10, bottom: 10, sides: 7)
+                    }
+                }
+                Spacer(minLength: 0)
+                SeenAgo(time: pin.vehicle.time, motion: showDistance ? motion : nil)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+        }
+    }
+
+    /// Keep just the next stop on the closed card. Before the trail settles the direction,
+    /// the three reported stops can still open without a local route to draw.
+    private var destination: String? { trip?.destination ?? route?.end?.stop }
+
+    private var next: String? {
+        if let stop = trip?.stops.first { return stop }
+        if let ending { return ending.arrived ? ending.end.arrivedText : ending.end.comingText }
+        return route?.ahead.first?.name
+    }
+
+    private var journey: some View {
+        let hasRoute = route?.ahead.isEmpty == false
+        let opens = hasRoute || (trip?.stops.count ?? 0) > 1
+        let expanded = routeOpen && opens
+        return VStack(alignment: .leading, spacing: 8) {
+            Button(action: onRoute) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let destination {
+                            Text(verbatim: destination)
+                                .font(TaborFont.grotesk(16, 600))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.8)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else if expanded {
+                            Text("ROUTE").font(TaborFont.grotesk(14, 600))
+                        }
+                        if !expanded, let next, next != destination {
+                            HStack(spacing: 5) {
+                                if ending == nil || trip?.stops.isEmpty == false {
+                                    Image(systemName: "arrow.turn.down.right")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .accessibilityLabel("NEXT")
+                                }
+                                Text(verbatim: next)
+                                    .font(TaborFont.grotesk(13, 500))
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.9)
+                            }
+                            .foregroundStyle(Palette.routeInk)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if let minutes = trip?.delayMinutes {
+                        Text(minutes == 0 ? String(localized: "On time") : String(format: "%+d min", minutes))
+                            .font(TaborFont.mono(11.5, 600))
+                            .foregroundStyle(minutes > 0 ? Palette.yellow : minutes < 0 ? Palette.routeInk : Palette.greenInk)
+                            .fixedSize()
+                    }
+                    if opens {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Palette.sub)
+                            .rotationEffect(.degrees(expanded ? 180 : 0))
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .allowsHitTesting(opens)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(!opens ? Text(verbatim: "") : expanded ? Text("Hides the stops") : Text("Show stops"))
+            if expanded {
+                if hasRoute, let route {
+                    StopList(route: route, accent: pin.accent, onStop: onStop, tracked: trackedStop,
+                             onTrack: trackStop, onScrolling: onScrolling)
+                } else if let trip {
+                    ForEach(trip.stops.indices, id: \.self) { i in
+                        HStack(spacing: 10) {
+                            Circle().fill(pin.accent).frame(width: 5, height: 5)
+                            Text(verbatim: trip.stops[i]).font(TaborFont.grotesk(14, 500))
+                        }
+                        .padding(.leading, 5)
+                        .foregroundStyle(Palette.routeInk)
+                    }
+                }
             }
         }
-        .fixedSize()
-        .padding(.vertical, 4)
-        .padding(.horizontal, 9)
-        .background(Palette.hiVis, in: Capsule())
-        .accessibilityLabel(Text(verbatim: going))
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 7) {
-                // On a 390 pt phone in Polish, OSTATNIE KURSY squeezed AUTOBUS to a sliver: the
-                // departure tag gives way to its icon first.
-                ViewThatFits(in: .horizontal) {
-                    tags(compact: false)
-                    tags(compact: true)
-                }
-                Spacer()
-                StarButton(modelId: pin.model.id)
-                CloseButton(action: onClose)
-            }
-            Text(pin.model.name(of: pin.vehicle.number))
-                .font(TaborFont.grotesk(24, 700))
-                .em(-0.03, size: 24)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Mono(pin.subtitle(showDistance: showDistance, showKind: false), size: 11, weight: 600, color: Palette.routeInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 4)
-                SeenAgo(time: pin.vehicle.time)
-            }
-            if showDistance {
-                HStack(spacing: 6) {
-                    Circle().fill(motionLine.color).frame(width: 6, height: 6)
-                    Mono(motionLine.text, size: 11, weight: 600, color: motionLine.color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .contentTransition(.opacity)
-                }
-                .animation(.easeInOut(duration: 0.3), value: motionLine.text)
-            }
-            if let line = routeLine {
-                // Tapping it opens the whole run, stop by stop.
-                let opens = !(route?.ahead.isEmpty ?? true)
-                Button(action: onRoute) {
-                    HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        if routeOpen, let terminus = route?.ahead.last {
-                            Mono("ROUTE", size: 10, weight: 700, spacing: 0.12, color: pin.accent)
-                            Text("→ \(terminus.name)")
-                                .font(TaborFont.grotesk(13, 500))
-                                .foregroundStyle(Palette.routeInk)
-                                .lineLimit(1)
-                        } else {
-                            if let label = line.label {
-                                Mono(label, size: 10, weight: 700, spacing: 0.12, color: pin.accent)
-                            } else if let symbol = line.symbol {
-                                Image(systemName: symbol)
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(pin.accent)
-                            }
-                            line.text
-                                .font(TaborFont.grotesk(13, 500))
-                                .foregroundStyle(Palette.routeInk)
-                                .lineLimit(1)
-                                .contentTransition(.opacity)
-                        }
-                        Spacer(minLength: 4)
-                        if opens {
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Palette.sub)
-                                .rotationEffect(.degrees(routeOpen ? 180 : 0))
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!opens)
-                .animation(.easeInOut(duration: 0.3), value: nextStops)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint(!opens ? Text(verbatim: "") : routeOpen ? Text("Hides the stops") : Text("Shows every stop to the end of its run"))
-                if routeOpen, let route, !route.ahead.isEmpty {
-                    StopList(route: route, accent: pin.accent, onStop: onStop, tracked: trackedStop,
-                             onTrack: trackStop, onScrolling: onScrolling)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-            }
-            // With the route open the map needs the room more than this line does.
-            if !routeOpen {
-                Group {
-                    if let wrap = pin.wrap, let until = wrap.until {
-                        // The sources' plan, not what the photo will show: said as the plan.
-                        Text("Due out in its \(wrap.nameDisplay) wrap until \(until.formatted(.dateTime.day().month().locale(.app))). Catch it in it for an edition of its own.")
-                    } else if let mine {
-                        Text("In your book since \(mine.firstSeen.formatted(.dateTime.day().month().locale(.app))) · seen \(mine.timesSeen)×")
-                    } else if pin.lastRuns {
-                        Text("On its last runs before it leaves Warsaw for good. Catch it while you can.")
-                    } else if let until = pin.leaving.flatMap(Leaving.date) {
-                        Text("Its batch leaves Warsaw on \(until.formatted(.dateTime.day().month().locale(.app))). Catch it while you can.")
-                    } else if pin.kind == .newModel {
-                        Text("Not in your book yet — catching it opens a new page.")
-                    } else {
-                        Text("You have \(owned) of \(pin.model.progressFleet). This one isn't among them.")
-                    }
-                }
-                .font(TaborFont.grotesk(13))
-                .foregroundStyle(pin.wrap != nil ? Palette.foilInk : pin.kind == .newModel ? Palette.greenInk : Palette.sub)
+        VStack(alignment: .leading, spacing: 15) {
+            header
+            if destination != nil || next != nil {
+                journey
             }
             HStack(spacing: 8) {
                 Button(action: onOpen) {
-                    HStack(spacing: 6) {
-                        Image(systemName: AppTab.book.symbol)
-                            .font(.system(size: 12, weight: .bold))
-                        Text("Book")
-                            .font(TaborFont.grotesk(13.5, 700))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.78)
-                    }
-                    .foregroundStyle(Palette.ink)
-                    .frame(height: 44)
-                    .padding(.horizontal, 12)
-                    .background(Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.white.opacity(0.1)))
+                    Image(systemName: AppTab.book.symbol)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Palette.ink)
+                        .overlay(alignment: .bottomTrailing) {
+                            if pin.kind == .caught {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(Palette.bg, Palette.green)
+                                    .offset(x: 5, y: 4)
+                            }
+                        }
+                        .frame(width: 48, height: 44)
+                        .background(Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 }
                 .buttonStyle(StickerPressStyle())
                 .accessibilityLabel("Open \(pin.model.name) in the book")
@@ -3082,7 +3084,7 @@ private struct PinCard: View {
             }
         }
         .padding(16)
-        .huntCard(radius: 20, stroke: pin.accent.opacity(0.35))
+        .huntCard(radius: 20)
         .task(id: trackHint) {
             guard trackHint != nil else { return }
             try? await Task.sleep(for: .seconds(4))
@@ -3118,25 +3120,13 @@ private struct PinCard: View {
                 track.action()
             }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: on ? "bell.fill" : "bell")
-                    .font(.system(size: 12, weight: .bold))
-                Text((on ? String(localized: "TRACKING") : String(localized: "TRACK")).sentenceCased)
-                    .font(TaborFont.grotesk(13.5, 700))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-            }
-            .foregroundStyle(ink)
-            .frame(height: 44)
-            .padding(.horizontal, 11)
-            .background(on ? Palette.radar : Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .stroke(off != nil ? Color.white.opacity(0.08) : Palette.radar.opacity(0.4)))
+            Image(systemName: on ? "bell.fill" : "bell")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(ink)
+                .frame(width: 48, height: 44)
+                .background(on ? Palette.radar : Palette.chip, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         }
         .buttonStyle(StickerPressStyle())
-        // Ahead of CATCH IT, which stretches: "OBSERWUJESZ" wrapped in two otherwise. The
-        // buttons' padding is tight enough that "ZŁAP GO" still fits beside it.
-        .layoutPriority(1)
         .accessibilityLabel(on ? String(localized: "Stop tracking it on the Lock Screen")
                             : off ?? String(localized: "Track it on the Lock Screen until it reaches you"))
         .animation(.snappy, value: track.state)
@@ -3147,6 +3137,7 @@ private struct PinCard: View {
 /// vehicle that's stopped reporting sits still at its last fix.
 private struct SeenAgo: View {
     let time: Date
+    let motion: Motion?
     /// Past this, the pin may well be somewhere else by now.
     static let stale: TimeInterval = 60
     @Environment(\.tabActive) private var tabActive
@@ -3161,13 +3152,18 @@ private struct SeenAgo: View {
         }
     }
 
+    @ViewBuilder
     private func label(at date: Date) -> some View {
         let age = max(0, date.timeIntervalSince(time))
-        let seconds = Int(age)
-        return Mono(age < Self.stale ? "\(seconds) S AGO" : "\(seconds / 60) MIN AGO",
-                    size: 10, weight: 600, spacing: 0.08, color: age < Self.stale ? Palette.sub : Palette.faint)
-            .lineLimit(1)
-            .fixedSize()
+        if let motion, age < Self.stale {
+            motion.label
+        } else {
+            let seconds = Int(age)
+            Mono(age < Self.stale ? "\(seconds) S AGO" : "\(seconds / 60) MIN AGO",
+                 size: 10, weight: 600, spacing: 0.08, color: Palette.sub)
+                .lineLimit(1)
+                .fixedSize()
+        }
     }
 }
 
@@ -3200,6 +3196,11 @@ private extension RouteEnd {
 }
 
 private extension Motion {
+    var label: some View {
+        Mono(short, size: 10.5, weight: 600, color: color)
+            .accessibilityLabel(text)
+    }
+
     /// On the card.
     var text: String {
         switch self {
