@@ -417,10 +417,8 @@ struct HuntView: View, Equatable {
         }
         .task(id: onScreen && scenePhase == .active) {
             guard onScreen, scenePhase == .active else { return }
-            guard case .proxy(let proxy) = LiveFleetService.source else {
-                trips = nil
-                return
-            }
+            // With your own city key too: only the positions come straight from the city.
+            guard let proxy = LiveFleetService.proxy else { return }
             while !Task.isCancelled {
                 let latest = await HuntTrips.fetch(from: proxy)
                 guard !Task.isCancelled else { return }
