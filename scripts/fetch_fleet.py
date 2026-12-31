@@ -324,6 +324,16 @@ SCRAPPED = {
     # An Urbino 18 hybrid, last run 28 Nov 2026, and its number closed in 2026 (phototrans.eu,
     # checked 2026-12-10). #8396 and #8399 were here too, until the city dropped them on 23 Dec.
     ("BUS", "8397"),
+    # The rest of MZA's 2008 Urbino 18s in regular service left in December 2026 while
+    # dane.um.warszawa.pl was down for maintenance: Woronicza's 12 (#8800, 8802, 8804, 8805, 8808,
+    # 8823, 8843 on 12 Dec, #8826 on 28 Dec, #8807, 8817, 8824, 8825 by 29 Dec), Stalowa's 6
+    # (#8820 on 17 Dec, #8813, 8814, 8821 on 28 Dec, #8822, 8879 on 29 Dec; MPP-only #8831 and
+    # #8847 stay in service), and Ostrobramska's 4 (#8851 by 18 Dec, #8828, 8846, 8855 on 30 Dec,
+    # with #8855 finishing at 22:32 on 188/4; Wawkom p=1183644..1184308, @aleksander_fotograf).
+    *(("BUS", str(n)) for n in (
+        8800, 8802, 8804, 8805, 8807, 8808, 8813, 8814, 8817, 8820, 8821,
+        8822, 8823, 8824, 8825, 8826, 8828, 8843, 8846, 8851, 8855, 8879,
+    )),
 }
 
 
@@ -859,6 +869,12 @@ NOTES = {
         "phototrans.eu, warszawa19115.pl", _url)
        for _n, _o, _url in ((8831, 8847, "https://phototrans.eu/14,1238915,0,Solaris_Urbino_18_8831.html"),
                             (8847, 8831, "https://phototrans.eu/15,195353,0.html"))},
+    ("BUS", 8855): _note(
+        "Ostatni liniowy Solaris Urbino 18 z rocznika 2008 w MZA: 30 grudnia 2026 o 22:32 zjechał z ostatniego "
+        "kursu na linii 188 (brygada 4). Z tej dostawy zostały jeszcze tylko #8831 i #8847 na specjalnej linii MPP.",
+        "MZA's last 2008 Solaris Urbino 18 in regular service: on 30 December 2026 at 22:32 it came off its "
+        "last run on line 188 (duty 4). From that year only #8831 and #8847 remain, on the special line MPP.",
+        "wawkom.waw.pl, @aleksander_fotograf", _WK + "1184308#p1184308"),
     ("BUS", 8731): _note(
         "Przyjechał w 2001 jako #8102, numer 8731 dostał około 2005. Po wycofaniu w 2019 dwa lata stał "
         "rozebrany z wyposażenia i czekał na złom. W maju 2021 trafił do KMKM. W 2025 pojawił się w 2. odcinku "

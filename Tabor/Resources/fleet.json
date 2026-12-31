@@ -1,7 +1,7 @@
 {
  "source": "Warsaw ZTM vehicle database (fetched 2026-09-22) and the city's open data (fetched 2026-12-23), plus Warszawikia, the KMKM club, tramwar.pl, TransInfo, phototrans.eu and live GPS",
  "sourcePl": "Baza pojazdów ZTM Warszawa (stan z 2026-09-22) i otwarte dane miasta (stan z 2026-12-23), a także Warszawikia, klub KMKM, tramwar.pl, TransInfo, phototrans.eu i GPS na żywo",
- "fetched": "2026-12-27 16:20 UTC",
+ "fetched": "2026-12-31 10:55 UTC",
  "models": [
   {
    "id": "bus-solaris-urbino-18",
@@ -10,7 +10,7 @@
    "code": "Solaris Urbino 18",
    "kind": "BUS",
    "operators": ["MZA", "KM Łomianki"],
-   "fleet": 388,
+   "fleet": 366,
    "firstYear": 2008,
    "lastYear": 2026,
    "batches": [
@@ -197,38 +197,12 @@
     },
     {
      "year": 2008,
-     "depotCode": "R-1",
-     "depotName": "Woronicza",
-     "operator": "MZA",
-     "numbers": [
-      8800, 8802, 8804, 8805, 8807, 8808,
-      8817,
-      8823, 8824, 8825, 8826,
-      8843
-     ]
-    },
-    {
-     "year": 2008,
      "depotCode": "R-4",
      "depotName": "Stalowa",
      "operator": "MZA",
      "numbers": [
-      8813, 8814,
-      8820, 8821, 8822,
       8831,
-      8847,
-      8879
-     ]
-    },
-    {
-     "year": 2008,
-     "depotCode": "R-3",
-     "depotName": "Ostrobramska",
-     "operator": "MZA",
-     "numbers": [
-      8828,
-      8846,
-      8851, 8855
+      8847
      ]
     }
    ],
@@ -741,6 +715,12 @@
      "source": "phototrans.eu, warszawa19115.pl",
      "url": "https://phototrans.eu/15,195353,0.html"
     },
+    "8855": {
+     "pl": "Ostatni liniowy Solaris Urbino 18 z rocznika 2008 w MZA: 30 grudnia 2026 o 22:32 zjechał z ostatniego kursu na linii 188 (brygada 4). Z tej dostawy zostały jeszcze tylko #8831 i #8847 na specjalnej linii MPP.",
+     "en": "MZA's last 2008 Solaris Urbino 18 in regular service: on 30 December 2026 at 22:32 it came off its last run on line 188 (duty 4). From that year only #8831 and #8847 remain, on the special line MPP.",
+     "source": "wawkom.waw.pl, @aleksander_fotograf",
+     "url": "https://wawkom.waw.pl/viewtopic.php?p=1184308#p1184308"
+    },
     "8880": {
      "pl": "W 2020 dostał na próbę nowe białe wyświetlacze i ekrany LCD. W marcu 2025 wróciły stare.",
      "en": "In 2020 it was fitted with new white displays and LCD screens as a trial. The old ones came back in March 2025.",
@@ -775,9 +755,11 @@
      "depotName": "Stalowa",
      "operator": "MZA",
      "numbers": [
+      8813, 8814,
+      8820, 8821, 8822,
       8856, 8857, 8858, 8859,
       8860, 8861, 8862, 8863, 8864, 8865, 8866, 8867, 8868, 8869,
-      8870, 8871, 8872, 8873, 8874, 8875, 8876, 8877, 8878
+      8870, 8871, 8872, 8873, 8874, 8875, 8876, 8877, 8878, 8879
      ]
     },
     {
@@ -786,10 +768,10 @@
      "depotName": "Ostrobramska",
      "operator": "MZA",
      "numbers": [
-      8827, 8829,
+      8827, 8828, 8829,
       8830, 8832, 8833, 8835, 8836, 8837, 8839,
-      8841, 8842, 8844, 8845, 8848,
-      8850, 8852, 8853, 8854
+      8841, 8842, 8844, 8845, 8846, 8848,
+      8850, 8851, 8852, 8853, 8854, 8855
      ]
     },
     {
@@ -798,8 +780,10 @@
      "depotName": "Woronicza",
      "operator": "MZA",
      "numbers": [
-      8809,
-      8810, 8812, 8815, 8816, 8818, 8819
+      8800, 8802, 8804, 8805, 8807, 8808, 8809,
+      8810, 8812, 8815, 8816, 8817, 8818, 8819,
+      8823, 8824, 8825, 8826,
+      8843
      ]
     }
    ]

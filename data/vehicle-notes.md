@@ -2,7 +2,7 @@
 
 Built from `Tabor/Resources/fleet.json` by `scripts/export_models_csv.py`: don't edit it by hand. The notes live in `NOTES`, `YEAR_NOTES` and the batch lists in `scripts/fetch_fleet.py`.
 
-154 notes on 843 vehicles.
+155 notes on 844 vehicles.
 
 ## Trams
 
@@ -1197,6 +1197,14 @@ Od stycznia 2022 jeździ tylko na specjalnej linii MPP (Mobilny Punkt Poradnictw
 *Since January 2022 it has run only on the special line MPP (Mobile Advice Point), together with #8831. Every morning it carries homeless people free of charge from Dworzec Wschodni between shelters, soup kitchens, the bathhouse and help points, with street workers on board.*
 
 Source: [phototrans.eu, warszawa19115.pl](https://phototrans.eu/15,195353,0.html)
+
+### #8855 Solaris Urbino 18
+
+Ostatni liniowy Solaris Urbino 18 z rocznika 2008 w MZA: 30 grudnia 2026 o 22:32 zjechał z ostatniego kursu na linii 188 (brygada 4). Z tej dostawy zostały jeszcze tylko #8831 i #8847 na specjalnej linii MPP.
+
+*MZA's last 2008 Solaris Urbino 18 in regular service: on 30 December 2026 at 22:32 it came off its last run on line 188 (duty 4). From that year only #8831 and #8847 remain, on the special line MPP.*
+
+Source: [wawkom.waw.pl, @aleksander_fotograf](https://wawkom.waw.pl/viewtopic.php?p=1184308#p1184308)
 
 ### #8880 Solaris Urbino 18
 
